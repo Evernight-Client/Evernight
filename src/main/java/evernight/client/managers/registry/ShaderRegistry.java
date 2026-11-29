@@ -19,6 +19,7 @@ import evernight.client.render.shader.DepthOfFieldPipeline;
 import evernight.client.render.shader.ESPOutlineShaderPass;
 import evernight.client.render.shader.GlowyShaderPipeline;
 import evernight.client.render.shader.GradientShaderPass;
+import evernight.client.render.shader.MotionBlurPipeline;
 import evernight.client.render.shader.RainbowShaderPass;
 import evernight.client.render.shader.ReloadableShaderPass;
 import evernight.client.render.shader.ShaderPass;
@@ -47,6 +48,7 @@ public final class ShaderRegistry implements ClientAccess {
         this.register("custom", new CustomShaderPass());
         this.register("sky", new SkyboxShaderPass());
         this.register("dof", new DepthOfFieldPipeline());
+        this.register("motion_blur", new MotionBlurPipeline());
         this.register("blur_mask", new BlurMaskPipeline());
         this.register("bloom_mask", new BloomMaskPipeline());
         this.register("glowy", new GlowyShaderPipeline());

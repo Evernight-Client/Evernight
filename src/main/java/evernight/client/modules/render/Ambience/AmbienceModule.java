@@ -45,7 +45,12 @@ public class AmbienceModule extends Module {
     public final Setting<Integer> opacitySetting;
     public final Setting<Boolean> fieldDepthSetting;
     public final Setting<Float> strengthSetting;
+    public final Setting<Boolean> motionBlurSetting;
+    public final Setting<Integer> motionStrengthSetting;
+    public final Setting<MotionBlurQuality> motionQualitySetting;
+    public final Setting<Boolean> motionShadersSetting;
     final Setting<Boolean> syncSetting;
+    private final MotionBlurController motionBlurController = new MotionBlurController();
     private final Setting<Float> timeSetting;
     private RenderTarget depthRenderTarget;
     private AmbienceModule.BrightnessChoice previousBrightness;
@@ -75,6 +80,12 @@ public class AmbienceModule extends Module {
         this.opacitySetting = this.add(new NumberSetting<>("Opacity", 100, 0, 100).withUnit("%").dependsOn(this.worldWeatherSetting));
         this.fieldDepthSetting = this.add(new BooleanSetting("FieldDepth", false).markVisibilityDependency());
         this.strengthSetting = this.add(new NumberSetting<>("Strength", 10.0F, 1.0F, 20.0F).dependsOn(this.fieldDepthSetting));
+        this.motionBlurSetting = this.add(new BooleanSetting("MotionBlur", false).markVisibilityDependency());
+        this.motionStrengthSetting = this.add(
+                new NumberSetting<>("MotionStrength", 50, 0, 100).withUnit("%").dependsOn(this.motionBlurSetting));
+        this.motionQualitySetting = this.add(
+                new EnumSetting<>("MotionQuality", AmbienceModule.MotionBlurQuality.MEDIUM).dependsOn(this.motionBlurSetting));
+        this.motionShadersSetting = this.add(new BooleanSetting("MotionShaders", false).dependsOn(this.motionBlurSetting));
         Setting<BrightnessChoice> brightnessForCallback = this.brightnessSetting;
         Runnable brightnessChangeCallback = () -> {
             AmbienceModule.BrightnessChoice previousBrightnessCapture = this.previousBrightness;
@@ -156,6 +167,7 @@ public class AmbienceModule extends Module {
 
     @Override
     public void onDisable() {
+        this.motionBlurController.reset();
         if (!this.isWorldUnavailable()) {
             LocalPlayer effectPlayer = ClientAccess.evernightMinecraft.player;
             Holder nightVision = MobEffects.NIGHT_VISION;
@@ -247,6 +259,7 @@ public class AmbienceModule extends Module {
             };
             depthPass.render(depthDraw);
         }
+        this.motionBlurController.render(this);
     }
 
     public Object withWeatherOverrideSuppressed(Supplier supplier) {
@@ -305,5 +318,28 @@ public class AmbienceModule extends Module {
     }
 
     private record ServerTimeSnapshot(long gameTime, long dayTime) {
+    }
+
+    public enum MotionBlurQuality implements NamedEntry {
+        LOW("Low", 6),
+        MEDIUM("Medium", 10),
+        HIGH("High", 16);
+
+        private final String displayName;
+        private final int samples;
+
+        MotionBlurQuality(String displayName, int samples) {
+            this.displayName = displayName;
+            this.samples = samples;
+        }
+
+        public int getSamples() {
+            return this.samples;
+        }
+
+        @Override
+        public String getName() {
+            return this.displayName;
+        }
     }
 }
