@@ -150,19 +150,22 @@ public final class ClientRenderPipelines {
             .withSampler("InSampler")
             .withDepthWrite(false).withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST).withoutBlend()
             .withVertexFormat(DefaultVertexFormat.EMPTY, Mode.TRIANGLES).build();
+    // LightTexture draws its full-screen triangle straight from gl_VertexID (draw(0, 3)) and never binds
+    // a vertex buffer, so the format must stay empty like vanilla's LIGHTMAP pipeline; a non-empty format
+    // makes GlCommandEncoder throw "Vertex format contains elements but vertex buffer at slot 0 is null".
     public static final RenderPipeline AMBIENCE = RenderPipeline.builder()
             .withLocation("pipeline/evernight_ambience")
             .withVertexShader("core/screenquad")
             .withFragmentShader("core/evernight_lightmap")
             .withUniform("LightmapInfo", UniformType.UNIFORM_BUFFER)
-            .withVertexFormat(DefaultVertexFormat.POSITION, Mode.QUADS).withDepthWrite(false)
+            .withVertexFormat(DefaultVertexFormat.EMPTY, Mode.TRIANGLES).withDepthWrite(false)
             .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST).build();
     public static final RenderPipeline OCCLUSION = RenderPipeline.builder()
             .withLocation("pipeline/evernight_occlusion")
             .withVertexShader("core/screenquad")
             .withFragmentShader("core/evernight_occlusion")
             .withUniform("LightmapInfo", UniformType.UNIFORM_BUFFER)
-            .withVertexFormat(DefaultVertexFormat.POSITION, Mode.QUADS).withDepthWrite(false)
+            .withVertexFormat(DefaultVertexFormat.EMPTY, Mode.TRIANGLES).withDepthWrite(false)
             .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST).build();
     public static final RenderPipeline SHINE_GLINT = RenderPipeline.builder(
                     RenderPipelines.MATRICES_PROJECTION_SNIPPET, RenderPipelines.FOG_SNIPPET,
