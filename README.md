@@ -61,3 +61,8 @@ gradlew.bat build      # Windows
 <p align="center">
   <a href="https://github.com/deepseek-ai/deepseek-harness"><img src="https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white" alt="powered by dsh" height="20"></a>
 </p>
+
+##上游
+
+https://git.spectrum.best/SpectrumDevs/open-zio（当前项目是它的修改重构版）
+
