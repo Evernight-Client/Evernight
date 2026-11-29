@@ -38,6 +38,8 @@ import evernight.client.settings.types.NumberSetting;
 import evernight.client.settings.types.RegistrySetSetting;
 
 public class InventoryModule extends HudWidgetModule {
+    /** Z layer of the item decorations; the icons render at z=150, vanilla decorations at 200. */
+    private static final float DECORATION_DEPTH = 200.0F;
     private final Setting<ListFilterMode> selectionSetting;
     private final Setting<Set<Item>> itemsSetting;
     private final Setting<Boolean> hideEmptySetting;
@@ -273,6 +275,11 @@ public class InventoryModule extends HudWidgetModule {
         // flushEntities. Flush them before the decorations are drawn, otherwise the icons are
         // painted over the count labels and the numbers end up hidden behind the sprites.
         RenderUtils.INSTANCE.flushEntities();
+        // Items render at z=150 here (see GuiDrawUtils.drawItem), and the vanilla font batch is
+        // depth tested. Lift the decorations to the vanilla item-decoration layer so they pass the
+        // depth test instead of being rejected by the icons drawn before them.
+        poses.pushPose();
+        poses.translate(0.0F, 0.0F, DECORATION_DEPTH);
         for (int displayIndex = 0; displayIndex < stacks.size(); displayIndex++) {
             ItemStack stack = stacks.get(displayIndex);
             int x = displayIndex % columns * slotStride;
@@ -280,6 +287,7 @@ public class InventoryModule extends HudWidgetModule {
             String countText = this.formatStackCount(stack);
             this.renderStackDecorations(poses, stack, countText, x, y);
         }
+        poses.popPose();
         poses.popPose();
         RenderUtils.INSTANCE.flushEntities();
         RenderTargetUtils.restoreRenderTargets();

@@ -132,7 +132,9 @@ begin/restore；只有自己搭渲染上下文才手动配对。
 HUD 辉光：`HudEditorScreen` 在 bloom 开启时 `MaskShaderRenderer.setParameters(...)` → `captureMask(..., Color.black)` →
 `renderEffect("glowy")` → `blitToMain(MASK_TARGET, BLIT_PREMULTIPLIED_ALPHA)`。
 HUD 里画物品：`GuiDrawUtils.drawItem` 是**延迟**提交（submit-node 存储，由 `RenderUtils.INSTANCE.flushEntities()` 光栅化）。
-先画完全部图标并 `flushEntities()`，再画数量/耐久条等装饰，否则图标会反过来盖住数字（原版字体路径尤其明显）。
+先画完全部图标并 `flushEntities()`，再画数量/耐久条等装饰，否则图标会反过来盖住数字。装饰还要抬到 z=200 图层：
+图标在 z=150，原版字体批次（`RenderPipelines.TEXT`）带深度测试，留在 z=0 会被图标深度裁掉（自定义字体走
+`GUI_TEXTURED` 才不测深度）。
 
 ### 6.2 新增一个 HUD 组件（最小流程）
 
