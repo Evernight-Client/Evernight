@@ -19,6 +19,7 @@ import net.minecraft.world.level.ItemLike;
 
 import java.awt.*;
 import java.util.*;
+import java.util.List;
 import java.util.Map.Entry;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -258,18 +259,26 @@ public class InventoryModule extends HudWidgetModule {
         RenderUtils.clearColor(PostProcessShaderPass.POST_TARGET, Color.black);
         RenderUtils.clearDepth(PostProcessShaderPass.POST_TARGET);
         RenderTargetUtils.overrideRenderTargets(PostProcessShaderPass.POST_TARGET);
+        List<ItemStack> stacks = List.copyOf(this.getDisplayedStacks());
         poses.pushPose();
         float contentDepth = 0.0F;
         poses.translate(contentPadding, contentPadding, contentDepth);
-        int displayIndex = 0;
-        for (Iterator stacks = this.getDisplayedStacks().iterator();
-             stacks.hasNext();
-             displayIndex++) {
-            ItemStack stack = (ItemStack) stacks.next();
+        for (int displayIndex = 0; displayIndex < stacks.size(); displayIndex++) {
+            ItemStack stack = stacks.get(displayIndex);
+            int x = displayIndex % columns * slotStride;
+            int y = displayIndex / columns * slotStride;
+            this.renderStackItem(poses, stack, x, y);
+        }
+        // Icons are submitted to the game's submit-node storage and only rasterized by
+        // flushEntities. Flush them before the decorations are drawn, otherwise the icons are
+        // painted over the count labels and the numbers end up hidden behind the sprites.
+        RenderUtils.INSTANCE.flushEntities();
+        for (int displayIndex = 0; displayIndex < stacks.size(); displayIndex++) {
+            ItemStack stack = stacks.get(displayIndex);
             int x = displayIndex % columns * slotStride;
             int y = displayIndex / columns * slotStride;
             String countText = this.formatStackCount(stack);
-            this.renderStack(poses, stack, countText, x, y);
+            this.renderStackDecorations(poses, stack, countText, x, y);
         }
         poses.popPose();
         RenderUtils.INSTANCE.flushEntities();
@@ -278,24 +287,25 @@ public class InventoryModule extends HudWidgetModule {
         RenderUtils.blitToMain(PostProcessShaderPass.POST_TARGET);
     }
 
-    private void renderStack(PoseStack poses, ItemStack stack, String countText, int x, int y) {
+    private void renderStackItem(PoseStack poses, ItemStack stack, int x, int y) {
         boolean blockItem = stack.getItem() instanceof BlockItem;
         if (blockItem != this.lastStackWasBlockItem) {
             RenderUtils.INSTANCE.flushEntities();
         }
         this.lastStackWasBlockItem = blockItem;
-        poses.pushPose();
         GuiDrawUtils.drawItem(poses, stack, x, y, 0.0F, false);
+    }
+
+    private void renderStackDecorations(PoseStack poses, ItemStack stack, String countText, int x, int y) {
         Setting<ListFilterMode> selectionOption = this.selectionSetting;
         if (selectionOption.getValue() == ListFilterMode.ANY) {
             GuiDrawUtils.drawDurabilityBar(poses, stack, x, y);
         }
+        GuiDrawUtils.drawItemCooldown(poses, stack, x, y);
         if (stack.getCount() > 1) {
             FontRenderer textRenderer = FontRenderer.INSTANCE;
             float countX = x + 17 - FontRenderer.INSTANCE.getWidth(countText);
             textRenderer.drawWithShadow(poses, countText, countX, y + 9, Color.white);
         }
-        GuiDrawUtils.drawItemCooldown(poses, stack, x, y);
-        poses.popPose();
     }
 }

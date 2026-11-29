@@ -131,6 +131,8 @@ begin/restore；只有自己搭渲染上下文才手动配对。
 编辑器悬停名走 `HudHoverLabel`（`show(text, x, y, direction)`，状态在 `HudEditorScreen.hoverLabel`），普通模块**不要自己 new**。
 HUD 辉光：`HudEditorScreen` 在 bloom 开启时 `MaskShaderRenderer.setParameters(...)` → `captureMask(..., Color.black)` →
 `renderEffect("glowy")` → `blitToMain(MASK_TARGET, BLIT_PREMULTIPLIED_ALPHA)`。
+HUD 里画物品：`GuiDrawUtils.drawItem` 是**延迟**提交（submit-node 存储，由 `RenderUtils.INSTANCE.flushEntities()` 光栅化）。
+先画完全部图标并 `flushEntities()`，再画数量/耐久条等装饰，否则图标会反过来盖住数字（原版字体路径尤其明显）。
 
 ### 6.2 新增一个 HUD 组件（最小流程）
 
