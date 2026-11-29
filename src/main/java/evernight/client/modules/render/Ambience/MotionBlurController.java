@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.Window;
 import evernight.client.ClientAccess;
 import evernight.client.ClientContext;
 import evernight.client.managers.registry.ShaderRegistry;
-import evernight.client.render.shader.IrisShaderBridge;
 import evernight.client.render.shader.MotionBlurPipeline;
 import evernight.client.render.shader.ShaderPass;
 import evernight.client.render.util.RenderUtils;
@@ -42,10 +41,6 @@ public final class MotionBlurController implements ClientAccess {
 
     public void render(AmbienceModule module) {
         if (!module.motionBlurSetting.getValue()) {
-            this.reset();
-            return;
-        }
-        if (IrisShaderBridge.isShaderPackPresent() && !module.motionShadersSetting.getValue()) {
             this.reset();
             return;
         }

@@ -13,9 +13,9 @@ import evernight.client.managers.registry.RenderTargetRegistry;
  * blur, and the linear upscale hides the downsampling while saving three quarters of the fill work.
  *
  * <p>No motion-vector buffer, history texture or depth reprojection is involved, so the pass cannot
- * accumulate ghosting and stays compatible with Sodium and Iris; the controller decides whether the
- * pass may run at all while a shader pack is active. A driver that cannot compile the shader only
- * loses the effect, never the client.
+ * accumulate ghosting and stays compatible with Sodium and Iris; it runs whenever the module and its
+ * motion blur toggle are on, whatever shader pack is loaded. A driver that cannot compile the shader
+ * only loses the effect, never the client.
  */
 public final class MotionBlurPipeline extends ShaderPipeline {
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
