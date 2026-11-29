@@ -46,7 +46,7 @@ public class PostProcessShaderPass extends BaseShaderPass {
         float capturedWidth = (ClientAccess.evernightMinecraft.getWindow()).getWidth();
         float height = (ClientAccess.evernightMinecraft.getWindow()).getHeight();
         sizeUniforms.set("u_Size", capturedWidth, height);
-        this.uniforms.set("u_Texture", 15);
+        this.uniforms.set("u_Texture", ShaderTextureUnits.INPUT);
         this.uniforms.set("u_Time", (float) GLFW.glfwGetTime());
     }
 

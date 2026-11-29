@@ -30,7 +30,7 @@ public class ShaderStageRenderState implements RenderState {
     public void apply(boolean entering) {
         if (entering) {
             this.savedProgram = GL11C.glGetInteger(GL20C.GL_CURRENT_PROGRAM);
-            GL13C.glActiveTexture(GL13C.GL_TEXTURE15);
+            GL13C.glActiveTexture(GL13C.GL_TEXTURE0 + ShaderTextureUnits.INPUT);
             this.savedTextureBinding = GL11C.glGetInteger(GL11C.GL_TEXTURE_BINDING_2D);
             int textureIdToBind = this.inputTextureId;
             GL11C.glBindTexture(GL11C.GL_TEXTURE_2D, textureIdToBind);
@@ -48,7 +48,7 @@ public class ShaderStageRenderState implements RenderState {
             ShaderStage stageForUniforms = this.stage;
             stageForUniforms.updateUniforms();
         } else {
-            GL13C.glActiveTexture(GL13C.GL_TEXTURE15);
+            GL13C.glActiveTexture(GL13C.GL_TEXTURE0 + ShaderTextureUnits.INPUT);
             GL11C.glBindTexture(GL11C.GL_TEXTURE_2D, this.inputTextureId);
             GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MIN_FILTER, this.savedMinFilter);
             GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MAG_FILTER, this.savedMagFilter);

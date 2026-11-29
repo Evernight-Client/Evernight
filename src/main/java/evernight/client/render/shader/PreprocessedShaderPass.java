@@ -35,7 +35,7 @@ public abstract class PreprocessedShaderPass extends PostProcessShaderPass {
     public void updateUniforms() {
         super.updateUniforms();
         if (this.prePass != null) {
-            this.uniforms.set(this.prePass.samplerName, 16, PRE_TARGET);
+            this.uniforms.set(this.prePass.samplerName, ShaderTextureUnits.AUXILIARY, PRE_TARGET);
         }
     }
 
@@ -49,10 +49,10 @@ public abstract class PreprocessedShaderPass extends PostProcessShaderPass {
      */
     protected final void uploadSharedUniforms(boolean includeGlow) {
         ShaderUniforms program = this.uniforms;
-        GL13.glActiveTexture(GL13.GL_TEXTURE7);
+        GL13.glActiveTexture(GL13.GL_TEXTURE0 + ShaderTextureUnits.OVERLAY);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, overlayTextureId);
         program.set("u_Image", shaderModule.imageSetting.getValue());
-        program.set("u_Overlay", 7);
+        program.set("u_Overlay", ShaderTextureUnits.OVERLAY);
         program.set("u_OverlayAlpha", shaderModule.getOverlayAlpha());
         int lineWidth = shaderModule.shouldSkipHandOutline() ? 0 : shaderModule.lineWidthSetting.getValue();
         program.set("u_Width", lineWidth);

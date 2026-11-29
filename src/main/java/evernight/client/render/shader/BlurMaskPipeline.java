@@ -30,7 +30,7 @@ public class BlurMaskPipeline extends ShaderPipeline {
             super.updateUniforms();
             ShaderUniforms maskUniforms = this.uniforms;
             RenderTarget maskTarget = MaskShaderRenderer.MASK_TARGET;
-            maskUniforms.set("u_Mask", 16, maskTarget);
+            maskUniforms.set("u_Mask", ShaderTextureUnits.AUXILIARY, maskTarget);
             ShaderUniforms widthUniforms = this.uniforms;
             float blurWidth = MaskShaderRenderer.getBlurWidth();
             widthUniforms.set("u_Width", blurWidth);

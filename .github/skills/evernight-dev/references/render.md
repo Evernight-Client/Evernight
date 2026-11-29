@@ -269,6 +269,8 @@ withFadeEnabled/withFadeTimeScale`）构造。**`unregister` 抛 `UnsupportedOpe
   `nameTagItem()`、`blockAtlasImage()`、`worldFillLightning()`/`worldLinesLightning()`、`worldTagQuads()`；**别自己 `RenderType.create`**。
 - `ShaderUniforms`：`set(name, Matrix4f)`、`set(name, float)`、`set(name, float, float)`、`set(name, int)`、
   `set(name, boolean)`、`set(name, Color)`、`set(name, int unit, RenderTarget)`；在 `updateUniforms()` 里调用。
+- 纹理单元一律走 `ShaderTextureUnits`（`INPUT = 15`、`AUXILIARY = 14`、`OVERLAY = 7`）。OpenGL 只保证每阶段
+  16 个纹理单元（0~15，FCL / 移动端就是这个下限），**不能绑定到 16**，否则 GUI 模糊等 pass 会采样到越界单元。
 - `ReloadableShaderPass` / `MaskShaderRenderer`：重载时重新编译；**触发源是 `.reload` 命令**（`ReloadCommand.reloadResources`
   → `ShaderRegistry.reloadAll`），不是 F3+T；`reloadAll` 会把实现类强转 `(BaseShaderPass)`，所以实现 `ReloadableShaderPass`
   必须继承 `BaseShaderPass`，否则 CCE。`MaskShaderRenderer` 是 GUI 模糊/发光入口：`renderBlur(Runnable drawMask, float width)`、

@@ -38,7 +38,7 @@ public class RenderTargetShaderStage implements ClientAccess, ShaderStage {
         modelViewUniforms.set("u_ModelView", modelViewMatrix);
         ShaderUniforms sizeUniforms = this.uniforms;
         sizeUniforms.set("u_Size", (float) this.outputTarget.width, (float) this.outputTarget.height);
-        this.uniforms.set("u_Texture", 15);
+        this.uniforms.set("u_Texture", ShaderTextureUnits.INPUT);
         this.uniforms.set("u_Time", (float) GLFW.glfwGetTime());
     }
 

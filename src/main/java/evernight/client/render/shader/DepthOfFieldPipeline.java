@@ -43,15 +43,15 @@ public class DepthOfFieldPipeline extends ShaderPipeline {
         @Override
         public void updateUniforms() {
             super.updateUniforms();
-            GL13.glActiveTexture(33998);
+            GL13.glActiveTexture(GL13.GL_TEXTURE0 + ShaderTextureUnits.AUXILIARY);
             AmbienceModule capturedAmbience = DepthOfFieldPipeline.ambience;
             RenderTarget depthTarget = capturedAmbience.getDepthRenderTarget();
             GpuTexture depthTexture = depthTarget.getDepthTexture();
             GlTexture glTexture = (GlTexture) depthTexture;
             int depthTextureId = glTexture.glId();
-            GL11.glBindTexture(3553, depthTextureId);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, depthTextureId);
             ShaderUniforms capturedDepthUniforms = this.uniforms;
-            capturedDepthUniforms.set("DepthSampler", 14);
+            capturedDepthUniforms.set("DepthSampler", ShaderTextureUnits.AUXILIARY);
             ShaderUniforms capturedFocusUniforms = this.uniforms;
             float focusDistance = 0.998F;
             capturedFocusUniforms.set("FocusDistance", focusDistance);

@@ -29,7 +29,7 @@ public class ShaderPassRenderState implements RenderState {
     public void apply(boolean entering) {
         if (entering) {
             this.savedProgram = GL11C.glGetInteger(GL20C.GL_CURRENT_PROGRAM);
-            GL13C.glActiveTexture(GL13C.GL_TEXTURE15);
+            GL13C.glActiveTexture(GL13C.GL_TEXTURE0 + ShaderTextureUnits.INPUT);
             this.savedTextureBinding = GL11C.glGetInteger(GL11C.GL_TEXTURE_BINDING_2D);
             if (this.inputTextureId != -1) {
                 int textureIdToBind = this.inputTextureId;
@@ -48,7 +48,7 @@ public class ShaderPassRenderState implements RenderState {
             ShaderPass passForUniforms = this.pass;
             passForUniforms.updateUniforms();
         } else {
-            GL13C.glActiveTexture(GL13C.GL_TEXTURE15);
+            GL13C.glActiveTexture(GL13C.GL_TEXTURE0 + ShaderTextureUnits.INPUT);
             if (this.inputTextureId != -1) {
                 GL11C.glBindTexture(GL11C.GL_TEXTURE_2D, this.inputTextureId);
                 GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MIN_FILTER, this.savedMinFilter);
