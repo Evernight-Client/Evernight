@@ -3,7 +3,6 @@ package evernight.client.modules.auto.AutoBrewer;
 import evernight.client.events.core.EventHandler;
 import evernight.client.events.player.LocalPlayerTickEvent;
 import evernight.client.managers.player.RotationManager;
-import evernight.client.modules.Keybind;
 import evernight.client.modules.Module;
 import evernight.client.modules.ModuleCategory;
 import evernight.client.render.text.Translations;
@@ -39,7 +38,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -213,9 +211,6 @@ public class AutoBrewerModule extends Module {
         BooleanSetting autoDisable = new BooleanSetting("BrewAutoDisable", true);
         autoDisable.addVisibilityPredicate(ignored -> this.runModeSetting.getValue() == RunMode.ONCE);
         this.autoDisableSetting = this.add(autoDisable);
-        // Escape is the quick emergency stop requested for this module; it can be rebound like any
-        // other module binding.
-        this.setKeybind(Keybind.toggle(GLFW.GLFW_KEY_ESCAPE, false));
     }
 
     @Override
