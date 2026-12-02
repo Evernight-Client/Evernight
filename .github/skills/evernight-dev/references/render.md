@@ -223,6 +223,29 @@ withFadeEnabled/withFadeTimeScale`）构造。**`unregister` 抛 `UnsupportedOpe
 - `VertexGeometry.forEachCircleSegment(float radius, int segments, CircleSegmentConsumer)`（<2 段抛 `IllegalArgumentException`）。
 - `MeshDrawContext.setRenderType(RenderType)` / `getBuffer()`（共享）/ `draw(MeshData)`。
 
+#### 7.5.1 CachedWorldMesh（跨帧顶点缓冲，几何静态时用它）
+
+`MeshBuffer` 每帧都要重填：顶点写的是相机相对坐标，走一步整批作废。`render/mesh/CachedWorldMesh` 把顶点按**固定世界锚点**缓存，绘制时把 `相机旋转 × (锚点 - 相机)` 压到 modelview 上，所以只要世界没变就一直复用；一帧只做一次 `reserve + memcpy`（`RenderType#draw(MeshData)` 会 `close()` 掉传入的网格，`MeshData` 不能跨帧复用，缓存的是顶点字节 + `DrawState`）。
+
+```java
+private final CachedWorldMesh mesh = new CachedWorldMesh();
+private final AtomicLong revision = new AtomicLong();   // 几何变更时自增
+private long builtRevision = -1L;
+
+mesh.begin(camera);                       // 锚点 = 本帧相机位置
+mesh.fillBox(bounds, color);              // 顶点写成锚点相对坐标
+mesh.outlineBox(bounds, lineWidth, color);
+mesh.end();                               // 结束并缓存字节
+
+mesh.draw(camera, ClientRenderTypes.worldFill(), ClientRenderTypes.worldLines());
+mesh.needsRebuild(camera, 256.0 * 256.0);  // 相机离锚点太远必须重建：单精度顶点会偏移
+mesh.clear();                              // 模块 disable 时
+```
+
+- 只适合**内容基本不变**的几何（搜索方块结果等）。颜色/透明度烧进顶点，所以随距离淡出的模块（VoidESP 等）或逐帧插值的实体框不适合。
+- 缓冲区不做剔除、由 GPU 裁掉屏外几何；因此不要再用 `RotationManager.isVisible` 逐帧筛。
+- 每帧变化的方框继续走共享批 `WorldBoxRenderer`（所有模块合成一次 draw）。
+
 ### 7.6 RenderUtils 世界侧辅助（`client/render/util/`）
 
 - `translateToCamera(PoseStack, Vec3)` / `applyCameraRotation(PoseStack)` / `applyCameraRotation(Matrix4f)`。

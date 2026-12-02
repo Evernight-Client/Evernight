@@ -8,8 +8,10 @@ import evernight.client.modules.Module;
 import evernight.client.modules.ModuleCategory;
 import evernight.client.modules.client.Colors.ColorsModule;
 import evernight.client.render.color.ColorUtils;
+import evernight.client.render.mesh.CachedWorldMesh;
 import evernight.client.render.mesh.HudTracerRenderer;
 import evernight.client.render.mesh.WorldBoxRenderer;
+import evernight.client.render.util.ClientRenderTypes;
 import evernight.client.settings.options.ColorsSchemeChoice;
 import evernight.client.utils.core.ElapsedTimer;
 import evernight.client.utils.collections.NamedIdentifier;
@@ -52,6 +54,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.awt.*;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicLong;
 import evernight.client.events.core.EventHandler;
 import evernight.client.events.network.MinecraftDisconnectEvent;
 import evernight.client.events.network.PacketEvent;
@@ -108,6 +111,15 @@ public class SearchModule extends Module {
     private final Set<BlockPos> knownBlockPositions;
     private final ElapsedTimer soundTimer;
     private final ChunkScanner chunkScanner;
+    /**
+     * Bumped by every mutation of {@link #blocksByPosition}, from the render thread and from the
+     * scanner thread. The block ESP mesh is rebuilt only when this no longer matches the revision
+     * it was built from.
+     */
+    private final AtomicLong blockGeometryRevision;
+    private final CachedWorldMesh blockMesh;
+    private long builtGeometryRevision;
+    private int builtGeometrySignature;
     private boolean alertPending;
     private int minimumBuildHeight;
     private int maximumBuildHeight;
@@ -140,6 +152,9 @@ public class SearchModule extends Module {
         this.tracersSetting = this.add(new NumberSetting<>("Tracers", 50, 0, 100).withUnit("%").dependsOn(this.renderSetting));
         this.blocksByPosition = Collections.synchronizedMap(new HashMap<>());
         this.knownBlockPositions = Collections.synchronizedSet(new HashSet<>());
+        this.blockGeometryRevision = new AtomicLong();
+        this.blockMesh = new CachedWorldMesh();
+        this.builtGeometryRevision = -1L;
         this.soundTimer = new ElapsedTimer();
         this.blocksSetting.setConfigName("SearchBlocks");
         this.entitiesSetting.setConfigName("SearchEntities");
@@ -177,6 +192,7 @@ public class SearchModule extends Module {
                                 BlockPos position = scanPosition.immutable();
                                 this.knownBlockPositions.add(position);
                                 this.blocksByPosition.put(position, SearchResult.create(position, state));
+                                this.markBlockGeometryDirty();
                                 if (!this.rangeSetting.isAtMaximum()) {
                                     float range = this.rangeSetting.getValue();
                                     if (this.isOutsideRange(position, range * range)) {
@@ -190,6 +206,7 @@ public class SearchModule extends Module {
                 }), (java.util.function.BiConsumer<ChunkPos, LevelChunk>) ((unloadedChunkPosition, unloadedChunk) -> {
             this.blocksByPosition.keySet().removeIf(position -> isPositionInChunk(position, unloadedChunkPosition));
             this.knownBlockPositions.removeIf(position -> isPositionInChunk(position, unloadedChunkPosition));
+            this.markBlockGeometryDirty();
         }),
                 (java.util.function.BiConsumer<net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState>) ((updatedPosition, updatedState) -> {
                     if (updatedState.isAir()) {
@@ -202,6 +219,7 @@ public class SearchModule extends Module {
                         }
                         Map<BlockPos, SearchResult> updatedBlocks = this.blocksByPosition;
                         updatedBlocks.put(updatedPosition, SearchModule.SearchResult.create(updatedPosition, updatedState));
+                        this.markBlockGeometryDirty();
                         boolean updatedNewlyKnown = this.knownBlockPositions.add(updatedPosition);
                         Setting<Float> updatedCapturedRangeBoundaryOption = this.rangeSetting;
                         if (!updatedCapturedRangeBoundaryOption.isAtMaximum()) {
@@ -215,6 +233,7 @@ public class SearchModule extends Module {
                         this.alertPending = updatedNewlyKnown;
                     } else {
                         this.blocksByPosition.remove(updatedPosition);
+                        this.markBlockGeometryDirty();
                     }
                 }));
         this.blocksSetting.setChangeCallback(() -> {
@@ -330,6 +349,7 @@ public class SearchModule extends Module {
 
     public void restartSearch() {
         this.blocksByPosition.clear();
+        this.markBlockGeometryDirty();
         this.chunkScanner.stop();
         this.alertPending = false;
         this.chunkScanner.start();
@@ -339,10 +359,12 @@ public class SearchModule extends Module {
     private void resetChunkScanner() {
         this.chunkScanner.restartExecutor();
         this.blocksByPosition.clear();
+        this.markBlockGeometryDirty();
     }
 
     private void rescanBlocks() {
         this.blocksByPosition.clear();
+        this.markBlockGeometryDirty();
         this.scanBlocksIfWorldAvailable();
     }
 
@@ -375,36 +397,86 @@ public class SearchModule extends Module {
         this.blocksByPosition.clear();
         this.chunkScanner.stop();
         this.knownBlockPositions.clear();
+        this.blockMesh.clear();
+        this.builtGeometryRevision = -1L;
     }
 
-    private void renderBlocks(WorldRenderEvent event) {
+    private void markBlockGeometryDirty() {
+        this.blockGeometryRevision.incrementAndGet();
+    }
+
+    /**
+     * Settings that are baked into the cached block mesh. They are compared per frame so a change in
+     * one of them triggers a rebuild without every setter having to notify this module.
+     */
+    private int geometrySignature() {
+        int signature = Integer.hashCode(this.fillSetting.getValue());
+        signature = 31 * signature + Integer.hashCode(this.outlineSetting.getValue());
+        return 31 * signature + Float.hashCode(this.rangeSetting.getValue());
+    }
+
+    /**
+     * Rebuilds the block ESP vertex buffer when the scanned blocks, the baked settings or the anchor
+     * changed. Overrides are not drawn over the buffer; it is issued as a single draw per layer.
+     */
+    private void updateBlockMesh(Vec3 camera) {
+        // Keep the anchor close enough that the single precision vertices stay sub-pixel accurate.
+        // A limited range also depends on where the player stands, so it needs a shorter leash.
+        double driftLimit = this.rangeSetting.isAtMaximum() ? 256.0 : 16.0;
+        boolean stale = this.blockGeometryRevision.get() != this.builtGeometryRevision
+                || this.geometrySignature() != this.builtGeometrySignature
+                || this.blockMesh.needsRebuild(camera, driftLimit * driftLimit);
+        if (stale) {
+            this.rebuildBlockMesh(camera);
+        }
+    }
+
+    private void rebuildBlockMesh(Vec3 camera) {
+        long revision = this.blockGeometryRevision.get();
         boolean drawFill = !this.fillSetting.isAtMinimum();
         boolean drawOutline = !this.outlineSetting.isAtMinimum();
-        boolean drawTracers = !this.tracersSetting.isAtMinimum();
         boolean limitRange = !this.rangeSetting.isAtMaximum();
         float range = this.rangeSetting.getValue();
         float squaredRange = range * range;
+        this.blockMesh.begin(camera);
+        // The render event already holds the map monitor; the scanner threads serialize on it too.
         this.blocksByPosition.forEach((position, result) -> {
-            result.updateVisibility();
             if (limitRange && this.isOutsideRange(position, squaredRange)) {
                 return;
             }
-            if (result.visible) {
-                if (drawFill) {
-                    float alpha = this.fillSetting.getValue() * 0.01F;
-                    WorldBoxRenderer.fillBox(event.getPoseStack(), result.bounds, ARGB.color(alpha, result.argb));
-                }
-                if (drawOutline) {
-                    float alpha = this.outlineSetting.getValue() * 0.01F;
-                    int color = ARGB.color(alpha, result.argb);
-                    WorldBoxRenderer.outlineBox(event.getPoseStack(), result.bounds, color, 1.0F);
-                }
+            if (drawFill) {
+                float alpha = this.fillSetting.getValue() * 0.01F;
+                this.blockMesh.fillBox(result.bounds, ARGB.color(alpha, result.argb));
             }
-            if (drawTracers) {
-                float alpha = this.tracersSetting.getValue() * 0.01F;
-                HudTracerRenderer.add(result.center, ARGB.color(alpha, result.argb));
+            if (drawOutline) {
+                float alpha = this.outlineSetting.getValue() * 0.01F;
+                this.blockMesh.outlineBox(result.bounds, 1.0F, ARGB.color(alpha, result.argb));
             }
         });
+        this.blockMesh.end();
+        this.builtGeometryRevision = revision;
+        this.builtGeometrySignature = this.geometrySignature();
+    }
+
+    private void renderBlocks(WorldRenderEvent event) {
+        Vec3 camera = ClientAccess.evernightMinecraft.gameRenderer.getMainCamera().position();
+        this.updateBlockMesh(camera);
+        // Unclamped: the cached buffer covers everything that was scanned, and the GPU rejects what
+        // is off screen without a per-block frustum test every frame.
+        this.blockMesh.draw(camera, ClientRenderTypes.worldFill(), ClientRenderTypes.worldLines());
+        boolean drawTracers = !this.tracersSetting.isAtMinimum();
+        if (drawTracers) {
+            boolean limitRange = !this.rangeSetting.isAtMaximum();
+            float range = this.rangeSetting.getValue();
+            float squaredRange = range * range;
+            float alpha = this.tracersSetting.getValue() * 0.01F;
+            this.blocksByPosition.forEach((position, result) -> {
+                if (limitRange && this.isOutsideRange(position, squaredRange)) {
+                    return;
+                }
+                HudTracerRenderer.add(result.center, ARGB.color(alpha, result.argb));
+            });
+        }
     }
 
     @EventHandler
@@ -532,7 +604,6 @@ public class SearchModule extends Module {
         private final Vec3 center;
         private final AABB bounds;
         private final int argb;
-        private boolean visible;
 
         public SearchResult(Vec3 center, AABB bounds, int argb) {
             this.center = center;
@@ -565,11 +636,6 @@ public class SearchModule extends Module {
 
         private static Vec3 getBlockCenter(BlockPos position) {
             return position.getCenter();
-        }
-
-        public void updateVisibility() {
-            AABB box = this.bounds;
-            this.visible = RotationManager.isVisible(box);
         }
     }
 }
