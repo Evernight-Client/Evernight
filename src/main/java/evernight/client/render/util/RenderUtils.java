@@ -39,6 +39,18 @@ import evernight.client.render.shader.ClientRenderPipelines;
 public final class RenderUtils implements ClientAccess {
     public static final RenderUtils INSTANCE = new RenderUtils();
     public static final Matrix4f WORLD_PROJECTION_MATRIX = new Matrix4f();
+    /**
+     * View matrix (camera orientation only, no translation) the world pass was rendered with this
+     * frame. World vertices are submitted relative to the camera, so {@code clip = projection *
+     * view * (world - cameraPosition)}.
+     */
+    public static final Matrix4f WORLD_VIEW_MATRIX = new Matrix4f();
+    /**
+     * Projection matrix actually uploaded for the world pass: the FOV projection with the vanilla
+     * bob/hurt/nausea pose already folded in. {@link #WORLD_PROJECTION_MATRIX} is captured before
+     * that multiplication, so only this one lines up with the depth buffer.
+     */
+    public static final Matrix4f WORLD_RENDER_PROJECTION_MATRIX = new Matrix4f();
     private static final int[] renderColor = new int[4];
     private static float partialTick;
     private static boolean inverseViewBobbing;

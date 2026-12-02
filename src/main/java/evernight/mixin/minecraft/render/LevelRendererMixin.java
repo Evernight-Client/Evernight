@@ -127,6 +127,10 @@ public abstract class LevelRendererMixin implements ClientAccess, LevelRendererF
                 .getBuffer(FogMode.NONE));
         poses.pushPose();
         RenderUtils.applyCameraRotation(poses);
+        // renderLevel receives the exact view matrix and the bob-inclusive world projection, which
+        // the depth-based motion blur needs to reconstruct camera-relative positions from depth.
+        RenderUtils.WORLD_VIEW_MATRIX.set(inputMatrix1);
+        RenderUtils.WORLD_RENDER_PROJECTION_MATRIX.set(inputMatrix2);
         WorldRenderEvent.BeforeDepthClear beforeDepthEvent = WorldRenderEvent.BeforeDepthClear.create(
                 poses, partialTick);
         ClientAccess.eventBus.post(beforeDepthEvent);

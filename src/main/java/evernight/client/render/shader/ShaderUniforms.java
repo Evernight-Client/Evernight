@@ -57,6 +57,16 @@ public class ShaderUniforms {
         GL20.glUniform2f(location, x, y);
     }
 
+    public void set(String name, float x, float y, float z) {
+        int location = getLocation(name);
+        GL20.glUniform3f(location, x, y, z);
+    }
+
+    public void set(String name, float x, float y, float z, float w) {
+        int location = getLocation(name);
+        GL20.glUniform4f(location, x, y, z, w);
+    }
+
     public void set(String name, int value) {
         int location = getLocation(name);
         GL20.glUniform1i(location, value);

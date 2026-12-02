@@ -1,6 +1,5 @@
 package evernight.client.modules.render.Ambience;
 
-import com.mojang.blaze3d.platform.Window;
 import evernight.client.ClientAccess;
 import evernight.client.ClientContext;
 import evernight.client.managers.registry.ShaderRegistry;
@@ -8,36 +7,35 @@ import evernight.client.render.shader.MotionBlurPipeline;
 import evernight.client.render.shader.ShaderPass;
 import evernight.client.render.util.RenderUtils;
 import net.minecraft.client.Camera;
-import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Vector3d;
+import org.joml.Vector3f;
 
 /**
- * Turns camera rotation into the UV blur vector rendered by {@link MotionBlurPipeline}.
+ * Builds the per-pixel screen-space velocity consumed by {@link MotionBlurPipeline}.
  *
- * <p>The blur follows angular velocity instead of the raw per-frame delta, so the same turn looks the
- * same at 60 and at 240 FPS: every delta is rescaled to a fixed 60 FPS shutter before it becomes a
- * screen offset. The offset attacks instantly and decays through an exponential release, which keeps
- * fast flicks sharp without the on/off popping of a hard threshold. When the vector drops below one
- * pixel the pass is skipped completely, so standing still or moving without looking around costs
- * nothing.
+ * <p>Every pixel recovers its camera-relative position from the depth buffer, is re-projected with
+ * the previous frame's view-projection, and the difference between both clip positions becomes the
+ * blur vector. Rotation, translation, zoom and FOV changes therefore all blur: flying forwards
+ * smears the image radially, which a rotation-only offset can never show. Because the vector comes
+ * from the depth buffer it is inherently per-pixel, so a nearby wall streaks while the sky behind
+ * it barely moves.
+ *
+ * <p>No history color buffer is kept: the pass reads the current frame only, so it cannot
+ * accumulate ghosting and its cost stays at a single post-process pass. Reprojection is one exact
+ * frame interval, which makes the result frame-rate independent for free.
  */
 public final class MotionBlurController implements ClientAccess {
-    private static final float REFERENCE_SHUTTER_SECONDS = 1.0F / 60.0F;
-    private static final float FALLBACK_FRAME_SECONDS = 1.0F / 60.0F;
-    private static final float MIN_FRAME_SECONDS = 1.0F / 240.0F;
-    private static final float MAX_FRAME_SECONDS = 1.0F / 20.0F;
-    /** Time constant of the fade-out that follows the camera after it stops turning. */
-    private static final float RELEASE_SECONDS = 0.12F;
-    /** Upper bound of the blur in screen fractions; guards against teleports and lag spikes. */
-    private static final float MAX_SCREEN_FRACTION = 0.06F;
-    private static final float MIN_RENDER_PIXELS = 1.0F;
-
+    /** Current clip space to camera-relative world space; rebuilt from this frame's matrices. */
+    private final Matrix4f currentClipInverse = new Matrix4f();
+    /** View-projection of the previous rendered frame, kept verbatim between calls. */
+    private final Matrix4f previousProjectionView = new Matrix4f();
+    /** Camera movement between both frames, in world units. */
+    private final Vector3f cameraDelta = new Vector3f();
+    private final Vector3d previousCameraPosition = new Vector3d();
+    private boolean historyValid;
     private MotionBlurPipeline pipeline;
-    private boolean rotationInitialized;
-    private float previousYaw;
-    private float previousPitch;
-    private float velocityX;
-    private float velocityY;
 
     public void render(AmbienceModule module) {
         if (!module.motionBlurSetting.getValue()) {
@@ -50,84 +48,43 @@ public final class MotionBlurController implements ClientAccess {
             return;
         }
 
+        Matrix4f currentProjectionView = new Matrix4f(RenderUtils.WORLD_RENDER_PROJECTION_MATRIX)
+                .mul(RenderUtils.WORLD_VIEW_MATRIX);
         Camera camera = ClientAccess.evernightMinecraft.gameRenderer.getMainCamera();
-        float yaw = camera.yRot();
-        float pitch = camera.xRot();
-        if (!this.rotationInitialized) {
-            this.previousYaw = yaw;
-            this.previousPitch = pitch;
-            this.rotationInitialized = true;
+        Vec3 cameraPosition = camera.position();
+        if (!this.historyValid) {
+            this.rememberFrame(currentProjectionView, cameraPosition);
             return;
         }
-        float yawDelta = Mth.wrapDegrees(yaw - this.previousYaw);
-        float pitchDelta = pitch - this.previousPitch;
-        this.previousYaw = yaw;
-        this.previousPitch = pitch;
-
-        float frameSeconds = this.frameSeconds();
-        float shutterScale = REFERENCE_SHUTTER_SECONDS / frameSeconds;
-        Matrix4f projection = RenderUtils.WORLD_PROJECTION_MATRIX;
-        float horizontalScale = usableScale(projection.m00());
-        float verticalScale = usableScale(projection.m11());
-        float targetX = yawDelta * Mth.DEG_TO_RAD * shutterScale * horizontalScale * 0.5F;
-        float targetY = pitchDelta * Mth.DEG_TO_RAD * shutterScale * verticalScale * 0.5F;
-        this.updateVelocity(targetX, targetY, frameSeconds);
 
         float strength = module.motionStrengthSetting.getValue() / 100.0F;
-        float blurX = this.velocityX * strength;
-        float blurY = this.velocityY * strength;
-        Window window = ClientAccess.evernightMinecraft.getWindow();
-        float pixelLength = Mth.sqrt(blurX * blurX * window.getWidth() * window.getWidth()
-                + blurY * blurY * window.getHeight() * window.getHeight());
-        if (pixelLength < MIN_RENDER_PIXELS) {
-            return;
+        if (strength > 0.0F) {
+            this.currentClipInverse.set(currentProjectionView).invert();
+            this.cameraDelta.set(
+                    (float) (cameraPosition.x - this.previousCameraPosition.x),
+                    (float) (cameraPosition.y - this.previousCameraPosition.y),
+                    (float) (cameraPosition.z - this.previousCameraPosition.z));
+            int samples = module.motionQualitySetting.getValue().getSamples();
+            resolvedPipeline.renderMotionBlur(this.currentClipInverse, this.previousProjectionView,
+                    this.cameraDelta, strength, samples);
         }
-        float maximumPixels = window.getHeight() * MAX_SCREEN_FRACTION;
-        if (maximumPixels > 0.0F && pixelLength > maximumPixels) {
-            float clampScale = maximumPixels / pixelLength;
-            blurX *= clampScale;
-            blurY *= clampScale;
-        }
-        int samples = module.motionQualitySetting.getValue().getSamples();
-        resolvedPipeline.renderMotionBlur(blurX, blurY, samples);
+        this.rememberFrame(currentProjectionView, cameraPosition);
     }
 
-    /** Forgets the previous frame so toggling the effect cannot replay a stale rotation delta. */
+    /**
+     * Forgets the previous frame so toggling the effect cannot replay a stale camera delta.
+     *
+     * <p>The history is rebuilt on the next frame without rendering, so enabling the module never
+     * flashes a streak computed from a camera position that is no longer relevant.
+     */
     public void reset() {
-        this.rotationInitialized = false;
-        this.velocityX = 0.0F;
-        this.velocityY = 0.0F;
+        this.historyValid = false;
     }
 
-    private void updateVelocity(float targetX, float targetY, float frameSeconds) {
-        float targetLengthSquared = targetX * targetX + targetY * targetY;
-        float currentLengthSquared = this.velocityX * this.velocityX + this.velocityY * this.velocityY;
-        if (targetLengthSquared >= currentLengthSquared) {
-            this.velocityX = targetX;
-            this.velocityY = targetY;
-            return;
-        }
-        float release = 1.0F - (float) Math.exp(-frameSeconds / RELEASE_SECONDS);
-        this.velocityX += (targetX - this.velocityX) * release;
-        this.velocityY += (targetY - this.velocityY) * release;
-    }
-
-    private float frameSeconds() {
-        if (ClientContext.frameTiming == null) {
-            return FALLBACK_FRAME_SECONDS;
-        }
-        float seconds = ClientContext.frameTiming.getFrameFactor(1.0F);
-        if (!(seconds > 0.0F)) {
-            return FALLBACK_FRAME_SECONDS;
-        }
-        return Mth.clamp(seconds, MIN_FRAME_SECONDS, MAX_FRAME_SECONDS);
-    }
-
-    private static float usableScale(float scale) {
-        if (!Float.isFinite(scale) || Math.abs(scale) < 1.0E-4F) {
-            return 1.0F;
-        }
-        return scale;
+    private void rememberFrame(Matrix4f projectionView, Vec3 cameraPosition) {
+        this.previousProjectionView.set(projectionView);
+        this.previousCameraPosition.set(cameraPosition.x, cameraPosition.y, cameraPosition.z);
+        this.historyValid = true;
     }
 
     private MotionBlurPipeline resolvePipeline() {
