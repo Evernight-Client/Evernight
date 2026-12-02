@@ -265,6 +265,8 @@ public final class ModuleRegistry extends Registry<Module> implements ClientAcce
             throw new IllegalStateException("Registration rejected AutoBowReleaseModule");
         if (!this.registerModule(new evernight.client.modules.auto.AutoBreed.AutoBreedModule()))
             throw new IllegalStateException("Registration rejected AutoBreedModule");
+        if (!this.registerModule(new evernight.client.modules.auto.AutoBrewer.AutoBrewerModule()))
+            throw new IllegalStateException("Registration rejected AutoBrewerModule");
         if (!this.registerModule(new evernight.client.modules.auto.AutoClicker.AutoClickerModule()))
             throw new IllegalStateException("Registration rejected AutoClickerModule");
         if (!this.registerModule(new evernight.client.modules.auto.AutoCraft.AutoCraftModule()))
