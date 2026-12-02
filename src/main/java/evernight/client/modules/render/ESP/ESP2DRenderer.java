@@ -33,15 +33,20 @@ import java.util.*;
 import java.util.List;
 
 final class ESP2DRenderer implements ClientAccess {
+    /**
+     * Boxes whose nearest corner is closer than this to the eye plane are skipped. Dividing a
+     * corner by a near-zero {@code w} throws it across the whole viewport, which is what used to
+     * make close boxes cover the screen.
+     */
+    private static final float EYE_PLANE_EPSILON = 0.05F;
     private final ESPModule module;
     private final List<Entity> targets = new ArrayList<>();
     private final Matrix4f projection = new Matrix4f();
     private final Vector4f screenBounds = new Vector4f();
-    private final Vector4f[] corners = new Vector4f[8];
+    private final Vector4f corner = new Vector4f();
 
     ESP2DRenderer(ESPModule module) {
         this.module = module;
-        for (int index = 0; index < this.corners.length; index++) this.corners[index] = new Vector4f();
     }
 
     private static void drawText(PoseStack poses, Component text, float x, float y, float scale, float alignment, int color) {
@@ -97,52 +102,45 @@ final class ESP2DRenderer implements ClientAccess {
         }
     }
 
-    static boolean projectBounds(Matrix4f projection, AABB box, Vec3 camera, int width, int height, Vector4f[] corners, Vector4f result) {
+    /**
+     * Projects the eight corners of a world-space box into physical screen pixels and stores the
+     * rectangle that covers them in {@code result}.
+     *
+     * <p>Every corner is transformed once and divided by its own {@code w}; the rectangle is the
+     * min/max of those eight points, and a box with any corner at or behind the eye plane is
+     * dropped. This is what Meteor's 2D ESP does: the screen rectangle of a convex box is bounded
+     * by its vertices, so no other sample point can make it larger.
+     *
+     * <p>The previous version clipped the box against the near plane, added the clipped edge
+     * intersections and clamped the rectangle into the viewport. Those intersections are not
+     * silhouette vertices, so a box reaching the near plane sprawled over the whole screen and kept
+     * changing size while turning. The rectangle is deliberately left unclamped here: the HUD pass
+     * clips whatever ends up off the viewport.
+     */
+    static boolean projectBounds(Matrix4f projection, AABB box, Vec3 camera, int width, int height, Vector4f corner, Vector4f result) {
         if (width <= 0 || height <= 0) return false;
+        float minX = Float.POSITIVE_INFINITY;
+        float minY = Float.POSITIVE_INFINITY;
+        float maxX = Float.NEGATIVE_INFINITY;
+        float maxY = Float.NEGATIVE_INFINITY;
         for (int index = 0; index < 8; index++) {
-            corners[index].set((float) (((index & 1) == 0 ? box.minX : box.maxX) - camera.x),
+            corner.set((float) (((index & 1) == 0 ? box.minX : box.maxX) - camera.x),
                     (float) (((index & 2) == 0 ? box.minY : box.maxY) - camera.y),
                     (float) (((index & 4) == 0 ? box.minZ : box.maxZ) - camera.z), 1.0F);
-            projection.transform(corners[index]);
-            if (!corners[index].isFinite()) return false;
+            projection.transform(corner);
+            // A corner without a positive w gets mirrored to the opposite side by the perspective divide.
+            if (!corner.isFinite() || corner.w <= EYE_PLANE_EPSILON) return false;
+            float screenX = (corner.x / corner.w + 1.0F) * width * 0.5F;
+            float screenY = (1.0F - corner.y / corner.w) * height * 0.5F;
+            minX = Math.min(minX, screenX);
+            minY = Math.min(minY, screenY);
+            maxX = Math.max(maxX, screenX);
+            maxY = Math.max(maxY, screenY);
         }
-        result.set(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY);
-        boolean visible = false;
-        for (int index = 0; index < 8; index++) {
-            Vector4f point = corners[index];
-            if (point.w > 0.0001F && point.z + point.w >= 0.0F) {
-                includePoint(point.x, point.y, point.w, width, height, result);
-                visible = true;
-            }
-            for (int axis = 1; axis <= 4; axis <<= 1) {
-                int otherIndex = index ^ axis;
-                if (otherIndex <= index) continue;
-                Vector4f other = corners[otherIndex];
-                float distance = point.z + point.w, otherDistance = other.z + other.w;
-                if ((distance < 0.0F) != (otherDistance < 0.0F)) {
-                    float fraction = distance / (distance - otherDistance);
-                    float w = Mth.lerp(fraction, point.w, other.w);
-                    if (w > 0.0001F) {
-                        includePoint(Mth.lerp(fraction, point.x, other.x), Mth.lerp(fraction, point.y, other.y), w, width, height, result);
-                        visible = true;
-                    }
-                }
-            }
-        }
-        if (!visible || !Float.isFinite(result.x) || !Float.isFinite(result.y) || !Float.isFinite(result.z) || !Float.isFinite(result.w)
-                || result.z < 0.0F || result.x > width || result.w < 0.0F || result.y > height) return false;
-        result.set(Mth.clamp(result.x, 0.0F, width), Mth.clamp(result.y, 0.0F, height),
-                Mth.clamp(result.z, 0.0F, width), Mth.clamp(result.w, 0.0F, height));
-        return result.z > result.x && result.w > result.y;
-    }
-
-    private static void includePoint(float x, float y, float w, int width, int height, Vector4f result) {
-        float screenX = (x / w + 1.0F) * width * 0.5F;
-        float screenY = (1.0F - y / w) * height * 0.5F;
-        result.x = Math.min(result.x, screenX);
-        result.y = Math.min(result.y, screenY);
-        result.z = Math.max(result.z, screenX);
-        result.w = Math.max(result.w, screenY);
+        // Fully outside the viewport; callers also anchor their labels to this rectangle.
+        if (maxX < 0.0F || maxY < 0.0F || minX > width || minY > height) return false;
+        result.set(minX, minY, maxX, maxY);
+        return maxX > minX && maxY > minY;
     }
 
     void render(HudRenderEvent event, Iterable<Entity> entities) {
@@ -154,9 +152,10 @@ final class ESP2DRenderer implements ClientAccess {
             }
         }
         this.targets.sort(Comparator.comparingDouble(entity -> -entity.distanceToSqr(camera)));
-        Matrix4f view = new Matrix4f(event.getPoseStack().last().pose());
-        RenderUtils.applyCameraRotation(view);
-        RenderUtils.WORLD_PROJECTION_MATRIX.mul(view, this.projection);
+        // The world pass submits camera-relative vertices, so this captured pair reproduces its clip
+        // space exactly, view bobbing included. Rebuilding the view from the HUD pose stack used the
+        // bobbing-free projection, which let the boxes slide against the entities while walking.
+        this.projection.set(RenderUtils.WORLD_RENDER_PROJECTION_MATRIX).mul(RenderUtils.WORLD_VIEW_MATRIX);
         PoseStack poses = event.getPoseStack();
         poses.pushPose();
         try {
@@ -174,7 +173,7 @@ final class ESP2DRenderer implements ClientAccess {
         if (entity instanceof Player) bounds = bounds.inflate(0.125, 0.075, 0.125).move(0.0, 0.1, 0.0);
         else if (entity instanceof ThrownExperienceBottle) bounds = bounds.move(0.0, 0.2, 0.0);
         if (!projectBounds(this.projection, bounds, camera, evernightMinecraft.getWindow().getScreenWidth(),
-                evernightMinecraft.getWindow().getScreenHeight(), this.corners, this.screenBounds)) return;
+                evernightMinecraft.getWindow().getScreenHeight(), this.corner, this.screenBounds)) return;
         if (entity instanceof ItemEntity || entity instanceof ThrownExperienceBottle) squareBounds(this.screenBounds);
         int color = this.module.renderHelper.getBaseEntityColor(entity).getRGB();
         int deathTicks = entity instanceof LivingEntity living ? living.deathTime : 0;
