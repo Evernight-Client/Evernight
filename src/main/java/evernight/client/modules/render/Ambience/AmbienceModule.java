@@ -23,7 +23,8 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.biome.Biome.Precipitation;
 
 import java.awt.*;
-import java.util.Calendar;
+import java.time.Clock;
+import java.time.LocalTime;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import evernight.client.settings.core.NamedEntry;
@@ -34,6 +35,8 @@ import evernight.client.settings.types.EnumSetting;
 import evernight.client.settings.types.NumberSetting;
 
 public class AmbienceModule extends Module {
+    /** World tick of the in-game midnight; the clock starts the day at tick 0 == 06:00. */
+    private static final long MIDNIGHT_TICKS = 18000L;
     public final Setting<BrightnessChoice> brightnessSetting;
     public final Setting<Color> colorSetting;
     public final Setting<Boolean> occlusionSetting;
@@ -186,19 +189,20 @@ public class AmbienceModule extends Module {
     }
 
     public long getWorldTime() {
-        Setting<Boolean> syncOption = this.syncSetting;
-        if (syncOption.getValue()) {
-            Calendar calendar = Calendar.getInstance();
-            float timeTicks = calendar.get(11);
-            float minutes = calendar.get(12);
-            timeTicks += minutes / 6e+01F;
-            timeTicks *= 1e+03F;
-            return (long) (timeTicks + 1.8e+04F);
-        } else {
-            float configuredTimeTicks = this.timeSetting.getValue();
-            configuredTimeTicks *= 1e+03F;
-            return (long) (configuredTimeTicks + 1.8e+04F);
+        if (this.syncSetting.getValue()) {
+            LocalTime localTime = LocalTime.now(Clock.systemDefaultZone());
+            return clockTicks(localTime.getHour() + localTime.getMinute() / 60.0F);
         }
+        return clockTicks(this.timeSetting.getValue());
+    }
+
+    /**
+     * Converts a clock hour into world ticks. Minecraft starts the day at 06:00, so real-world
+     * midnight is {@link #MIDNIGHT_TICKS}; the hour always comes from the user's own clock or the
+     * configured value, never from a fixed time zone.
+     */
+    private static long clockTicks(float hour) {
+        return (long) (hour * 1000.0F) + MIDNIGHT_TICKS;
     }
 
     public RenderTarget getDepthRenderTarget() {
