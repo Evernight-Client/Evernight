@@ -1,6 +1,6 @@
 {
   "key.evernight.click_gui": "Open Evernight GUI",
-  "evernight.descriptions.modules.AimAssist": "Helps you aiming at players.",
+  "evernight.descriptions.modules.AimAssist": "Helps you aim at players.",
   "evernight.descriptions.modules.AnchorAura": "Explodes respawn anchors to kill players. \n<red>Doesn't work in the nether.",
   "evernight.descriptions.modules.AntiBot": "Removes the bots that will be spawned by some anti cheats.",
   "evernight.descriptions.modules.AntiFeetPlace": "Tries to replace the enemy's feet block with a faster-breaking one.\n<red>Requires SpeedMine module enabled.",
