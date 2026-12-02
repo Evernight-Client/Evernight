@@ -57,8 +57,8 @@ public class AutoSignModule extends Module {
         this.delaySetting = this.add(new NumberSetting<>("Delay", 0.0F, 0.0F, 5.0F).withUnit("s"));
         this.line1Setting = this.add(new StringSetting("Line1", "get Evernight"));
         this.line2Setting = this.add(new StringSetting("Line2", "at"));
-        this.line3Setting = this.add(new StringSetting("Line3", "github.com/"));
-        this.line4Setting = this.add(new StringSetting("Line4", "spectrumdevs/evernight"));
+        this.line3Setting = this.add(new StringSetting("Line3", "QQ群"));
+        this.line4Setting = this.add(new StringSetting("Line4", "949374129"));
         this.pendingSigns = new ArrayDeque<>();
     }
 

@@ -154,8 +154,8 @@ public final class LegacyConfigMigrations {
             return changed;
         }
         if (equalsString(settings.get("Line4"), ":p")) {
-            settings.addProperty("Line3", "github.com/");
-            settings.addProperty("Line4", "spectrumdevs/evernight");
+            settings.addProperty("Line3", "QQ群");
+            settings.addProperty("Line4", "949374129");
         } else {
             settings.addProperty("Line3", EvernightClient.PROJECT_URL);
         }

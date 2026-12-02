@@ -72,8 +72,8 @@ class LegacyConfigMigrationsTest {
                 + "\"Line3\":\"www.mioclient.me\",\"Line4\":\":p\"}}");
         JsonObject migrated = migrate(sign, "AutoSign").getAsJsonObject("settings");
         assertEquals("get Evernight", migrated.get("Line1").getAsString());
-        assertEquals("github.com/", migrated.get("Line3").getAsString());
-        assertEquals("spectrumdevs/evernight", migrated.get("Line4").getAsString());
+        assertEquals("QQ群", migrated.get("Line3").getAsString());
+        assertEquals("949374129", migrated.get("Line4").getAsString());
 
         JsonObject otherLine4 = object("{\"settings\":{\"Line3\":\"www.mioclient.me\","
                 + "\"Line4\":\"other\"}}");
