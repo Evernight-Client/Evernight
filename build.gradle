@@ -35,6 +35,7 @@ configurations {
     viaDistribution { transitive = false }
     entityCullingDistribution { transitive = false }
     xaeroDistribution { transitive = false }
+    malilibDistribution { transitive = false }
 }
 
 def nestedLibraries = { configuration, patterns ->
@@ -88,6 +89,7 @@ dependencies {
     viaDistribution 'maven.modrinth:viafabricplus:RM6hveoK'
     entityCullingDistribution 'maven.modrinth:entityculling:bTu42fvx'
     xaeroDistribution 'maven.modrinth:xaeros-minimap:g0LRDWwe'
+    malilibDistribution "maven.modrinth:malilib:${malilib_version}"
 
     implementation nestedLibraries(configurations.viaDistribution) {
         include 'META-INF/jars/*.jar'
@@ -104,6 +106,13 @@ dependencies {
     // with "requires xaerolib".
     modLocalRuntime nestedLibraries(configurations.xaeroDistribution) {
         include 'META-INF/jars/xaerolib-*.jar'
+    }
+    // MaLiLib (and Litematica) bundle conditional-mixin as a nested jar. The dev runtime does not
+    // unpack nested jars, so their mixin config plugins fail with NoClassDefFoundError for
+    // me/fallenbreath/conditionalmixin/api/mixin/RestrictiveMixinConfigPlugin. Extract the library
+    // and add it as a separate runtime mod, like XaeroLib above.
+    modLocalRuntime nestedLibraries(configurations.malilibDistribution) {
+        include 'META-INF/jars/conditional-mixin-*.jar'
     }
 }
 
