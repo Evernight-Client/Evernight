@@ -1,14 +1,13 @@
 package evernight.client.modules.render.Tunnels;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import evernight.client.ClientAccess;
 import evernight.client.events.core.EventHandler;
 import evernight.client.events.player.LocalPlayerTickEvent;
 import evernight.client.events.render.WorldRenderEvent;
-import evernight.client.managers.player.RotationManager;
 import evernight.client.modules.Module;
 import evernight.client.modules.ModuleCategory;
-import evernight.client.render.mesh.WorldBoxRenderer;
+import evernight.client.render.mesh.CachedWorldMesh;
+import evernight.client.render.util.ClientRenderTypes;
 import evernight.client.settings.types.BooleanSetting;
 import evernight.client.settings.types.ColorSetting;
 import evernight.client.settings.types.NumberSetting;
@@ -38,6 +37,7 @@ import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Predicate;
 
 public class TunnelsModule extends Module {
@@ -57,6 +57,14 @@ public class TunnelsModule extends Module {
     private final Queue<Tunnel> pendingTunnels;
     private final AtomicBoolean mergeInProgress;
     private final ChunkScanner chunkScanner;
+    /**
+     * Bumped whenever the live tunnel list is replaced or trimmed; the cached tunnel mesh is rebuilt
+     * only when this no longer matches the revision it was built from.
+     */
+    private final AtomicLong geometryRevision;
+    private final CachedWorldMesh tunnelMesh;
+    private long builtGeometryRevision;
+    private int builtGeometrySignature;
     private volatile List<Tunnel> tunnels;
 
     public TunnelsModule() {
@@ -72,16 +80,22 @@ public class TunnelsModule extends Module {
         this.mergeTimer = new ElapsedTimer();
         this.pendingTunnels = new ConcurrentLinkedQueue<>();
         this.tunnels = Collections.emptyList();
+        this.geometryRevision = new AtomicLong();
+        this.tunnelMesh = new CachedWorldMesh();
+        this.builtGeometryRevision = -1L;
         this.mergeInProgress = new AtomicBoolean(false);
         this.chunkScanner = new ChunkScanner(1,
                 (java.util.function.BiConsumer<net.minecraft.world.level.ChunkPos, net.minecraft.world.level.chunk.LevelChunk>) this::scanChunk,
                 (java.util.function.BiConsumer<net.minecraft.world.level.ChunkPos, net.minecraft.world.level.chunk.LevelChunk>) ((unloadedChunkPosition, unusedChunk) -> {
                     BlockableEventLoop<?> client = ClientAccess.evernightMinecraft;
-                    Runnable removeUnloadedTunnels = () -> this.tunnels.removeIf(
-                            tunnel -> {
-                                return this.isTunnelCenterInChunk(tunnel, unloadedChunkPosition);
-                            }
-                    );
+                    Runnable removeUnloadedTunnels = () -> {
+                        this.tunnels.removeIf(
+                                tunnel -> {
+                                    return this.isTunnelCenterInChunk(tunnel, unloadedChunkPosition);
+                                }
+                        );
+                        this.markGeometryDirty();
+                    };
                     client.executeIfPossible(removeUnloadedTunnels);
                 }), null);
     }
@@ -141,6 +155,9 @@ public class TunnelsModule extends Module {
     @Override
     public void onDisable() {
         this.tunnels.clear();
+        this.markGeometryDirty();
+        this.tunnelMesh.clear();
+        this.builtGeometryRevision = -1L;
         ChunkScanner scanner = this.chunkScanner;
         scanner.stop();
     }
@@ -217,36 +234,66 @@ public class TunnelsModule extends Module {
         }
     }
 
+    private void markGeometryDirty() {
+        this.geometryRevision.incrementAndGet();
+    }
+
+    /**
+     * Settings baked into the cached tunnel mesh; a change in any of them rebuilds it.
+     */
+    private int geometrySignature() {
+        int signature = this.fillSetting.getValue().hashCode();
+        signature = 31 * signature + this.outlineSetting.getValue().hashCode();
+        signature = 31 * signature + Float.hashCode(this.lineWidthSetting.getValue());
+        signature = 31 * signature + Float.hashCode(this.heightSetting.getValue());
+        return 31 * signature + Integer.hashCode(this.minLengthSetting.getValue());
+    }
+
+    private void updateTunnelMesh(Vec3 camera) {
+        boolean stale = this.geometryRevision.get() != this.builtGeometryRevision
+                || this.geometrySignature() != this.builtGeometrySignature
+                // Single precision vertices drift once the camera leaves the anchor area.
+                || this.tunnelMesh.needsRebuild(camera, 256.0 * 256.0);
+        if (stale) {
+            this.rebuildTunnelMesh(camera);
+        }
+    }
+
+    private void rebuildTunnelMesh(Vec3 camera) {
+        long revision = this.geometryRevision.get();
+        float height = this.heightSetting.getValue();
+        int minimumLength = this.minLengthSetting.getValue();
+        Color fillColor = this.fillSetting.getValue();
+        Color outlineColor = this.outlineSetting.getValue();
+        float lineWidth = this.lineWidthSetting.getValue();
+        this.tunnelMesh.begin(camera);
+        for (TunnelsModule.Tunnel tunnel : this.tunnels) {
+            AABB bounds = tunnel.getBounds();
+            double horizontalLength = Math.max(bounds.getXsize(), bounds.getZsize());
+            double length = Math.max(horizontalLength, bounds.getYsize());
+            if (length < minimumLength) {
+                continue;
+            }
+            float renderHeight = tunnel.vertical ? (float) bounds.getYsize() : height;
+            AABB renderBounds = bounds.setMaxY(bounds.minY + renderHeight);
+            this.tunnelMesh.fillBox(renderBounds, fillColor.hashCode());
+            this.tunnelMesh.outlineBox(renderBounds, lineWidth, outlineColor.hashCode());
+        }
+        this.tunnelMesh.end();
+        this.builtGeometryRevision = revision;
+        this.builtGeometrySignature = this.geometrySignature();
+    }
+
     @EventHandler
     private void onRenderWorld(WorldRenderEvent.Main event) {
-        if (!this.isWorldUnavailable()) {
-            List<Tunnel> visibleTunnels = this.tunnels;
-            Iterator<Tunnel> iterator = visibleTunnels.iterator();
-            while (iterator.hasNext()) {
-                TunnelsModule.Tunnel tunnel = iterator.next();
-                AABB bounds = tunnel.getBounds();
-                double horizontalLength = Math.max(bounds.getXsize(), bounds.getZsize());
-                double length = Math.max(horizontalLength, bounds.getYsize());
-                Integer minimumLength = this.minLengthSetting.getValue();
-                if (!(length < minimumLength.intValue())) {
-                    float renderHeight = (this.heightSetting.getValue());
-                    if (tunnel.vertical) {
-                        renderHeight = (float) bounds.getYsize();
-                    }
-                    double renderTop = bounds.minY + renderHeight;
-                    AABB renderBounds = bounds.setMaxY(renderTop);
-                    if (RotationManager.isVisible(renderBounds)) {
-                        PoseStack fillPoses = event.getPoseStack();
-                        Setting<Color> fillOption = this.fillSetting;
-                        WorldBoxRenderer.fillBox(fillPoses, renderBounds, fillOption.getValue());
-                        PoseStack outlinePoses = event.getPoseStack();
-                        Color outlineColor = this.outlineSetting.getValue();
-                        Float lineWidth = this.lineWidthSetting.getValue();
-                        WorldBoxRenderer.outlineBox(outlinePoses, renderBounds, outlineColor, lineWidth);
-                    }
-                }
-            }
+        if (this.isWorldUnavailable()) {
+            return;
         }
+        Vec3 camera = ClientAccess.evernightMinecraft.gameRenderer.getMainCamera().position();
+        this.updateTunnelMesh(camera);
+        // No per-frame frustum test: the whole cached batch goes out and the GPU drops what is off
+        // screen, which is cheaper than plane tests for every tunnel and never pops at the edges.
+        this.tunnelMesh.draw(camera, ClientRenderTypes.worldFill(), ClientRenderTypes.worldLines());
     }
 
     private void scanChunk(ChunkPos chunkPosition, LevelChunk unusedChunk) {
@@ -335,6 +382,7 @@ public class TunnelsModule extends Module {
             });
             ClientAccess.evernightMinecraft.execute(() -> {
                 this.tunnels = snapshot;
+                this.markGeometryDirty();
                 this.mergeInProgress.set(false);
             });
         } catch (Exception ignoredFailure) {
