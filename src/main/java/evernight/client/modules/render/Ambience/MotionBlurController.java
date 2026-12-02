@@ -22,11 +22,16 @@ import org.joml.Vector3f;
  * from the depth buffer it is inherently per-pixel, so a nearby wall streaks while the sky behind
  * it barely moves.
  *
- * <p>No history color buffer is kept: the pass reads the current frame only, so it cannot
- * accumulate ghosting and its cost stays at a single post-process pass. Reprojection is one exact
- * frame interval, which makes the result frame-rate independent for free.
+ * <p>Reprojection spans exactly one frame interval, so the result is frame-rate independent for
+ * free and frame-blend mode reuses the previous output instead of reprojecting at all. The quality
+ * level picks between those paths; see {@link MotionBlurPipeline.Mode}.
  */
 public final class MotionBlurController implements ClientAccess {
+    /**
+     * Slider percentage that equals one frame of real shutter time. Lower values under-blur, the
+     * upper half of the range is deliberately stronger than physically possible.
+     */
+    private static final float PHYSICAL_STRENGTH_PERCENT = 50.0F;
     /** Current clip space to camera-relative world space; rebuilt from this frame's matrices. */
     private final Matrix4f currentClipInverse = new Matrix4f();
     /** View-projection of the previous rendered frame, kept verbatim between calls. */
@@ -53,21 +58,24 @@ public final class MotionBlurController implements ClientAccess {
         Camera camera = ClientAccess.evernightMinecraft.gameRenderer.getMainCamera();
         Vec3 cameraPosition = camera.position();
         if (!this.historyValid) {
+            resolvedPipeline.invalidateHistory();
             this.rememberFrame(currentProjectionView, cameraPosition);
             return;
         }
 
-        float strength = module.motionStrengthSetting.getValue() / 100.0F;
-        if (strength > 0.0F) {
-            this.currentClipInverse.set(currentProjectionView).invert();
-            this.cameraDelta.set(
-                    (float) (cameraPosition.x - this.previousCameraPosition.x),
-                    (float) (cameraPosition.y - this.previousCameraPosition.y),
-                    (float) (cameraPosition.z - this.previousCameraPosition.z));
-            int samples = module.motionQualitySetting.getValue().getSamples();
-            resolvedPipeline.renderMotionBlur(this.currentClipInverse, this.previousProjectionView,
-                    this.cameraDelta, strength, samples);
+        float strength = module.motionStrengthSetting.getValue() / PHYSICAL_STRENGTH_PERCENT;
+        if (strength <= 0.0F) {
+            resolvedPipeline.invalidateHistory();
+            this.rememberFrame(currentProjectionView, cameraPosition);
+            return;
         }
+        this.currentClipInverse.set(currentProjectionView).invert();
+        this.cameraDelta.set(
+                (float) (cameraPosition.x - this.previousCameraPosition.x),
+                (float) (cameraPosition.y - this.previousCameraPosition.y),
+                (float) (cameraPosition.z - this.previousCameraPosition.z));
+        resolvedPipeline.renderMotionBlur(this.currentClipInverse, this.previousProjectionView,
+                this.cameraDelta, strength, module.motionQualitySetting.getValue().getTuning());
         this.rememberFrame(currentProjectionView, cameraPosition);
     }
 

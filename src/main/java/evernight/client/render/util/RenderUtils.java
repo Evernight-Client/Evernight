@@ -117,11 +117,19 @@ public final class RenderUtils implements ClientAccess {
     }
 
     public static void blitToMain(RenderTarget target, RenderPipeline pipeline, FilterMode filter) {
-        GpuTextureView outputTexture = ClientAccess.evernightMinecraft.getMainRenderTarget().getColorTextureView();
-        try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Blit render target", outputTexture, OptionalInt.empty())) {
+        blitTo(target, ClientAccess.evernightMinecraft.getMainRenderTarget(), pipeline, filter);
+    }
+
+    /**
+     * Copies one render target into the color texture of another without touching the main target;
+     * used to keep per-frame history buffers such as the motion blur frame blend.
+     */
+    public static void blitTo(RenderTarget source, RenderTarget destination, RenderPipeline pipeline, FilterMode filter) {
+        GpuTextureView destinationTexture = destination.getColorTextureView();
+        try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Blit render target", destinationTexture, OptionalInt.empty())) {
             renderPass.setPipeline(pipeline);
             RenderSystem.bindDefaultUniforms(renderPass);
-            renderPass.bindTexture("InSampler", target.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(filter));
+            renderPass.bindTexture("InSampler", source.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(filter));
             renderPass.draw(0, 3);
         }
     }

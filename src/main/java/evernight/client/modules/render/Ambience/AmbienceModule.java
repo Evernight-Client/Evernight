@@ -11,6 +11,7 @@ import evernight.client.modules.Module;
 import evernight.client.modules.ModuleCategory;
 import evernight.client.render.util.GameOptionsOverrides;
 import evernight.client.render.util.RenderUtils;
+import evernight.client.render.shader.MotionBlurPipeline;
 import evernight.client.render.shader.ShaderPass;
 import evernight.mixin.minecraft.world.DimensionTypeAccessor;
 import net.minecraft.client.OptionInstance;
@@ -84,7 +85,7 @@ public class AmbienceModule extends Module {
         this.strengthSetting = this.add(new NumberSetting<>("Strength", 10.0F, 1.0F, 20.0F).dependsOn(this.fieldDepthSetting));
         this.motionBlurSetting = this.add(new BooleanSetting("MotionBlur", false).markVisibilityDependency());
         this.motionStrengthSetting = this.add(
-                new NumberSetting<>("MotionStrength", 50, 0, 100).withUnit("%").dependsOn(this.motionBlurSetting));
+                new NumberSetting<>("MotionStrength", 50, 0, 400).withUnit("%").dependsOn(this.motionBlurSetting));
         this.motionQualitySetting = this.add(
                 new EnumSetting<>("MotionQuality", AmbienceModule.MotionBlurQuality.MEDIUM).dependsOn(this.motionBlurSetting));
         Setting<BrightnessChoice> brightnessForCallback = this.brightnessSetting;
@@ -323,20 +324,23 @@ public class AmbienceModule extends Module {
     }
 
     public enum MotionBlurQuality implements NamedEntry {
-        LOW("Low", 6),
-        MEDIUM("Medium", 10),
-        HIGH("High", 16);
+        /** Cheapest: blends with the previous output, no per-pixel reprojection. */
+        LOW("Low", new MotionBlurPipeline.Tuning(MotionBlurPipeline.Mode.FRAME_BLEND, 1, 1, 1.0F)),
+        /** Adaptive reprojection: tap count follows the streak length, capped low. */
+        MEDIUM("Medium", new MotionBlurPipeline.Tuning(MotionBlurPipeline.Mode.ADAPTIVE_REPROJECTION, 4, 12, 2.5F)),
+        /** Fixed high tap count for the smoothest reprojected streaks. */
+        HIGH("High", new MotionBlurPipeline.Tuning(MotionBlurPipeline.Mode.REPROJECTION, 32, 32, 1.0F));
 
         private final String displayName;
-        private final int samples;
+        private final MotionBlurPipeline.Tuning tuning;
 
-        MotionBlurQuality(String displayName, int samples) {
+        MotionBlurQuality(String displayName, MotionBlurPipeline.Tuning tuning) {
             this.displayName = displayName;
-            this.samples = samples;
+            this.tuning = tuning;
         }
 
-        public int getSamples() {
-            return this.samples;
+        public MotionBlurPipeline.Tuning getTuning() {
+            return this.tuning;
         }
 
         @Override
