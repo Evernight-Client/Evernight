@@ -24,6 +24,11 @@ repositories {
         url = 'https://maven.2b2t.vc/releases'
         content { includeGroup 'com.github.rfresh2' }
     }
+    // nether-pathfinder is published by its author; Baritone used to shade it into its own artifact.
+    maven {
+        url = 'https://babbaj.github.io/maven/'
+        content { includeGroup 'dev.babbaj' }
+    }
 }
 
 configurations {
@@ -76,6 +81,10 @@ dependencies {
 
     modCompileOnly 'com.github.rfresh2:baritone-fabric:1.21.11-SNAPSHOT'
     modLocalRuntime 'com.github.rfresh2:baritone-fabric:1.21.11-SNAPSHOT'
+    // Baritone's published jar no longer bundles nether-pathfinder and Loom drops nested jars, so
+    // the pathfinder classes used by EntityControl have to be declared explicitly.
+    compileOnly "dev.babbaj:nether-pathfinder:${nether_pathfinder_version}"
+    localRuntime "dev.babbaj:nether-pathfinder:${nether_pathfinder_version}"
     viaDistribution 'maven.modrinth:viafabricplus:RM6hveoK'
     entityCullingDistribution 'maven.modrinth:entityculling:bTu42fvx'
     xaeroDistribution 'maven.modrinth:xaeros-minimap:g0LRDWwe'
