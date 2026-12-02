@@ -13,10 +13,6 @@ base {
 repositories {
     mavenCentral()
     maven {
-        url = 'https://pkgs.dev.azure.com/djtheredstoner/DevAuth/_packaging/public/maven/v1'
-        content { includeGroup 'me.djtheredstoner' }
-    }
-    maven {
         url = 'https://api.modrinth.com/maven'
         content { includeGroup 'maven.modrinth' }
     }
@@ -70,7 +66,6 @@ dependencies {
     modLocalRuntime "maven.modrinth:litematica:${litematica_version}"
     modCompileOnly "maven.modrinth:malilib:${malilib_version}"
     modLocalRuntime "maven.modrinth:malilib:${malilib_version}"
-    modLocalRuntime 'me.djtheredstoner:DevAuth-fabric:1.2.2'
     compileOnly 'org.jetbrains:annotations:26.0.2'
 
     testImplementation platform('org.junit:junit-bom:5.11.4')

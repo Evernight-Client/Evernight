@@ -64,7 +64,6 @@ MIT 与 GPL-3.0 兼容，合并后的整体按 GPL-3.0-only 分发；上游的�
 | Sodium | PolyForm Shield 1.0.0 | 兼容 | 否（仅编译，未用其代码） |
 | EntityCulling | tr7zw Protective License | 渲染剔除兼容 | 否（仅开发期运行） |
 | Xaero's Minimap / XaeroPlus | All Rights Reserved | 路径点同步、坐标隐藏 | 否（6 个 mixin） |
-| DevAuth | MIT | 开发期登录 | 否（仅开发期运行） |
 | JetBrains annotations | Apache-2.0 | 编译注解 | 否 |
 | Minecraft / Mojang mappings | Mojang EULA（专有，非开源） | 目标平台 | 否（见第 4 节） |
 
