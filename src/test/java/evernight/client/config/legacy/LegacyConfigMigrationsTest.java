@@ -150,6 +150,17 @@ class LegacyConfigMigrationsTest {
     }
 
     @Test
+    @DisplayName("Highlight 的 Simple/Complex 模式合并为 Box")
+    void migratesHighlightMode() {
+        assertEquals("Box", migrate(object("{\"settings\":{\"Mode\":\"Simple\"}}"), "Highlight")
+                .getAsJsonObject("settings").get("Mode").getAsString());
+        assertEquals("Box", migrate(object("{\"settings\":{\"Mode\":\"Complex\"}}"), "Highlight")
+                .getAsJsonObject("settings").get("Mode").getAsString());
+        assertEquals("Side", migrate(object("{\"settings\":{\"Mode\":\"Side\"}}"), "Highlight")
+                .getAsJsonObject("settings").get("Mode").getAsString());
+    }
+
+    @Test
     @DisplayName("无关模块不迁移，保留原对象")
     void unrelatedModuleIsUntouched() {
         JsonObject input = object("{\"settings\":{\"Value\":1}}");

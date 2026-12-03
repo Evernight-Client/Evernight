@@ -14,6 +14,7 @@ import evernight.client.modules.hud.Indicator.IndicatorModule;
 import evernight.client.modules.misc.CoordinateHider.CoordinateHiderModule;
 import evernight.client.modules.misc.ExtraScreenshot.ExtraScreenshotModule;
 import evernight.client.modules.render.Crosshair.CrosshairModule;
+import evernight.client.modules.render.Highlight.HighlightModule;
 import evernight.client.settings.options.NoSlowModeChoice;
 import evernight.client.settings.options.NoSlowStrictInventoryChoice;
 import evernight.client.utils.core.FileUtils;
@@ -40,8 +41,8 @@ import java.util.Locale;
  *   <li>Module config key renames: {@link #canonicalModuleName}, {@link #findModuleConfig}
  *       ({@code AntiVoid} → {@code Avoid}, {@code ViewClip} → {@code CameraTweaks}, etc.)</li>
  *   <li>Per-module setting migrations: {@link #migrateModule} (AutoFarm, EntityControl, FeetPlace,
- *       Watermark, Welcomer, AutoSign, WebhookNotifs, ESP, Indicator, NoSlow, Crosshair, Baritone,
- *       ExtraScreenshot, CameraTweaks)</li>
+ *       Watermark, Welcomer, AutoSign, WebhookNotifs, ESP, Indicator, NoSlow, Crosshair, Highlight,
+ *       Baritone, ExtraScreenshot, CameraTweaks)</li>
  *   <li>Other configs: {@link #migrateWebhookConfig}, {@link #presetModuleName},
  *       {@link #isLegacyColorJson}</li>
  *   <li>Data directories: {@link #migrateSocialsFile} ({@code friends.json} → {@code socials.json}),
@@ -123,6 +124,7 @@ public final class LegacyConfigMigrations {
             case "Indicator" -> migrateIndicator(settings);
             case "NoSlow" -> migrateNoSlow(settings);
             case "Crosshair" -> migrateCrosshair(settings);
+            case "Highlight" -> migrateHighlightMode(settings);
             case "Baritone" -> migrateBaritone(settings);
             case "ExtraScreenshot" -> migrateScreenshotClientId(settings);
             case "CameraTweaks" -> migrateRenamedKey(settings, "Smooth", "SmoothTransition");
@@ -290,6 +292,16 @@ public final class LegacyConfigMigrations {
                 ? CrosshairModule.CrosshairMode.VANILLA.getName()
                 : CrosshairModule.CrosshairMode.CUSTOM.getName());
         settings.remove("Vanilla");
+        return true;
+    }
+
+    /** Legacy Highlight had separate "Simple" and "Complex" modes; both were merged into {@code Box}. */
+    private static boolean migrateHighlightMode(JsonObject settings) {
+        JsonElement mode = settings.get("Mode");
+        if (!equalsString(mode, "Simple") && !equalsString(mode, "Complex")) {
+            return false;
+        }
+        settings.addProperty("Mode", HighlightModule.HighlightMode.BOX.getName());
         return true;
     }
 

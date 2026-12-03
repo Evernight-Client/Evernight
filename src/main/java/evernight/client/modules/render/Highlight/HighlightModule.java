@@ -20,6 +20,7 @@ import evernight.client.render.mesh.WorldBoxRenderer;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.*;
@@ -33,6 +34,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Matrix4f;
 
 import java.awt.*;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import evernight.client.settings.core.NamedEntry;
@@ -62,15 +64,30 @@ public class HighlightModule extends Module {
     }
 
     private final Setting<HighlightMode> modeSetting;
+    private final Setting<Boolean> slideSetting;
+    private final Setting<Integer> slideTimeSetting;
+    private final Setting<Double> maxDistanceSetting;
     private final Setting<Boolean> depthSetting;
     private final Setting<Boolean> unreachableSetting;
     private final Setting<Float> lineWidthSetting;
     private final Setting<Color> colorSetting;
     private final Setting<Color> fillColorSetting;
 
+    private List<AABB> slideFromBoxes;
+    private List<AABB> slideTargetBoxes;
+    private Vec3 slideFromAnchor = Vec3.ZERO;
+    private Vec3 slideTargetAnchor = Vec3.ZERO;
+    private long slideStartedAtMillis;
+    private ClientLevel slideLevel;
+
     public HighlightModule() {
         super("Highlight", ModuleCategory.RENDER, "blockhighlight");
-        this.modeSetting = this.add(new EnumSetting<>("Mode", HighlightMode.SIMPLE));
+        this.modeSetting = this.add(new EnumSetting<>("Mode", HighlightMode.BOX));
+        this.slideSetting = this.add(new BooleanSetting("Slide", true));
+        this.slideTimeSetting = this.add(new NumberSetting<Integer>("SlideTime", 150, 1, 1000)
+                .withUnit("ms").dependsOn(this.slideSetting));
+        this.maxDistanceSetting = this.add(new NumberSetting<Double>("MaxDistance", 8.0D, 1.0D, 32.0D)
+                .withUnit("m").dependsOn(this.slideSetting));
         this.depthSetting = this.add(new BooleanSetting("Depth", false));
         this.unreachableSetting = this.add(new BooleanSetting("Unreachable", false));
         this.lineWidthSetting = this.add(new NumberSetting<>("LineWidth", 1.0F, 0.1F, 3.0F));
@@ -95,6 +112,11 @@ public class HighlightModule extends Module {
 
     public static void bindModuleDependencies(ModuleRegistry registry) {
         reach = registry.getModule(ReachModule.class);
+    }
+
+    @Override
+    public void onDisable() {
+        this.resetSlide();
     }
 
     private BlockHitResult getHighlightHitResult() {
@@ -167,63 +189,187 @@ public class HighlightModule extends Module {
         }
     }
 
-    private void renderHighlightBoxes(PoseStack poseStack, HighlightModule.BoxRenderer renderer) {
+    /**
+     * Collects the world-space boxes of the block under the crosshair, or an empty list when nothing
+     * should be drawn. This is the single place that reads the current target, so the transition
+     * state below only ever sees stable world coordinates.
+     */
+    private List<HighlightBox> collectHighlightBoxes() {
+        List<HighlightBox> boxes = new ArrayList<>();
         if (this.isWorldUnavailable()) {
-            return;
+            return boxes;
         }
         BlockHitResult hitResult = this.getHighlightHitResult();
         if (hitResult == null) {
-            return;
+            return boxes;
         }
         BlockPos blockPos = hitResult.getBlockPos();
         ClientLevel level = ClientAccess.evernightMinecraft.level;
         BlockState blockState = level.getBlockState(blockPos);
         if (!this.isAirPlaceHighlight()) {
             if (blockState.getBlock() instanceof AirBlock) {
-                return;
+                return boxes;
             }
         }
-        ClientLevel shapeLevel = ClientAccess.evernightMinecraft.level;
-        VoxelShape shape = blockState.getShape(shapeLevel, blockPos);
+        VoxelShape shape = blockState.getShape(level, blockPos);
         if (shape.isEmpty()) {
             if (this.isAirPlaceHighlight()) {
-                VoxelShape fullBlockShape = Shapes.block();
-                AABB airPlaceBox = fullBlockShape.bounds();
-                renderer.submit(poseStack, airPlaceBox, blockPos);
+                AABB airPlaceBox = Shapes.block().bounds().move(blockPos);
+                boxes.add(new HighlightBox(airPlaceBox, blockPos));
             }
-            return;
+            return boxes;
         }
         if (this.shouldKeepVanillaOutline()) {
-            return;
+            return boxes;
         }
-        Setting<HighlightMode> modeForComplex = this.modeSetting;
-        if (modeForComplex.getValue() == HighlightModule.HighlightMode.COMPLEX) {
+        HighlightMode mode = this.modeSetting.getValue();
+        if (mode == HighlightMode.SIDE) {
+            AABB sideBox = shape.bounds();
+            Direction face = hitResult.getDirection();
+            Vec3 boxSize = new Vec3(sideBox.getXsize(), sideBox.getYsize(), sideBox.getZsize());
+            Vec3 halfExtents = new Vec3(face.getStepX() == 0 ? 0.5D : 0.0D,
+                    face.getStepY() == 0 ? 0.5D : 0.0D, face.getStepZ() == 0 ? 0.5D : 0.0D);
+            Vec3 faceExtents = halfExtents.multiply(boxSize);
+            AABB centerBox = new AABB(sideBox.getCenter(), sideBox.getCenter());
+            Vec3 faceOffset = ((face.getUnitVec3()).multiply(boxSize)).scale(0.5D);
+            AABB movedFaceBox = centerBox.move(faceOffset);
+            sideBox = movedFaceBox.inflate(faceExtents.x, faceExtents.y, faceExtents.z);
+            boxes.add(new HighlightBox(sideBox.move(blockPos), blockPos));
+        } else {
             List<AABB> shapeBoxes = shape.toAabbs();
             for (AABB box : shapeBoxes) {
-                renderer.submit(poseStack, box, blockPos);
-            }
-        } else {
-            Setting<HighlightMode> modeForSide = this.modeSetting;
-            if (modeForSide.getValue() == HighlightModule.HighlightMode.SIDE) {
-                AABB sideBox = shape.bounds();
-                Direction face = hitResult.getDirection();
-                Vec3 boxSize = new Vec3(sideBox.getXsize(), sideBox.getYsize(), sideBox.getZsize());
-                Vec3 halfExtents = new Vec3(face.getStepX() == 0 ? 0.5D : 0.0D,
-                        face.getStepY() == 0 ? 0.5D : 0.0D, face.getStepZ() == 0 ? 0.5D : 0.0D);
-                Vec3 faceExtents = halfExtents.multiply(boxSize);
-                AABB centerBox = new AABB(sideBox.getCenter(), sideBox.getCenter());
-                Vec3 faceOffset = ((face.getUnitVec3()).multiply(boxSize)).scale(0.5D);
-                AABB movedFaceBox = centerBox.move(faceOffset);
-                double extentX = faceExtents.x;
-                double extentY = faceExtents.y;
-                double extentZ = faceExtents.z;
-                sideBox = movedFaceBox.inflate(extentX, extentY, extentZ);
-                renderer.submit(poseStack, sideBox, blockPos);
-            } else {
-                AABB simpleBox = shape.bounds();
-                renderer.submit(poseStack, simpleBox, blockPos);
+                boxes.add(new HighlightBox(box.move(blockPos), blockPos));
             }
         }
+        return boxes;
+    }
+
+    private void renderHighlightBoxes(PoseStack poseStack, HighlightModule.BoxRenderer renderer) {
+        List<HighlightBox> targets = this.collectHighlightBoxes();
+        if (targets.isEmpty()) {
+            this.resetSlide();
+            return;
+        }
+        List<AABB> targetBoxes = new ArrayList<>(targets.size());
+        for (HighlightBox target : targets) {
+            targetBoxes.add(target.bounds());
+        }
+        Vec3 anchor = Vec3.atLowerCornerOf(targets.get(0).blockPos());
+        List<AABB> renderBoxes = this.updateSlide(targetBoxes, anchor);
+        for (int index = 0; index < targets.size(); index++) {
+            AABB renderBox = index < renderBoxes.size() ? renderBoxes.get(index) : targetBoxes.get(index);
+            renderer.submit(poseStack, renderBox, targets.get(index).blockPos());
+        }
+    }
+
+    /**
+     * Advances the block-to-block transition and returns the boxes to draw for this frame.
+     *
+     * <p>Switching targets starts a new linear transition from the boxes currently on screen, so a
+     * quick sweep across several blocks keeps following instead of snapping back. A single old box
+     * morphs its bounds into the new one, while multi-box shapes (Box mode) slide as a group from the
+     * previous anchor to the new one. Once the duration elapses the boxes are the exact target boxes
+     * again, i.e. aligned to the world grid, and an over-long jump skips the transition entirely.
+     */
+    private List<AABB> updateSlide(List<AABB> targetBoxes, Vec3 targetAnchor) {
+        long nowMillis = System.currentTimeMillis();
+        ClientLevel level = ClientAccess.evernightMinecraft.level;
+        if (level != this.slideLevel) {
+            this.resetSlide();
+            this.slideLevel = level;
+        }
+        if (!this.slideSetting.getValue()) {
+            this.snapSlide(targetBoxes, targetAnchor, nowMillis);
+            return targetBoxes;
+        }
+        if (this.slideTargetBoxes != null && this.slideTargetBoxes.equals(targetBoxes)) {
+            return this.currentSlideBoxes(nowMillis);
+        }
+        List<AABB> previousBoxes = this.slideTargetBoxes == null ? null : this.currentSlideBoxes(nowMillis);
+        Vec3 previousAnchor = this.slideTargetBoxes == null ? null : this.currentSlideAnchor(nowMillis);
+        this.slideTargetBoxes = targetBoxes;
+        this.slideTargetAnchor = targetAnchor;
+        this.slideStartedAtMillis = nowMillis;
+        double maxDistance = this.maxDistanceSetting.getValue();
+        if (previousBoxes == null || previousAnchor == null
+                || previousAnchor.distanceTo(targetAnchor) > maxDistance) {
+            this.snapSlide(targetBoxes, targetAnchor, nowMillis);
+            return targetBoxes;
+        }
+        if (previousBoxes.size() == 1 && targetBoxes.size() == 1) {
+            this.slideFromBoxes = List.of(previousBoxes.get(0));
+        } else {
+            Vec3 offset = previousAnchor.subtract(targetAnchor);
+            List<AABB> fromBoxes = new ArrayList<>(targetBoxes.size());
+            for (AABB box : targetBoxes) {
+                fromBoxes.add(box.move(offset));
+            }
+            this.slideFromBoxes = fromBoxes;
+        }
+        this.slideFromAnchor = previousAnchor;
+        return this.currentSlideBoxes(nowMillis);
+    }
+
+    private void snapSlide(List<AABB> targetBoxes, Vec3 targetAnchor, long nowMillis) {
+        this.slideTargetBoxes = targetBoxes;
+        this.slideTargetAnchor = targetAnchor;
+        this.slideFromBoxes = targetBoxes;
+        this.slideFromAnchor = targetAnchor;
+        this.slideStartedAtMillis = nowMillis;
+    }
+
+    private List<AABB> currentSlideBoxes(long nowMillis) {
+        List<AABB> targetBoxes = this.slideTargetBoxes;
+        List<AABB> fromBoxes = this.slideFromBoxes;
+        if (targetBoxes == null || fromBoxes == null || fromBoxes.size() != targetBoxes.size()) {
+            return targetBoxes;
+        }
+        float progress = this.slideProgress(nowMillis);
+        if (progress >= 1.0F) {
+            return targetBoxes;
+        }
+        List<AABB> boxes = new ArrayList<>(targetBoxes.size());
+        for (int index = 0; index < targetBoxes.size(); index++) {
+            boxes.add(interpolateBox(fromBoxes.get(index), targetBoxes.get(index), progress));
+        }
+        return boxes;
+    }
+
+    private Vec3 currentSlideAnchor(long nowMillis) {
+        float progress = this.slideProgress(nowMillis);
+        if (progress >= 1.0F) {
+            return this.slideTargetAnchor;
+        }
+        Vec3 fromAnchor = this.slideFromAnchor;
+        return new Vec3(
+                Mth.lerp(progress, fromAnchor.x, this.slideTargetAnchor.x),
+                Mth.lerp(progress, fromAnchor.y, this.slideTargetAnchor.y),
+                Mth.lerp(progress, fromAnchor.z, this.slideTargetAnchor.z));
+    }
+
+    private float slideProgress(long nowMillis) {
+        int durationMillis = Math.max(1, this.slideTimeSetting.getValue());
+        float progress = (float) (nowMillis - this.slideStartedAtMillis) / durationMillis;
+        return Mth.clamp(progress, 0.0F, 1.0F);
+    }
+
+    private static AABB interpolateBox(AABB from, AABB to, float progress) {
+        return new AABB(
+                Mth.lerp(progress, from.minX, to.minX),
+                Mth.lerp(progress, from.minY, to.minY),
+                Mth.lerp(progress, from.minZ, to.minZ),
+                Mth.lerp(progress, from.maxX, to.maxX),
+                Mth.lerp(progress, from.maxY, to.maxY),
+                Mth.lerp(progress, from.maxZ, to.maxZ));
+    }
+
+    private void resetSlide() {
+        this.slideFromBoxes = null;
+        this.slideTargetBoxes = null;
+        this.slideTargetAnchor = Vec3.ZERO;
+        this.slideFromAnchor = Vec3.ZERO;
+        this.slideStartedAtMillis = 0L;
+        this.slideLevel = null;
     }
 
     @EventHandler
@@ -232,11 +378,9 @@ public class HighlightModule extends Module {
         Boolean depthEnabled = depthSetting.getValue();
         if (!depthEnabled) {
             PoseStack highlightPoseStack = event.getPoseStack();
-            HighlightModule.BoxRenderer renderer = (poseStack, box, blockPos) -> {
-                AABB worldBox = box.move(blockPos);
+            HighlightModule.BoxRenderer renderer = (poseStack, worldBox, blockPos) -> {
                 Setting<Color> fillColorSetting = this.fillColorSetting;
                 WorldBoxRenderer.fillBox(poseStack, worldBox, fillColorSetting.getValue());
-                worldBox = box.move(blockPos);
                 Color outlineColor = this.colorSetting.getValue();
                 Float lineWidth = this.lineWidthSetting.getValue();
                 WorldBoxRenderer.outlineBox(poseStack, worldBox, outlineColor, lineWidth);
@@ -253,7 +397,7 @@ public class HighlightModule extends Module {
             FILL_BUFFER.begin(Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
             OUTLINE_BUFFER.begin(Mode.LINES, DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH);
             PoseStack highlightPoseStack = event.getPoseStack();
-            HighlightModule.BoxRenderer renderer = (poseStack, box, blockPos) -> {
+            HighlightModule.BoxRenderer renderer = (poseStack, worldBox, blockPos) -> {
                 float inflation = 0.002F;
                 Setting<HighlightMode> modeSetting = this.modeSetting;
                 if (modeSetting.getValue() == HighlightModule.HighlightMode.SIDE) {
@@ -264,7 +408,6 @@ public class HighlightModule extends Module {
                         inflation = -0.005F;
                     }
                 }
-                AABB worldBox = box.move(blockPos);
                 double inflationAmount = inflation;
                 AABB expandedBox = worldBox.inflate(inflationAmount);
                 MeshBuffer fillBuffer = FILL_BUFFER;
@@ -286,10 +429,10 @@ public class HighlightModule extends Module {
         }
     }
 
-    private enum HighlightMode implements NamedEntry {
-        SIMPLE("Simple"),
-        SIDE("Side"),
-        COMPLEX("Complex");
+    /** Box draws every box of the block shape; Side draws only the face under the crosshair. */
+    public enum HighlightMode implements NamedEntry {
+        BOX("Box"),
+        SIDE("Side");
         private final String displayName;
 
         HighlightMode(String displayName) {
@@ -302,7 +445,11 @@ public class HighlightModule extends Module {
         }
     }
 
+    /** One world-space box of the current target together with the block it belongs to. */
+    private record HighlightBox(AABB bounds, BlockPos blockPos) {
+    }
+
     private interface BoxRenderer {
-        void submit(PoseStack poseStack, AABB box, BlockPos blockPos);
+        void submit(PoseStack poseStack, AABB worldBox, BlockPos blockPos);
     }
 }
