@@ -52,8 +52,9 @@ import java.util.Set;
  * Highlights ominous vaults, and nothing else: plain vaults are ignored.
  *
  * <p>An ominous vault is not a separate block, it is {@code minecraft:vault} with the block state
- * property {@code ominous=true}, and {@code vault_state=inactive} means it was never opened. Both
- * properties arrive with the chunk data, so this is a purely local render with no outgoing packets.
+ * property {@code ominous=true}, and {@code vault_state=inactive} means no player is close enough to
+ * open it. Both properties arrive with the chunk data, so this is a purely local render with no
+ * outgoing packets.
  *
  * <p>Scanning follows the client chunk lifecycle through {@link ChunkScanner} instead of polling every
  * tick: a loaded chunk is scanned once on a worker thread, block updates move single positions in or
@@ -61,7 +62,11 @@ import java.util.Set;
  * that contain a vault are walked block by block.
  *
  * <p>Some servers keep sending {@code inactive} after the vault was opened, so right-clicking an
- * ominous vault also records it in {@link VaultOpenedStore} and later render passes treat it as opened.
+ * ominous vault also records it in {@link VaultOpenedStore} and later render passes treat it as opened;
+ * a vault seen {@code ejecting} is recorded the same way.
+ *
+ * <p>The block state alone is not an "opened" flag: vanilla flips a vault to {@code active} whenever a
+ * player merely stands within four blocks of it, so only {@code ejecting} counts as proof of an opening.
  */
 public class VaultESPModule extends Module {
     private static final int MAX_RENDER_LIMIT = 64;
@@ -139,11 +144,41 @@ public class VaultESPModule extends Module {
         this.notify("Cleared", removed);
     }
 
+    /**
+     * Whether the vault was already looted.
+     *
+     * <p>Only {@link VaultState#EJECTING} proves it. Vanilla flips a vault to {@link VaultState#ACTIVE}
+     * as soon as any non-spectator player stands within the 4 block activation range, key or no key, and
+     * {@link VaultState#UNLOCKING} is just the 14 tick key insert, so treating every non-inactive state
+     * as opened hid the marker exactly when the player walked up to the vault. A looted vault can never
+     * activate again, so an active vault is in fact still unopened; the recorded right-clicks cover the
+     * servers that keep sending inactive after an opening.
+     */
     private boolean isOpened(BlockPos position, BlockState state) {
-        if (state.getValueOrElse(VaultBlock.STATE, VaultState.INACTIVE) != VaultState.INACTIVE) {
+        if (state.getValueOrElse(VaultBlock.STATE, VaultState.INACTIVE) == VaultState.EJECTING) {
             return true;
         }
         return this.openedStore.isOpened(position.getX(), position.getY(), position.getZ());
+    }
+
+    /**
+     * A vault that reaches {@link VaultState#EJECTING} was looted for good, so remember it: vanilla drops
+     * it back to inactive once the loot is out, and without this record a vault opened by another player
+     * would be highlighted as unopened again.
+     *
+     * <p>Called from the scan worker, so the record is written on the client thread like the right-click
+     * path; {@link VaultOpenedStore} is not thread-safe.
+     */
+    private void rememberEjection(BlockPos position, BlockState state) {
+        if (state.getValueOrElse(VaultBlock.STATE, VaultState.INACTIVE) != VaultState.EJECTING) {
+            return;
+        }
+        BlockPos recorded = position.immutable();
+        evernightMinecraft.execute(() -> {
+            if (this.openedStore.mark(recorded.getX(), recorded.getY(), recorded.getZ())) {
+                this.openedStore.saveIfDirty();
+            }
+        });
     }
 
     /** Any right-click on an ominous vault counts as "opened", matching what the player expects to see. */
@@ -227,13 +262,14 @@ public class VaultESPModule extends Module {
     }
 
     private void onBlockUpdated(BlockPos position, BlockState state) {
-        if (isOminous(state)) {
-            this.track(position);
-        } else {
+        if (!isOminous(state)) {
             this.vaultPositions.remove(position);
             this.notifiedPositions.remove(position);
             this.surfaceCache.remove(surfaceKey(position.getX(), position.getZ()));
+            return;
         }
+        this.rememberEjection(position, state);
+        this.track(position);
     }
 
     private void track(BlockPos position) {
