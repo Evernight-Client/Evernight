@@ -46,6 +46,8 @@ public final class ExampleModule extends Module {
 `dependsOn` / `setConfigName` 返回 `Setting<T>`：先建变量再 `this.add(...)`，别写成 `NumberSetting<Float> x = this.add(...dependsOn(...))`（类型不匹配）。
 设置标签键：`evernight.names.settings.Strict`，两份 JSON 都加。依赖其它模块时在 `bootstrap/ModuleDependencies` 声明顺序。
 
+一个开关带若干只对它生效的配置项时，子配置项必须收进该开关的折叠分类里（父项 `markVisibilityDependency()`，子项 `dependsOn(父)` 紧跟其后注册）；纯分类标题用 `markAsGroup()`。见 `references/module-settings.md` §4.4。
+
 文件位置：模块按分类放 `modules/<分类小写>/<Name>/`（`client/`、`combat/`、`exploit/`、`hud/`、`misc/`、`movement/`、`player/`、`render/`、`auto/`），类名 `<Name>Module`，控制器与枚举等同包。`AUTO` 分类统一在 `modules/auto/`。
 
 分类目录根（`modules/<分类>/`）**不放散落文件**：只服务一个模块的辅助类进该模块子包；被多个模块共用的按领域放 `utils/<域>`、`render/hud`、`integrations/<模组>`（可选模组桥接）。宏框架不在 `modules/` 里，见 `macro/`。

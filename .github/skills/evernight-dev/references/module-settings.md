@@ -158,6 +158,23 @@ Setting(String name, T defaultValue, T min, T max, Predicate<? super T> visibili
 
 备注：`BooleanSetting.parseValue` 接受 toggle/true/false/1/0；`NumberSetting` 有 `withUnit(String)`、`setNumber(Number)`、`Setting#disableNumericBounds()`，类型由 default 决定；`EnumSetting` 写 `getName()`，未知值回落首个常量；`ColorSetting` 有 `getColor()`、JSON 存 `{rgba, rainbow, sync}`；`IdentifierSetting` 存 `{name, category}`，`parseValue` 接受 `name` 或 `category:name`；`SetSetting` 子类实现 `parseEntry(String)`、`formatEntry(E)`、`getAvailableEntries()`，另有 `addEntry/removeEntry/containsEntry`；`StringSetSetting` 的 `parseEntry/formatEntry` 转小写，但 `fromJson` 直接保留读到的值；`StringListSetting` 有序、增删改触发 changeCallback、`withPrepareAction(Runnable)` 打开前重载文件、文件为唯一数据源时配 `setExcludedFromConfig(true)` + `withResetAction(Runnable)`；`ActionSetting` 不保存值、自动 `setExcludedFromConfig(true)`、`withInfo(Supplier<String>)`；`RegistrySetSetting` 存注册表 id，有 `getRegistry()`、`modifyEntries(Consumer<Set<E>>)`；`CyclingTextSetting` 只由 `NumberSetting`/`EnumSetting` 实现，供 `;module` 命令。
 
+### 4.4 设置分组：开关的配置项收进该开关的分类
+
+一个开关（Boolean）带若干只对它生效的配置项时，必须把这些配置项收进该开关的折叠分类里，**不要平铺在模块设置列表里**：
+
+```java
+// 父项本身是功能开关：左键切换开关，右键展开子项，父项照常写配置。
+Setting<Boolean> slide = this.add(new BooleanSetting("Slide", true).markVisibilityDependency());
+this.add(new NumberSetting<Integer>("SlideTime", 25, 1, 1000).withUnit("ms").dependsOn(slide));
+this.add(new NumberSetting<Double>("MaxDistance", 8.0D, 1.0D, 32.0D).withUnit("m").dependsOn(slide));
+```
+
+- 父项是功能开关：`new BooleanSetting(...).markVisibilityDependency()`。子项用 `dependsOn(父)`（对 visibilityDependency 父项只要求 `isExpanded() && isVisible()`，不看布尔值），并紧跟父项注册；GUI 顺序即 `getSettings()` 顺序。
+- 父项只是纯分类标题、不参与功能：`markAsGroup()`（`groupOnly = true`，左键不切换、`Module#toJson` 不写、值不落盘），子项同样 `dependsOn(父)`。
+- 子项照常用通用标签键 `evernight.names.settings.<Name>` 与模块级 tooltip `evernight.descriptions.settings.<Module>.<Name>`，不需要为分组再造键。
+- 反例：把 `SlideTime`/`MaxDistance` 直接平铺在 `Mode`、`Depth` 之间而没有父开关分类；或给每个子项手写可见性谓词而不是 `dependsOn(父)`。
+- 现成例子：`Highlight` 的 `Slide`（子项 `SlideTime`/`MaxDistance`）、`Chams` 的 `Targets/Ranges/Colors`、`ExtraTab` 的 `Highlight/Sort`、`Trajectories` 的 `Targets`。
+
 ## 5. settings/options 枚举约定
 
 源码 `client/settings/options/`。新增选项枚举：
