@@ -295,13 +295,13 @@ public final class LegacyConfigMigrations {
         return true;
     }
 
-    /** Legacy Highlight had separate "Simple" and "Complex" modes; both were merged into {@code Box}. */
+    /** The short-lived merged {@code Box} highlight mode used Complex behaviour; restore that. */
     private static boolean migrateHighlightMode(JsonObject settings) {
         JsonElement mode = settings.get("Mode");
-        if (!equalsString(mode, "Simple") && !equalsString(mode, "Complex")) {
+        if (!equalsString(mode, "Box")) {
             return false;
         }
-        settings.addProperty("Mode", HighlightModule.HighlightMode.BOX.getName());
+        settings.addProperty("Mode", HighlightModule.HighlightMode.COMPLEX.getName());
         return true;
     }
 

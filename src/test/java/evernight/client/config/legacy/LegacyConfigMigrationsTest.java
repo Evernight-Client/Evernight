@@ -150,11 +150,11 @@ class LegacyConfigMigrationsTest {
     }
 
     @Test
-    @DisplayName("Highlight 的 Simple/Complex 模式合并为 Box")
+    @DisplayName("Highlight 临时合并的 Box 模式恢复为 Complex")
     void migratesHighlightMode() {
-        assertEquals("Box", migrate(object("{\"settings\":{\"Mode\":\"Simple\"}}"), "Highlight")
+        assertEquals("Complex", migrate(object("{\"settings\":{\"Mode\":\"Box\"}}"), "Highlight")
                 .getAsJsonObject("settings").get("Mode").getAsString());
-        assertEquals("Box", migrate(object("{\"settings\":{\"Mode\":\"Complex\"}}"), "Highlight")
+        assertEquals("Simple", migrate(object("{\"settings\":{\"Mode\":\"Simple\"}}"), "Highlight")
                 .getAsJsonObject("settings").get("Mode").getAsString());
         assertEquals("Side", migrate(object("{\"settings\":{\"Mode\":\"Side\"}}"), "Highlight")
                 .getAsJsonObject("settings").get("Mode").getAsString());

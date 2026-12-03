@@ -82,12 +82,13 @@ public class HighlightModule extends Module {
 
     public HighlightModule() {
         super("Highlight", ModuleCategory.RENDER, "blockhighlight");
-        this.modeSetting = this.add(new EnumSetting<>("Mode", HighlightMode.BOX));
-        this.slideSetting = this.add(new BooleanSetting("Slide", true));
-        this.slideTimeSetting = this.add(new NumberSetting<Integer>("SlideTime", 150, 1, 1000)
-                .withUnit("ms").dependsOn(this.slideSetting));
+        this.modeSetting = this.add(new EnumSetting<>("Mode", HighlightMode.SIMPLE));
+        Setting<Boolean> slide = this.add(new BooleanSetting("Slide", true).markVisibilityDependency());
+        this.slideSetting = slide;
+        this.slideTimeSetting = this.add(new NumberSetting<Integer>("SlideTime", 25, 1, 1000)
+                .withUnit("ms").dependsOn(slide));
         this.maxDistanceSetting = this.add(new NumberSetting<Double>("MaxDistance", 8.0D, 1.0D, 32.0D)
-                .withUnit("m").dependsOn(this.slideSetting));
+                .withUnit("m").dependsOn(slide));
         this.depthSetting = this.add(new BooleanSetting("Depth", false));
         this.unreachableSetting = this.add(new BooleanSetting("Unreachable", false));
         this.lineWidthSetting = this.add(new NumberSetting<>("LineWidth", 1.0F, 0.1F, 3.0F));
@@ -223,7 +224,12 @@ public class HighlightModule extends Module {
             return boxes;
         }
         HighlightMode mode = this.modeSetting.getValue();
-        if (mode == HighlightMode.SIDE) {
+        if (mode == HighlightMode.COMPLEX) {
+            List<AABB> shapeBoxes = shape.toAabbs();
+            for (AABB box : shapeBoxes) {
+                boxes.add(new HighlightBox(box.move(blockPos), blockPos));
+            }
+        } else if (mode == HighlightMode.SIDE) {
             AABB sideBox = shape.bounds();
             Direction face = hitResult.getDirection();
             Vec3 boxSize = new Vec3(sideBox.getXsize(), sideBox.getYsize(), sideBox.getZsize());
@@ -236,10 +242,7 @@ public class HighlightModule extends Module {
             sideBox = movedFaceBox.inflate(faceExtents.x, faceExtents.y, faceExtents.z);
             boxes.add(new HighlightBox(sideBox.move(blockPos), blockPos));
         } else {
-            List<AABB> shapeBoxes = shape.toAabbs();
-            for (AABB box : shapeBoxes) {
-                boxes.add(new HighlightBox(box.move(blockPos), blockPos));
-            }
+            boxes.add(new HighlightBox(shape.bounds().move(blockPos), blockPos));
         }
         return boxes;
     }
@@ -267,9 +270,10 @@ public class HighlightModule extends Module {
      *
      * <p>Switching targets starts a new linear transition from the boxes currently on screen, so a
      * quick sweep across several blocks keeps following instead of snapping back. A single old box
-     * morphs its bounds into the new one, while multi-box shapes (Box mode) slide as a group from the
-     * previous anchor to the new one. Once the duration elapses the boxes are the exact target boxes
-     * again, i.e. aligned to the world grid, and an over-long jump skips the transition entirely.
+     * morphs its bounds into the new one, while multi-box shapes (Complex mode) slide as a group from
+     * the previous anchor to the new one. Once the duration elapses the boxes are the exact target
+     * boxes again, i.e. aligned to the world grid, and an over-long jump skips the transition
+     * entirely.
      */
     private List<AABB> updateSlide(List<AABB> targetBoxes, Vec3 targetAnchor) {
         long nowMillis = System.currentTimeMillis();
@@ -429,10 +433,11 @@ public class HighlightModule extends Module {
         }
     }
 
-    /** Box draws every box of the block shape; Side draws only the face under the crosshair. */
+    /** Simple draws one enclosing box, Side only the crosshair face, Complex every box of the shape. */
     public enum HighlightMode implements NamedEntry {
-        BOX("Box"),
-        SIDE("Side");
+        SIMPLE("Simple"),
+        SIDE("Side"),
+        COMPLEX("Complex");
         private final String displayName;
 
         HighlightMode(String displayName) {
