@@ -38,10 +38,10 @@ import java.util.Locale;
  * {@code fromJson} overrides across modules. Currently covered:
  * <ul>
  *   <li>Module config key renames: {@link #canonicalModuleName}, {@link #findModuleConfig}
- *       ({@code AntiVoid} → {@code Avoid}, etc.)</li>
+ *       ({@code AntiVoid} → {@code Avoid}, {@code ViewClip} → {@code CameraTweaks}, etc.)</li>
  *   <li>Per-module setting migrations: {@link #migrateModule} (AutoFarm, EntityControl, FeetPlace,
  *       Watermark, Welcomer, AutoSign, WebhookNotifs, ESP, Indicator, NoSlow, Crosshair, Baritone,
- *       ExtraScreenshot)</li>
+ *       ExtraScreenshot, CameraTweaks)</li>
  *   <li>Other configs: {@link #migrateWebhookConfig}, {@link #presetModuleName},
  *       {@link #isLegacyColorJson}</li>
  *   <li>Data directories: {@link #migrateSocialsFile} ({@code friends.json} → {@code socials.json}),
@@ -73,6 +73,7 @@ public final class LegacyConfigMigrations {
             case "antivoid" -> "Avoid";
             case "autoupgrade" -> "AutoTemplate";
             case "discordnotifs" -> "WebhookNotifs";
+            case "viewclip" -> "CameraTweaks";
             default -> name;
         };
     }
@@ -89,6 +90,7 @@ public final class LegacyConfigMigrations {
             case "Avoid" -> config.get("AntiVoid");
             case "AutoTemplate" -> config.get("AutoUpgrade");
             case "WebhookNotifs" -> config.get("DiscordNotifs");
+            case "CameraTweaks" -> config.get("ViewClip");
             default -> null;
         };
     }
@@ -123,6 +125,7 @@ public final class LegacyConfigMigrations {
             case "Crosshair" -> migrateCrosshair(settings);
             case "Baritone" -> migrateBaritone(settings);
             case "ExtraScreenshot" -> migrateScreenshotClientId(settings);
+            case "CameraTweaks" -> migrateRenamedKey(settings, "Smooth", "SmoothTransition");
             default -> false;
         };
         return changed ? migrated : input;

@@ -20,6 +20,7 @@ class LegacyConfigMigrationsTest {
         assertEquals("Avoid", LegacyConfigMigrations.canonicalModuleName("antivoid"));
         assertEquals("AutoTemplate", LegacyConfigMigrations.canonicalModuleName("AUTOUPGRADE"));
         assertEquals("WebhookNotifs", LegacyConfigMigrations.canonicalModuleName("DiscordNotifs"));
+        assertEquals("CameraTweaks", LegacyConfigMigrations.canonicalModuleName("ViewClip"));
         assertEquals("Aura", LegacyConfigMigrations.canonicalModuleName("Aura"));
     }
 
@@ -27,13 +28,15 @@ class LegacyConfigMigrationsTest {
     @DisplayName("查找模块配置时优先新键名，再回落旧键名")
     void findsModuleConfigByNewOrLegacyName() {
         JsonObject config = object("{\"Avoid\":{\"new\":1},\"AntiVoid\":{\"old\":1},"
-                + "\"AutoUpgrade\":{\"y\":2},\"DiscordNotifs\":{\"z\":3}}");
+                + "\"AutoUpgrade\":{\"y\":2},\"DiscordNotifs\":{\"z\":3},\"ViewClip\":{\"w\":4}}");
         assertEquals(1, LegacyConfigMigrations.findModuleConfig(config, "Avoid")
                 .getAsJsonObject().get("new").getAsInt());
         assertEquals(2, LegacyConfigMigrations.findModuleConfig(config, "AutoTemplate")
                 .getAsJsonObject().get("y").getAsInt());
         assertEquals(3, LegacyConfigMigrations.findModuleConfig(config, "WebhookNotifs")
                 .getAsJsonObject().get("z").getAsInt());
+        assertEquals(4, LegacyConfigMigrations.findModuleConfig(config, "CameraTweaks")
+                .getAsJsonObject().get("w").getAsInt());
         assertNull(LegacyConfigMigrations.findModuleConfig(config, "Unknown"));
     }
 
@@ -130,6 +133,20 @@ class LegacyConfigMigrationsTest {
                 .getAsJsonObject("settings");
         assertTrue(migrated.get("IgnoreEvernight").getAsBoolean());
         assertFalse(migrated.has("IgnoreMio"));
+    }
+
+    @Test
+    @DisplayName("CameraTweaks 的 Smooth 改名 SmoothTransition")
+    void migratesCameraTweaksSmooth() {
+        JsonObject onlyOld = object("{\"settings\":{\"Smooth\":false}}");
+        JsonObject migrated = migrate(onlyOld, "CameraTweaks").getAsJsonObject("settings");
+        assertFalse(migrated.get("SmoothTransition").getAsBoolean());
+        assertFalse(migrated.has("Smooth"));
+
+        JsonObject both = object("{\"settings\":{\"Smooth\":false,\"SmoothTransition\":true}}");
+        JsonObject kept = migrate(both, "CameraTweaks").getAsJsonObject("settings");
+        assertTrue(kept.get("SmoothTransition").getAsBoolean());
+        assertFalse(kept.has("Smooth"));
     }
 
     @Test

@@ -184,6 +184,7 @@ import evernight.client.modules.render.Animations.AnimationsModule;
 import evernight.client.modules.render.Blur.BlurModule;
 import evernight.client.modules.render.Borders.BordersModule;
 import evernight.client.modules.render.BreakHighlight.BreakHighlightModule;
+import evernight.client.modules.render.CameraTweaks.CameraTweaksModule;
 import evernight.client.modules.render.Chams.ChamsModule;
 import evernight.client.modules.render.Crosshair.CrosshairModule;
 import evernight.client.modules.render.ESP.ESPModule;
@@ -209,7 +210,6 @@ import evernight.client.modules.render.Trails.TrailsModule;
 import evernight.client.modules.render.Trajectories.TrajectoriesModule;
 import evernight.client.modules.render.Tunnels.TunnelsModule;
 import evernight.client.modules.render.VaultESP.VaultESPModule;
-import evernight.client.modules.render.ViewClip.ViewClipModule;
 import evernight.client.modules.render.ViewModel.ViewModelModule;
 import evernight.client.modules.render.VoidESP.VoidESPModule;
 import evernight.client.modules.render.Waypoints.WaypointsModule;
@@ -337,6 +337,8 @@ public final class ModuleRegistry extends Registry<Module> implements ClientAcce
             throw new IllegalStateException("Registration rejected BowPullModule");
         if (!this.registerModule(new evernight.client.modules.render.BreakHighlight.BreakHighlightModule()))
             throw new IllegalStateException("Registration rejected BreakHighlightModule");
+        if (!this.registerModule(new CameraTweaksModule()))
+            throw new IllegalStateException("Registration rejected CameraTweaksModule");
         if (!this.registerModule(new evernight.client.modules.client.Capes.CapesModule()))
             throw new IllegalStateException("Registration rejected CapesModule");
         if (!this.registerModule(new evernight.client.modules.render.Chams.ChamsModule()))
@@ -587,8 +589,6 @@ public final class ModuleRegistry extends Registry<Module> implements ClientAcce
             throw new IllegalStateException("Registration rejected VaultPredictionModule");
         if (!this.registerModule(new evernight.client.modules.movement.Velocity.VelocityModule()))
             throw new IllegalStateException("Registration rejected VelocityModule");
-        if (!this.registerModule(new evernight.client.modules.render.ViewClip.ViewClipModule()))
-            throw new IllegalStateException("Registration rejected ViewClipModule");
         if (!this.registerModule(new evernight.client.modules.render.ViewModel.ViewModelModule()))
             throw new IllegalStateException("Registration rejected ViewModelModule");
         if (!this.registerModule(new evernight.client.modules.misc.VisualRange.VisualRangeModule()))

@@ -59,14 +59,14 @@ import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 import evernight.client.modules.render.Ambience.AmbienceModule;
+import evernight.client.modules.render.CameraTweaks.CameraTweaksModule;
 import evernight.client.modules.render.Chams.ChamsModule;
 import evernight.client.modules.render.NoRender.NoRenderModule;
 import evernight.client.modules.render.Skybox.SkyboxModule;
-import evernight.client.modules.render.ViewClip.ViewClipModule;
 
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererMixin implements ClientAccess, LevelRendererFramebufferAccess {
-    private static final ViewClipModule viewClip = ClientContext.getModule(ViewClipModule.class);
+    private static final CameraTweaksModule cameraTweaks = ClientContext.getModule(CameraTweaksModule.class);
     private static final AmbienceModule ambienceModule = ClientContext.getModule(AmbienceModule.class);
     private static final NoRenderModule noRenderModule = ClientContext.getModule(NoRenderModule.class);
     private static final FreecamModule freecam = ClientContext.getModule(FreecamModule.class);
@@ -210,7 +210,7 @@ public abstract class LevelRendererMixin implements ClientAccess, LevelRendererF
     @ModifyExpressionValue(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isSpectator()Z"))
     private boolean applyCameraSpectatorOverride(boolean originalSpectator) {
         return freecam.isToggled()
-                || (viewClip.isToggled() && ClientAccess.evernightMinecraft.gameRenderer.getMainCamera().isDetached())
+                || (cameraTweaks.isClipEnabled() && ClientAccess.evernightMinecraft.gameRenderer.getMainCamera().isDetached())
                 || originalSpectator;
     }
 

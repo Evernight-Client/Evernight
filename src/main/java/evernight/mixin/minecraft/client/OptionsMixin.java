@@ -2,7 +2,7 @@ package evernight.mixin.minecraft.client;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import evernight.client.ClientContext;
-import evernight.client.modules.render.ViewClip.ViewClipModule;
+import evernight.client.modules.render.CameraTweaks.CameraTweaksModule;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Options;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Options.class)
 public abstract class OptionsMixin {
-    private static final ViewClipModule viewClip = ClientContext.getModule(ViewClipModule.class);
+    private static final CameraTweaksModule cameraTweaks = ClientContext.getModule(CameraTweaksModule.class);
 
     @Shadow
     public abstract void setCameraType(CameraType cameraType);
@@ -25,7 +25,7 @@ public abstract class OptionsMixin {
 
     @Inject(method = "setCameraType", at = @At("HEAD"), cancellable = true)
     public void skipConfiguredCameraType(CameraType cameraType, CallbackInfo callback) {
-        if (viewClip.shouldSkipCameraType(cameraType)) {
+        if (cameraTweaks.shouldSkipCameraType(cameraType)) {
             CameraType[] cameraTypes = CameraType.values();
             this.setCameraType(cameraTypes[(cameraType.ordinal() + 1) % cameraTypes.length]);
             callback.cancel();

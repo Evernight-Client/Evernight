@@ -1,4 +1,4 @@
-package evernight.client.modules.render.ViewClip;
+package evernight.client.modules.render.CameraTweaks;
 
 import evernight.client.ClientAccess;
 import evernight.client.ClientContext;
@@ -7,37 +7,51 @@ import evernight.client.events.input.MouseHandlerOnScrollEvent;
 import evernight.client.events.render.WorldRenderEvent;
 import evernight.client.modules.Module;
 import evernight.client.modules.ModuleCategory;
+import evernight.client.settings.core.NamedEntry;
+import evernight.client.settings.core.Setting;
+import evernight.client.settings.types.BooleanSetting;
+import evernight.client.settings.types.EnumSetting;
+import evernight.client.settings.types.NumberSetting;
 import evernight.client.utils.core.ClampedInterpolatedFloat;
 import evernight.client.utils.core.FrameTiming;
 import evernight.client.utils.core.KeyUtils;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.util.Mth;
-import evernight.client.settings.core.NamedEntry;
-import evernight.client.settings.core.Setting;
-import evernight.client.settings.types.BooleanSetting;
-import evernight.client.settings.types.EnumSetting;
-import evernight.client.settings.types.NumberSetting;
 
-public class ViewClipModule extends Module {
-    public final Setting<SkipChoice> skipSetting;
+public class CameraTweaksModule extends Module {
+    public final Setting<Boolean> clipSetting;
+    public final Setting<Boolean> smoothTransitionSetting;
     public final Setting<Float> rangeSetting;
-    public final Setting<Boolean> smoothSetting;
     public final Setting<Boolean> scrollSetting;
+    public final Setting<SkipChoice> skipSetting;
     public final ClampedInterpolatedFloat clipAnimation;
     private float scrollTargetOffset;
     private float scrollOffset;
 
-    public ViewClipModule() {
+    public CameraTweaksModule() {
         super(
-                "ViewClip",
-                ModuleCategory.RENDER);
-        this.skipSetting = this.add(new EnumSetting<>("Skip", ViewClipModule.SkipChoice.NONE));
-        this.rangeSetting = this.add(new NumberSetting<>("Range", 4.5F, 0.1F, 10.0F));
-        this.smoothSetting = this.add(new BooleanSetting("Smooth", true));
-        this.scrollSetting = this.add(new BooleanSetting("Scroll", false));
+                "CameraTweaks",
+                ModuleCategory.RENDER,
+                "ViewClip");
+        this.clipSetting = this.add(new BooleanSetting("Clip", true));
+        this.skipSetting = this.add(new EnumSetting<>("Skip", CameraTweaksModule.SkipChoice.NONE)
+                .dependsOn(this.clipSetting));
+        this.rangeSetting = this.add(new NumberSetting<>("Range", 4.5F, 0.1F, 10.0F)
+                .dependsOn(this.clipSetting));
+        this.smoothTransitionSetting = this.add(new BooleanSetting("SmoothTransition", true)
+                .dependsOn(this.clipSetting));
+        this.scrollSetting = this.add(new BooleanSetting("Scroll", false)
+                .dependsOn(this.clipSetting));
         this.clipAnimation = new ClampedInterpolatedFloat(1.3F, true);
         this.setDrawn(false);
+    }
+
+    /**
+     * @return whether the module is enabled and the camera clip toggle is on
+     */
+    public boolean isClipEnabled() {
+        return this.isToggled() && this.clipSetting.getValue();
     }
 
     public float getCameraDistance() {
@@ -47,8 +61,7 @@ public class ViewClipModule extends Module {
 
     @EventHandler
     private void onMouseHandlerOnScrollEvent(MouseHandlerOnScrollEvent event) {
-        Boolean enabled = this.scrollSetting.getValue();
-        if (!enabled) {
+        if (!this.isClipEnabled() || !this.scrollSetting.getValue()) {
             return;
         }
         Camera camera = ClientAccess.evernightMinecraft.gameRenderer.getMainCamera();
@@ -70,14 +83,10 @@ public class ViewClipModule extends Module {
     }
 
     public boolean shouldSkipCameraType(CameraType cameraType) {
-        if (!this.isToggled()) {
+        if (!this.isClipEnabled() || this.skipSetting.getValue() == CameraTweaksModule.SkipChoice.NONE) {
             return false;
         }
-        Setting<SkipChoice> skip = this.skipSetting;
-        if (skip.getValue() == ViewClipModule.SkipChoice.NONE) {
-            return false;
-        }
-        return this.skipSetting.getValue() == ViewClipModule.SkipChoice.FRONT
+        return this.skipSetting.getValue() == CameraTweaksModule.SkipChoice.FRONT
                 ? cameraType == CameraType.THIRD_PERSON_FRONT : cameraType == CameraType.THIRD_PERSON_BACK;
     }
 
@@ -90,7 +99,7 @@ public class ViewClipModule extends Module {
         double exponent = -1e+01F * frameFactor;
         this.scrollOffset = currentOffset + difference * (1.0F - (float) Math.exp(exponent));
         Camera camera = ClientAccess.evernightMinecraft.gameRenderer.getMainCamera();
-        if (camera.isDetached()) {
+        if (this.isClipEnabled() && camera.isDetached()) {
             ClampedInterpolatedFloat animation = this.clipAnimation;
             animation.setTarget(true);
         } else {

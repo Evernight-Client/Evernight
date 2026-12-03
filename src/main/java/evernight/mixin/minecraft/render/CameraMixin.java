@@ -7,9 +7,9 @@ import evernight.client.ClientContext;
 import evernight.client.events.render.CameraSetupEvent;
 import evernight.client.modules.movement.ElytraFly.ElytraFlyModule;
 import evernight.client.modules.player.Freecam.FreecamModule;
+import evernight.client.modules.render.CameraTweaks.CameraTweaksModule;
 import evernight.client.modules.render.FreeLook.FreeLookModule;
 import evernight.client.modules.render.NoRender.NoRenderModule;
-import evernight.client.modules.render.ViewClip.ViewClipModule;
 import evernight.client.render.util.RenderUtils;
 import evernight.client.utils.movement.EntityMotionAccess;
 import net.minecraft.client.Camera;
@@ -34,7 +34,7 @@ import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
 @Mixin(Camera.class)
 public abstract class CameraMixin {
-    private static final ViewClipModule viewClip = ClientContext.getModule(ViewClipModule.class);
+    private static final CameraTweaksModule cameraTweaks = ClientContext.getModule(CameraTweaksModule.class);
     private static final NoRenderModule noRenderModule = ClientContext.getModule(NoRenderModule.class);
     private static final ElytraFlyModule elytrafly = ClientContext.getModule(ElytraFlyModule.class);
     private static final FreecamModule freecam = ClientContext.getModule(FreecamModule.class);
@@ -70,11 +70,11 @@ public abstract class CameraMixin {
     protected abstract void setRotation(float yaw, float pitch);
 
     @Inject(method = "getMaxZoom", at = @At("HEAD"), cancellable = true)
-    private void applyViewClipAndFreeLookDistance(
+    private void applyCameraTweaksAndFreeLookDistance(
             float originalDistance, CallbackInfoReturnable<Float> callback, @Local(argsOnly = true) LocalFloatRef distanceRef
     ) {
-        if (viewClip.isToggled()) {
-            float cameraDistance = viewClip.getCameraDistance();
+        if (cameraTweaks.isClipEnabled()) {
+            float cameraDistance = cameraTweaks.getCameraDistance();
             if (freelook.isScrollEnabled()) {
                 cameraDistance += freelook.getCameraDistanceOffset();
                 cameraDistance = Mth.clamp(cameraDistance, 1.0F, 20.0F);
@@ -109,12 +109,12 @@ public abstract class CameraMixin {
     }
 
     @Inject(method = "move", at = @At("HEAD"), cancellable = true)
-    private void applySmoothViewClipMove(float forward, float vertical, float sideways, CallbackInfo callback) {
-        if (viewClip.isToggled() && viewClip.smoothSetting.getValue()) {
+    private void applySmoothCameraTweaksMove(float forward, float vertical, float sideways, CallbackInfo callback) {
+        if (cameraTweaks.isClipEnabled() && cameraTweaks.smoothTransitionSetting.getValue()) {
             double offsetX = (double) this.forwards.x() * forward + (double) this.up.x() * vertical + (double) this.left.x() * sideways;
             double offsetY = (double) this.forwards.y() * forward + (double) this.up.y() * vertical + (double) this.left.y() * sideways;
             double offsetZ = (double) this.forwards.z() * forward + (double) this.up.z() * vertical + (double) this.left.z() * sideways;
-            float blend = viewClip.clipAnimation.updateAndGet();
+            float blend = cameraTweaks.clipAnimation.updateAndGet();
             this.setPosition(new Vec3(this.position.x + offsetX * blend, this.position.y + offsetY * blend, this.position.z + offsetZ * blend));
             callback.cancel();
         }
