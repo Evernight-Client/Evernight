@@ -88,11 +88,15 @@ public final class ClientRenderPipelines {
             .withLocation("pipeline/world_fill_light_pipeline")
             .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST).withBlend(BlendFunction.LIGHTNING)
             .withCull(false).withDepthWrite(true).build();
+    // The depth-tested world overlays are drawn in WorldRenderEvent.BeforeBufferSource, i.e. after the
+    // opaque terrain but before entities and the translucent terrain pass. They must not write depth,
+    // otherwise the translucent blocks and entities rendered afterwards get depth-culled by the
+    // overlay and appear to turn invisible / transparent.
     public static final RenderPipeline WORLD_FILL_DEPTH = RenderPipeline.builder(
                     RenderPipelines.DEBUG_FILLED_SNIPPET)
             .withLocation("pipeline/world_fill_depth_pipeline")
             .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST).withBlend(BlendFunction.TRANSLUCENT)
-            .withCull(false).withDepthWrite(true).build();
+            .withCull(false).withDepthWrite(false).build();
     public static final RenderPipeline WORLD_LINES = RenderPipeline.builder(WORLD_LINES_SNIPPET)
             .withLocation("pipeline/world_lines_pipeline")
             .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST).withBlend(BlendFunction.TRANSLUCENT)
@@ -104,7 +108,7 @@ public final class ClientRenderPipelines {
     public static final RenderPipeline WORLD_LINES_DEPTH = RenderPipeline.builder(WORLD_LINES_SNIPPET)
             .withLocation("pipeline/world_lines_pipeline")
             .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST).withBlend(BlendFunction.TRANSLUCENT)
-            .withCull(false).withDepthWrite(true).build();
+            .withCull(false).withDepthWrite(false).build();
     public static final RenderPipeline WORLD_LINE_STRIP = RenderPipeline.builder(WORLD_LINES_SNIPPET)
             .withVertexShader("core/position_color")
             .withFragmentShader("core/position_color")
