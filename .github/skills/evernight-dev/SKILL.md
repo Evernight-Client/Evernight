@@ -132,7 +132,7 @@ public abstract class AvatarMixin {
 
 - 整个模块依赖某个可选模组：在构造器调 `requiresMod("baritone", "baritone-meteor")`（任一 id 加载即算可用）。模块仍注册、配置保留，但 ClickGUI、搜索、模块名补全与 `;<alias>` 都会隐藏，`enable()` 拒绝启用。
 - 只有个别配置项依赖：用 `Setting#hideWithoutBaritone()` 或 `hideUnlessModLoaded("xaerominimap")`。
-- 当前映射：缺 Baritone 隐藏模块 `Baritone`、`AutoMining`、`AutoSand`、`ObstaclePasser`，以及 `PearlBot.Return` 等单项；`AutoTransport`、`PearlBot` 保留（近距离仍可用）。缺 Xaero 隐藏 `StashFinder.Xaero`、`WaypointSettings.WaypointSync` 与 `CoordinateHider` 的 Minimap 组。
+- 当前映射：缺 Baritone 隐藏模块 `Baritone`、`AutoMining`、`AutoSand`、`ObstaclePasser`，以及 `PearlBot.Return` 等单项；`AutoTransport`、`PearlBot` 保留（近距离仍可用）。缺 Xaero 隐藏 `WaypointSettings.WaypointSync` 与 `CoordinateHider` 的 Minimap 组。
 - 新增可选模组支持时，先按上面的隐藏规则接 `requiresMod` / `hideUnlessModLoaded`，再补桥接与 mixin。
 
 **实现上，模块的字段类型、方法签名不要直接引用可选模组的类。** 模块 `enable()` 时 `EventBus` 会用 `getDeclaredMethods()` 扫描 `@EventHandler` 并解析参数类型，字段/父类类型在构造或首次触碰时加载；任一环节碰上可选模组类型，未安装时即 `NoClassDefFoundError`（典型：`EntityControlModule.pathfinder` 声明成 `EntityControlPathfinder`，而它 `implements AbstractGameEventListener`）。

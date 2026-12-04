@@ -52,7 +52,6 @@ import java.util.function.UnaryOperator;
 
 public class StashFinderModule extends Module {
     public final Setting<Boolean> logSetting;
-    public final Setting<Boolean> xaeroSetting;
     private final Setting<Boolean> writeWaypointsSetting;
     private final Setting<Boolean> notifySetting;
     private final Setting<Boolean> censorCoordsSetting;
@@ -78,9 +77,6 @@ public class StashFinderModule extends Module {
         super("StashFinder", ModuleCategory.MISC);
         Boolean logDefault = true;
         this.logSetting = this.add(new BooleanSetting(("Log"), logDefault));
-        Boolean xaeroDefault = false;
-        this.xaeroSetting = this.add(new BooleanSetting(("Xaero"), xaeroDefault));
-        this.xaeroSetting.hideUnlessModLoaded("xaerominimap");
         Boolean writeWaypointsDefault = false;
         this.writeWaypointsSetting = this.add(new BooleanSetting(("WriteWaypoints"), writeWaypointsDefault));
         Boolean notifyDefault = true;
@@ -143,9 +139,6 @@ public class StashFinderModule extends Module {
         NumberSetting<Integer> minimumDefinition = new NumberSetting<>("Minimum", 2, 2, 8);
         this.minimumSetting = this.add(minimumDefinition.dependsOn(this.targetsSetting, this.stackedCartsSetting));
         this.soundTimer = new ElapsedTimer();
-        if (!ClientContext.waypointAdapter.isAvailable()) {
-            this.unregister(this.xaeroSetting);
-        }
         this.setDrawn(false);
     }
 
@@ -293,24 +286,16 @@ public class StashFinderModule extends Module {
                 }
         );
         if (existingStash.isEmpty() && ClientContext.stashRegistry.registerEntry(stash)) {
-            Setting<Boolean> xaeroOption = this.xaeroSetting;
-            Boolean addXaeroWaypoint = xaeroOption.getValue();
             Setting<Boolean> writeWaypointsOption = this.writeWaypointsSetting;
             Boolean writeWaypoints = writeWaypointsOption.getValue();
-            if (addXaeroWaypoint || writeWaypoints) {
+            if (writeWaypoints) {
                 String waypointName = Translations.format("modules.StashFinder.WaypointName", stash.getName());
                 int waypointX = (int) stash.getX();
                 int waypointY = ClientAccess.evernightMinecraft.player.getBlockY();
                 int waypointZ = (int) stash.getZ();
-                if (addXaeroWaypoint && ClientContext.waypointAdapter.isAvailable()) {
-                    BlockPos waypointPosition = new BlockPos(waypointX, waypointY, waypointZ);
-                    ClientContext.waypointAdapter.addWaypoint(waypointName, waypointPosition);
-                }
-                if (writeWaypoints) {
-                    Waypoint clientWaypoint = new Waypoint(waypointName, waypointX, waypointY, waypointZ,
-                            WorldUtils.getDimension().getWaypointKey(), WaypointServerKey.getCurrent());
-                    ClientContext.waypointRegistry.registerWaypoint(clientWaypoint);
-                }
+                Waypoint clientWaypoint = new Waypoint(waypointName, waypointX, waypointY, waypointZ,
+                        WorldUtils.getDimension().getWaypointKey(), WaypointServerKey.getCurrent());
+                ClientContext.waypointRegistry.registerWaypoint(clientWaypoint);
             }
             Setting<Boolean> notifyOption = this.notifySetting;
             Boolean notify = notifyOption.getValue();
