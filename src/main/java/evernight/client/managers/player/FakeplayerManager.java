@@ -677,9 +677,29 @@ public final class FakeplayerManager implements ClientAccess {
             this.invulnerableTime = 20;
             this.hurtTime = this.hurtDuration = 10;
             this.applySimulatedDamage(damageSource, damage);
+            this.applyHurtKnockback(damageSource);
             this.handleDamageEvent(damageSource);
             this.playHurtSoundLocally(damageSource);
             return true;
+        }
+
+        /**
+         * Applies the base knockback of a damage event.
+         *
+         * <p>{@code LivingEntity#hurtServer} always knocks the victim back by 0.4 when a hit lands
+         * and the damage type allows it. A client-only dummy never runs that method, so only the
+         * extra knockback from {@code Player#attack} (Knockback enchantment or a sprint hit) would
+         * reach it, leaving ordinary hits without any knockback.
+         */
+        private void applyHurtKnockback(DamageSource damageSource) {
+            if (damageSource.is(DamageTypeTags.NO_KNOCKBACK)) {
+                return;
+            }
+            Vec3 sourcePosition = damageSource.getSourcePosition();
+            if (sourcePosition == null) {
+                return;
+            }
+            this.knockback(0.4F, sourcePosition.x() - this.getX(), sourcePosition.z() - this.getZ());
         }
 
         /**
