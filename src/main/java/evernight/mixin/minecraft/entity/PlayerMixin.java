@@ -134,6 +134,11 @@ public abstract class PlayerMixin extends LivingEntity implements PlayerState {
     @WrapWithCondition(method = "causeExtraKnockback", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;knockback(DDD)V"))
     private boolean allowSimulatedPlayerKnockback(
             LivingEntity entity, double strength, double directionX, double directionZ) {
+        // The fakeplayer replays the complete knockback itself so the base hurt knockback and this
+        // extra knockback use vanilla order and include the Knockback enchantment.
+        if (entity instanceof FakeplayerManager.SimulatedPlayer) {
+            return false;
+        }
         return !((Object) this instanceof FakeplayerManager.SimulatedPlayer)
                 || entity != ClientAccess.evernightMinecraft.player;
     }

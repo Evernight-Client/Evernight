@@ -34,6 +34,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.CombatRules;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -155,6 +156,13 @@ public final class FakeplayerManager implements ClientAccess {
      */
     public static boolean isCollisionEnabled() {
         return FAKE_PLAYER_MODULE == null || FAKE_PLAYER_MODULE.getCollisionSetting().getValue();
+    }
+
+    /**
+     * Whether attacks and explosions can knock the dummy back.
+     */
+    public static boolean isKnockbackEnabled() {
+        return FAKE_PLAYER_MODULE == null || FAKE_PLAYER_MODULE.getKnockbackSetting().getValue();
     }
 
     public boolean isRecording() {
@@ -361,14 +369,15 @@ public final class FakeplayerManager implements ClientAccess {
         }
         event.cancel();
         SimulatedPlayer attackedPlayer = this.fakePlayer;
-        // The packet is sent before Player#attack, which resets the charge ticker afterwards. The
-        // deferred simulation would read an almost empty charge, so capture it here.
+        // The packet is sent before Player#attack, which resets the charge ticker, the held weapon
+        // and the sprint state afterwards. Capture the charge here and simulate synchronously so the
+        // hit, knockback and particles are applied in the same tick as the click.
         LocalPlayer attacker = ClientAccess.evernightMinecraft.player;
         if (attacker == null) {
             return;
         }
         float attackStrength = attacker.getAttackStrengthScale(0.5F);
-        ClientAccess.evernightMinecraft.execute(() -> this.simulatePlayerAttack(attackedPlayer, attackStrength));
+        this.simulatePlayerAttack(attackedPlayer, attackStrength);
     }
 
     /**
@@ -403,6 +412,7 @@ public final class FakeplayerManager implements ClientAccess {
         float healthBeforeHit = target.getHealth();
         if (target.simulateHurt(damageSource, damage + enchantmentDamage)) {
             spawnDamageIndicator(target, healthBeforeHit - target.getHealth());
+            applyExtraKnockback(attacker, weapon, attackStrength, target);
             playAttackSound(attackStrength, critical);
             if (critical) {
                 ClientAccess.evernightMinecraft.particleEngine.createTrackingEmitter(target, ParticleTypes.CRIT);
@@ -412,6 +422,56 @@ public final class FakeplayerManager implements ClientAccess {
                         ParticleTypes.ENCHANTED_HIT);
             }
         }
+    }
+
+    /**
+     * Applies the additional attack knockback vanilla adds after the victim already took damage:
+     * the attack-knockback attribute, Knockback enchantment and the sprint hit bonus.
+     *
+     * <p>{@code Player#attack} already applied this on the client, but the client cannot resolve
+     * the Knockback enchantment (it only runs on a {@code ServerLevel}) and it ran before the base
+     * hurt knockback. The attack mixin skips it for this dummy instead, and the same values are
+     * replayed here in vanilla order.
+     */
+    private static void applyExtraKnockback(LocalPlayer attacker, ItemStack weapon, float attackStrength,
+            SimulatedPlayer target) {
+        if (!FakeplayerManager.isKnockbackEnabled()) {
+            return;
+        }
+        float extraKnockback = (float) attacker.getAttributeValue(Attributes.ATTACK_KNOCKBACK);
+        extraKnockback += 0.5F * EnchantmentUtils.getLevel(Enchantments.KNOCKBACK, weapon);
+        if (attacker.isSprinting() && attackStrength > 0.9F) {
+            extraKnockback += 0.5F;
+        }
+        if (extraKnockback <= 0.0F) {
+            return;
+        }
+        float yawRadians = attacker.getYRot() * (float) (Math.PI / 180.0);
+        target.knockback(extraKnockback, Mth.sin(yawRadians), -Mth.cos(yawRadians));
+    }
+
+    /**
+     * Applies the explosion knockback from {@code ServerExplosion#hurtEntities}.
+     *
+     * <p>The server pushes every entity away from the centre with a strength based on the
+     * distance, line-of-sight exposure and explosion-knockback resistance, using the eye position
+     * for the direction. That is what launches players upwards in crystal PvP; a client-only dummy
+     * never receives the resulting motion packet, so it is computed here from the explosion packet.
+     */
+    private static void applyExplosionKnockback(SimulatedPlayer target, Vec3 center, float radius) {
+        if (!FakeplayerManager.isKnockbackEnabled() || radius < 1.0E-5F) {
+            return;
+        }
+        double normalizedDistance = Math.sqrt(target.distanceToSqr(center)) / (radius * 2.0D);
+        if (normalizedDistance > 1.0D) {
+            return;
+        }
+        Vec3 direction = target.getEyePosition().subtract(center).normalize();
+        float exposure = DamageUtils.getExposure(center, target, target.getBoundingBox(),
+                List.of(), null, false);
+        double resistance = target.getAttributeValue(Attributes.EXPLOSION_KNOCKBACK_RESISTANCE);
+        double strength = (1.0D - normalizedDistance) * exposure * (1.0D - resistance);
+        target.push(direction.scale(strength));
     }
 
     /**
@@ -512,51 +572,51 @@ public final class FakeplayerManager implements ClientAccess {
     private void simulateExplosionDamage(PacketEvent.Receive event) {
         if (event.getPacket() instanceof ClientboundLoginPacket) {
             this.fakePlayer = null;
+            return;
         }
-        if (this.fakePlayer != null) {
-            if (event.getPacket() instanceof ClientboundExplodePacket explosionPacket) {
-                Vec3 xCenter = explosionPacket.center();
-                double explosionX = xCenter.x();
-                Vec3 yCenter = explosionPacket.center();
-                double explosionY = yCenter.y();
-                Vec3 zCenter = explosionPacket.center();
-                double explosionZ = zCenter.z();
-                Vec3 explosionPosition = this.fakePlayer.position();
-                Vec3 distanceCenter = new Vec3(explosionX, explosionY, explosionZ);
-                double explosionDistance = explosionPosition.distanceTo(distanceCenter);
-                double normalizedDistance = explosionDistance / 12.0D;
-                if (normalizedDistance > 1.0D) {
-                    return;
-                }
-                explosionPosition = explosionPacket.center();
-                AABB damageBounds = this.fakePlayer.getBoundingBox();
-                BlockPos miningIgnorePosition = this.getMiningIgnorePosition();
-                Object additionalIgnorePosition = null;
-                boolean damageFlag = true;
-                double explosionPower = 6.0D;
-                float damage = DamageUtils.getExplosionDamage(
-                        explosionPosition, this.fakePlayer, damageBounds, explosionPower, damageFlag,
-                        miningIgnorePosition, (BlockPos) additionalIgnorePosition
-                );
-                if (this.fakePlayer.hurtTime == 0) {
-                    float healthAfterDamage = EntityUtils.getHealthWithAbsorption(this.fakePlayer) - damage;
-                    float remainingTotalHealth = Math.max(healthAfterDamage, 0.0F);
-                    float maximumHealth = this.fakePlayer.getMaxHealth();
-                    if (remainingTotalHealth > maximumHealth) {
-                        this.fakePlayer.setHealth(maximumHealth);
-                        float remainingAbsorption = remainingTotalHealth - maximumHealth;
-                        this.fakePlayer.setAbsorptionAmount(remainingAbsorption);
-                    } else {
-                        this.fakePlayer.setHealth(remainingTotalHealth);
-                        this.fakePlayer.setAbsorptionAmount(0.0F);
-                    }
-                    DamageSource explosionDamageSource = ClientAccess.evernightMinecraft.level.damageSources()
-                            .explosion(null);
-                    this.fakePlayer.handleDamageEvent(explosionDamageSource);
-                    this.fakePlayer.playHurtSoundLocally(explosionDamageSource);
-                }
+        if (!(event.getPacket() instanceof ClientboundExplodePacket explosionPacket)) {
+            return;
+        }
+        // Receive events are posted on the netty thread; entity state must be touched on the client
+        // thread.
+        ClientAccess.evernightMinecraft.execute(() -> this.simulateExplosion(explosionPacket));
+    }
+
+    private void simulateExplosion(ClientboundExplodePacket explosionPacket) {
+        if (this.fakePlayer == null || ClientAccess.evernightMinecraft.level == null) {
+            return;
+        }
+        Vec3 explosionPosition = explosionPacket.center();
+        float explosionPower = explosionPacket.radius();
+        double explosionDistance = Math.sqrt(this.fakePlayer.distanceToSqr(explosionPosition));
+        double normalizedDistance = explosionDistance / (explosionPower * 2.0D);
+        if (normalizedDistance > 1.0D) {
+            return;
+        }
+        AABB damageBounds = this.fakePlayer.getBoundingBox();
+        BlockPos miningIgnorePosition = this.getMiningIgnorePosition();
+        float damage = DamageUtils.getExplosionDamage(
+                explosionPosition, this.fakePlayer, damageBounds, explosionPower, true,
+                miningIgnorePosition, (BlockPos) null
+        );
+        if (this.fakePlayer.hurtTime == 0) {
+            float healthAfterDamage = EntityUtils.getHealthWithAbsorption(this.fakePlayer) - damage;
+            float remainingTotalHealth = Math.max(healthAfterDamage, 0.0F);
+            float maximumHealth = this.fakePlayer.getMaxHealth();
+            if (remainingTotalHealth > maximumHealth) {
+                this.fakePlayer.setHealth(maximumHealth);
+                float remainingAbsorption = remainingTotalHealth - maximumHealth;
+                this.fakePlayer.setAbsorptionAmount(remainingAbsorption);
+            } else {
+                this.fakePlayer.setHealth(remainingTotalHealth);
+                this.fakePlayer.setAbsorptionAmount(0.0F);
             }
+            DamageSource explosionDamageSource = ClientAccess.evernightMinecraft.level.damageSources()
+                    .explosion(null);
+            this.fakePlayer.handleDamageEvent(explosionDamageSource);
+            this.fakePlayer.playHurtSoundLocally(explosionDamageSource);
         }
+        applyExplosionKnockback(this.fakePlayer, explosionPosition, explosionPower);
     }
 
     private record Frame(Vec3 position, float yaw, float pitch, float headYaw, Vec3 velocity, boolean sneaking,
@@ -692,7 +752,8 @@ public final class FakeplayerManager implements ClientAccess {
          * reach it, leaving ordinary hits without any knockback.
          */
         private void applyHurtKnockback(DamageSource damageSource) {
-            if (damageSource.is(DamageTypeTags.NO_KNOCKBACK)) {
+            if (!FakeplayerManager.isKnockbackEnabled()
+                    || damageSource.is(DamageTypeTags.NO_KNOCKBACK)) {
                 return;
             }
             Vec3 sourcePosition = damageSource.getSourcePosition();

@@ -26,6 +26,7 @@ import net.minecraft.network.protocol.game.ClientboundLoginPacket;
 public final class FakeplayerModule extends Module {
     private final Setting<String> nameSetting;
     private final Setting<Boolean> physicsSetting;
+    private final Setting<Boolean> knockbackSetting;
     private final Setting<Boolean> collisionSetting;
     private final Setting<Boolean> panelSetting;
     private boolean spawnPending;
@@ -34,6 +35,7 @@ public final class FakeplayerModule extends Module {
         super("Fakeplayer", ModuleCategory.MISC);
         this.nameSetting = this.add(new StringSetting("Name", "Herobrine"));
         this.physicsSetting = this.add(new BooleanSetting("Physics", true).markVisibilityDependency());
+        this.knockbackSetting = this.add(new BooleanSetting("Knockback", true).dependsOn(this.physicsSetting));
         this.collisionSetting = this.add(new BooleanSetting("Collision", true).dependsOn(this.physicsSetting));
         this.panelSetting = this.add(new BooleanSetting("Panel", false));
         // The action row always falls back to false, so keep the transient value out of the config.
@@ -52,6 +54,10 @@ public final class FakeplayerModule extends Module {
 
     public Setting<Boolean> getPhysicsSetting() {
         return this.physicsSetting;
+    }
+
+    public Setting<Boolean> getKnockbackSetting() {
+        return this.knockbackSetting;
     }
 
     public Setting<Boolean> getCollisionSetting() {

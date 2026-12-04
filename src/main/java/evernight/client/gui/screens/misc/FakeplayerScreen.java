@@ -37,6 +37,8 @@ public final class FakeplayerScreen extends ClientScreen {
         this.controlPanel.registerChild(new BooleanSettingComponent(this.controlPanel, CloseState.ALWAYS_OPEN,
                 module.getPhysicsSetting()));
         this.controlPanel.registerChild(new BooleanSettingComponent(this.controlPanel, CloseState.ALWAYS_OPEN,
+                module.getKnockbackSetting()));
+        this.controlPanel.registerChild(new BooleanSettingComponent(this.controlPanel, CloseState.ALWAYS_OPEN,
                 module.getCollisionSetting()));
         this.controlPanel.registerChild(new ActionButtonComponent(this.controlPanel,
                 this::featureLabel, this::toggleFeature));
