@@ -106,7 +106,6 @@ public class PrinterModule extends Module {
 
         BooleanSetting facing = new BooleanSetting("Facing", true);
         facing.markVisibilityDependency();
-        facing.expanded = true;
         this.facingSetting = this.add(facing);
         Predicate<Boolean> facingChildVisible =
                 ignored -> this.facingSetting.isExpanded() && this.facingSetting.getValue();
@@ -119,7 +118,6 @@ public class PrinterModule extends Module {
 
         BooleanSetting autoSneak = new BooleanSetting("AutoSneak", true);
         autoSneak.markVisibilityDependency();
-        autoSneak.expanded = true;
         this.autoSneakSetting = this.add(autoSneak);
         NumberSetting<Integer> shiftTime = new NumberSetting<>("ShiftTime", 100, 0, 1000);
         shiftTime.withUnit("ms");
@@ -140,7 +138,6 @@ public class PrinterModule extends Module {
 
         BooleanSetting render = new BooleanSetting("Render", true);
         render.markVisibilityDependency();
-        render.expanded = true;
         this.renderSetting = this.add(render);
         this.shapeModeSetting = this.add(new EnumSetting<>(
                 "ShapeMode", PrinterShapeMode.BOTH, ignored -> this.isRenderVisible()));
