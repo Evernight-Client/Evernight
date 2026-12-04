@@ -1365,7 +1365,7 @@
   "evernight.descriptions.settings.UI.HoverSound": "Sound played when hovering over a ClickGUI element.",
   "evernight.descriptions.settings.UI.LeftClickSound": "Sound played when left-clicking a ClickGUI element.",
   "evernight.descriptions.settings.UI.Line": "Draws an outline around ClickGUI panels.",
-  "evernight.descriptions.settings.UI.Rounded": "Rounds ClickGUI panels with a fixed 3px continuous-curvature (squircle) corner; turning it off restores right angles.",
+  "evernight.descriptions.settings.UI.Rounded": "Rounds ClickGUI panels with a fixed 6px continuous-curvature (squircle) corner; turning it off restores right angles.",
   "evernight.descriptions.settings.UI.RightClickSound": "Sound played when right-clicking a ClickGUI element.",
   "evernight.descriptions.settings.UI.Sounds": "Plays sounds when interacting with ClickGUI elements.",
   "evernight.descriptions.settings.UI.Text": "Enables custom text colors for ClickGUI elements.",

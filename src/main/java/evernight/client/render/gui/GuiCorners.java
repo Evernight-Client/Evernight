@@ -20,8 +20,8 @@ import java.awt.*;
  * plain {@link GuiDrawUtils#fillRect} / {@link GuiDrawUtils#drawRectOutline} right angles.
  */
 public final class GuiCorners {
-    /** Corner radius in GUI pixels; small enough to stay subtle on the default panel size. */
-    private static final float RADIUS = 3.0F;
+    /** Corner radius in GUI pixels for the ClickGUI panels. */
+    private static final float RADIUS = 6.0F;
     private static final float EXPONENT = Superellipse.DEFAULT_EXPONENT;
     private static final float SLICE_HEIGHT = 0.5F;
     private static final float OUTLINE_THICKNESS = 1.0F;

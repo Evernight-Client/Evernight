@@ -1365,7 +1365,7 @@
   "evernight.descriptions.settings.UI.HoverSound": "悬停 ClickGUI 元素时播放的音效",
   "evernight.descriptions.settings.UI.LeftClickSound": "左键点击 ClickGUI 元素时播放的音效",
   "evernight.descriptions.settings.UI.Line": "为 ClickGUI 面板绘制描边",
-  "evernight.descriptions.settings.UI.Rounded": "用固定 3px 的连续曲率（超椭圆 / Squircle）圆角绘制 ClickGUI 面板；关闭后恢复直角",
+  "evernight.descriptions.settings.UI.Rounded": "用固定 6px 的连续曲率（超椭圆 / Squircle）圆角绘制 ClickGUI 面板；关闭后恢复直角",
   "evernight.descriptions.settings.UI.RightClickSound": "右键点击 ClickGUI 元素时播放的音效",
   "evernight.descriptions.settings.UI.Sounds": "与 ClickGUI 元素交互时播放音效",
   "evernight.descriptions.settings.UI.Text": "为 ClickGUI 元素启用自定义文本颜色",
