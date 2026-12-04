@@ -353,7 +353,7 @@ public class Panel implements RegistryContainer<GuiElement>, GuiElement, NamedEn
             if (outlineHeight <= this.getHeaderHeight() + (2)) {
                 outlineHeight = this.getHeaderHeight();
             }
-            GuiCorners.outline(poseStack, this.x - 1, this.y - 1, this.x
+            GuiCorners.outline(poseStack, this.x, this.y, this.x
                     + this.getWidth(), this.y + outlineHeight, this.applyHeaderAlpha(uiColor));
         }
         poseStack.popPose();

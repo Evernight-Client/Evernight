@@ -56,7 +56,8 @@ public final class GuiCorners {
     }
 
     /**
-     * Draws a one pixel squircle outline following the panel corner profile.
+     * Draws a one pixel squircle outline just outside the given fill rectangle, so the border never
+     * paints over the panel again.
      */
     public static void outline(
             PoseStack poseStack, float left, float top, float right, float bottom, Color color) {
@@ -65,18 +66,19 @@ public final class GuiCorners {
         }
         float radius = resolveRadius(left, top, right, bottom);
         if (radius <= MIN_RADIUS) {
-            GuiDrawUtils.drawRectOutline(poseStack, left, top, right, bottom, color);
+            GuiDrawUtils.drawRectOutline(poseStack, left - OUTLINE_THICKNESS, top - OUTLINE_THICKNESS, right, bottom,
+                    color);
             return;
         }
         int packedColor = color.hashCode();
         if (right - radius > left + radius + MIN_RADIUS) {
-            GuiDrawUtils.fillRect(poseStack, left + radius, top, right - radius, top + OUTLINE_THICKNESS, packedColor);
-            GuiDrawUtils.fillRect(poseStack, left + radius, bottom - OUTLINE_THICKNESS, right - radius, bottom,
+            GuiDrawUtils.fillRect(poseStack, left + radius, top - OUTLINE_THICKNESS, right - radius, top, packedColor);
+            GuiDrawUtils.fillRect(poseStack, left + radius, bottom, right - radius, bottom + OUTLINE_THICKNESS,
                     packedColor);
         }
         if (bottom - radius > top + radius + MIN_RADIUS) {
-            GuiDrawUtils.fillRect(poseStack, left, top + radius, left + OUTLINE_THICKNESS, bottom - radius, packedColor);
-            GuiDrawUtils.fillRect(poseStack, right - OUTLINE_THICKNESS, top + radius, right, bottom - radius,
+            GuiDrawUtils.fillRect(poseStack, left - OUTLINE_THICKNESS, top + radius, left, bottom - radius, packedColor);
+            GuiDrawUtils.fillRect(poseStack, right, top + radius, right + OUTLINE_THICKNESS, bottom - radius,
                     packedColor);
         }
         Matrix4f matrix = poseStack.last().pose();
@@ -142,8 +144,8 @@ public final class GuiCorners {
     }
 
     /**
-     * @return the outer and inner (thickness-offset) point of one superellipse corner sample, as
-     *         {@code [outerX, outerY, innerX, innerY]}
+     * @return the inner (fill silhouette) and outer (one pixel further out) point of one
+     *         superellipse corner sample, as {@code [innerX, innerY, outerX, outerY]}
      */
     private static float[] cornerArcPoint(
             float centerX, float centerY, float directionX, float directionY, float radius, float progress) {
@@ -152,18 +154,18 @@ public final class GuiCorners {
         float sine = Mth.clamp((float) Math.sin(angle), 0.0F, 1.0F);
         float normalizedX = (float) Math.pow(cosine, 2.0D / EXPONENT);
         float normalizedY = (float) Math.pow(sine, 2.0D / EXPONENT);
-        float x = centerX + directionX * radius * normalizedX;
-        float y = centerY + directionY * radius * normalizedY;
-        float toCenterX = centerX - x;
-        float toCenterY = centerY - y;
-        float distance = (float) Math.sqrt(toCenterX * toCenterX + toCenterY * toCenterY);
-        float innerX = x;
-        float innerY = y;
+        float innerX = centerX + directionX * radius * normalizedX;
+        float innerY = centerY + directionY * radius * normalizedY;
+        float outwardX = innerX - centerX;
+        float outwardY = innerY - centerY;
+        float distance = (float) Math.sqrt(outwardX * outwardX + outwardY * outwardY);
+        float outerX = innerX;
+        float outerY = innerY;
         if (distance > MIN_RADIUS) {
-            innerX += toCenterX / distance * OUTLINE_THICKNESS;
-            innerY += toCenterY / distance * OUTLINE_THICKNESS;
+            outerX += outwardX / distance * OUTLINE_THICKNESS;
+            outerY += outwardY / distance * OUTLINE_THICKNESS;
         }
-        return new float[]{x, y, innerX, innerY};
+        return new float[]{innerX, innerY, outerX, outerY};
     }
 
     private static void addTrapezoid(
