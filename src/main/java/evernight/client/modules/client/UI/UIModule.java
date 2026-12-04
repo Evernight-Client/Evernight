@@ -1,6 +1,8 @@
 package evernight.client.modules.client.UI;
 
 import com.mojang.blaze3d.platform.Window;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import evernight.client.ClientAccess;
 import evernight.client.ClientContext;
 import evernight.client.EvernightClient;
@@ -91,6 +93,11 @@ public final class UIModule extends Module {
     final Setting<Boolean> colorsSetting;
     private final AtomicBoolean panelResetPending = new AtomicBoolean(false);
     private final Setting<Boolean> resetSetting;
+    /**
+     * Mode of the ClickGUI binding. The vanilla {@link net.minecraft.client.KeyMapping} only stores
+     * the key, so the mode is kept here and mirrored into the module config by {@link #toJson()}.
+     */
+    private Keybind.Mode clickGuiMode = Keybind.Mode.TOGGLE;
 
     public UIModule() {
         super("UI", ModuleCategory.CLIENT);
@@ -286,13 +293,26 @@ public final class UIModule extends Module {
      */
     @Override
     public Keybind getKeybind() {
-        return ClientKeybinds.getClickGuiKeybind().withMode(Keybind.Mode.TOGGLE);
+        return ClientKeybinds.getClickGuiKeybind().withMode(this.clickGuiMode);
     }
 
     @Override
     public void modifyKeybind(Function modifier) {
         Keybind updated = (Keybind) modifier.apply(this.getKeybind());
+        this.clickGuiMode = updated.mode();
         ClientKeybinds.setClickGuiKeybind(updated);
+    }
+
+    /**
+     * Reads the binding mode back from the module config. The key itself stays in the vanilla
+     * {@code options.txt}, which is why {@link Module#usesExternalKeybind()} skips it.
+     */
+    @Override
+    public void fromJson(JsonElement json) {
+        super.fromJson(json);
+        if (json instanceof JsonObject moduleJson && moduleJson.has("state")) {
+            this.clickGuiMode = Keybind.Mode.fromSerializedName(moduleJson.get("state").getAsString());
+        }
     }
 
     @Override

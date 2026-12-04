@@ -586,8 +586,11 @@ public class ClickGuiScreen extends ClientScreen implements ClientAccess {
     public boolean keyPressed(KeyEvent event) {
         super.keyPressed(event);
         Keybind toggleKeybind = UIModule.INSTANCE.getKeybind();
-        if (toggleKeybind.code() == event.key() && !toggleKeybind.mouse() && this.escapeCloseAllowed
-                && !this.searchBox.isFocused()) {
+        // A hold-style binding is still being held while the screen is open; pressing it again must
+        // not close the GUI.
+        boolean holdMode = toggleKeybind.mode() == Keybind.Mode.HOLD;
+        if (toggleKeybind.code() == event.key() && !toggleKeybind.mouse() && !holdMode
+                && this.escapeCloseAllowed && !this.searchBox.isFocused()) {
             // The binding is the vanilla KeyMapping, so the same key that opened the GUI closes it.
             this.closeWithTransition();
             return true;

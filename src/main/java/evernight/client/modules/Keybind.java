@@ -42,7 +42,7 @@ public record Keybind(int code, Keybind.Mode mode, boolean mouse) {
             this.serializedName = serializedName;
         }
 
-        static Mode fromSerializedName(String value) {
+        public static Mode fromSerializedName(String value) {
             return switch (value.trim().toLowerCase()) {
                 case "hold" -> HOLD;
                 case "hold_reverse" -> HOLD_REVERSE;
