@@ -19,8 +19,9 @@ import java.awt.*;
  * corner smoothing setting. Every shape is tessellated into the shared GUI quad buffer, so draw
  * order stays identical to the plain rectangles it replaces.
  *
- * <p>The {@link Target} argument selects which of the UI module's per-element toggles governs the
- * shape, and the master toggle disables all of them at once.
+ * <p>The {@link Target} argument selects the scope that owns the shape: HUD surfaces read the
+ * radius, smoothing and switch from the HUD module, while ClickGUI panels, buttons and inputs read
+ * them from the UI module (which also has per-element toggles).
  */
 public final class GuiCorners {
     private static final float SLICE_HEIGHT = 0.5F;
@@ -60,7 +61,8 @@ public final class GuiCorners {
             GuiDrawUtils.fillRect(poseStack, left, top, right, bottom, color);
             return;
         }
-        tessellate(poseStack.last().pose(), left, top, right, bottom, radius, roundTop, roundBottom, color, color);
+        tessellate(poseStack.last().pose(), left, top, right, bottom, radius, roundTop, roundBottom,
+                smoothingExponent(target), color, color);
     }
 
     /**
@@ -78,7 +80,8 @@ public final class GuiCorners {
                     topColor, topColor, bottomColor, bottomColor);
             return;
         }
-        tessellate(poseStack.last().pose(), left, top, right, bottom, radius, true, true, topColor, bottomColor);
+        tessellate(poseStack.last().pose(), left, top, right, bottom, radius, true, true,
+                smoothingExponent(target), topColor, bottomColor);
     }
 
     /**
@@ -106,7 +109,7 @@ public final class GuiCorners {
                     packedColor);
         }
         Matrix4f matrix = poseStack.last().pose();
-        float exponent = smoothingExponent();
+        float exponent = smoothingExponent(target);
         int segments = Mth.clamp((int) Math.ceil(radius * 1.5F), 4, 24);
         addCornerArc(matrix, left + radius, top + radius, -1.0F, -1.0F, radius, exponent, segments, packedColor);
         addCornerArc(matrix, right - radius, top + radius, 1.0F, -1.0F, radius, exponent, segments, packedColor);
@@ -116,11 +119,10 @@ public final class GuiCorners {
 
     private static void tessellate(
             Matrix4f matrix, float left, float top, float right, float bottom, float radius, boolean roundTop,
-            boolean roundBottom, int topColor, int bottomColor) {
+            boolean roundBottom, float exponent, int topColor, int bottomColor) {
         float height = Math.max(bottom - top, MIN_RADIUS);
         float topRadius = roundTop ? radius : 0.0F;
         float bottomRadius = roundBottom ? radius : 0.0F;
-        float exponent = smoothingExponent();
         float cursor = top;
         if (topRadius > MIN_RADIUS) {
             appendCornerBand(matrix, left, right, top, bottom, height, top + topRadius, topRadius, true,
@@ -252,40 +254,48 @@ public final class GuiCorners {
         return Math.round(fromChannel + (toChannel - fromChannel) * progress) & 0xFF;
     }
 
+    /**
+     * Resolves the radius from the scope that owns the target: the HUD module configures HUD
+     * surfaces, the UI module configures ClickGUI panels, buttons and inputs.
+     */
     private static float resolveRadius(float left, float top, float right, float bottom, Target target) {
-        UIModule ui = UIModule.INSTANCE;
-        if (ui == null || ui.roundedSetting == null || !ui.roundedSetting.getValue()
-                || ui.cornerRadiusSetting == null) {
-            return 0.0F;
+        float configured;
+        if (target == Target.HUD) {
+            HUDModule hud = ClientContext.getModule(HUDModule.class);
+            if (hud == null || hud.roundedSetting == null || !hud.roundedSetting.getValue()
+                    || hud.cornerRadiusSetting == null) {
+                return 0.0F;
+            }
+            configured = hud.cornerRadiusSetting.getValue();
+        } else {
+            UIModule ui = UIModule.INSTANCE;
+            if (ui == null || ui.roundedSetting == null || !ui.roundedSetting.getValue()
+                    || ui.cornerRadiusSetting == null) {
+                return 0.0F;
+            }
+            boolean targetEnabled = switch (target) {
+                case PANEL -> ui.roundedPanelsSetting != null && ui.roundedPanelsSetting.getValue();
+                case BUTTON -> ui.roundedButtonsSetting != null && ui.roundedButtonsSetting.getValue();
+                case INPUT -> ui.roundedInputsSetting != null && ui.roundedInputsSetting.getValue();
+                case HUD -> false;
+            };
+            if (!targetEnabled) {
+                return 0.0F;
+            }
+            configured = ui.cornerRadiusSetting.getValue();
         }
-        if (!isTargetEnabled(target)) {
-            return 0.0F;
-        }
-        float configured = ui.cornerRadiusSetting.getValue();
         float maximum = Math.min(right - left, bottom - top) * 0.5F;
         return Math.max(0.0F, Math.min(configured, maximum));
     }
 
-    private static boolean isTargetEnabled(Target target) {
-        UIModule ui = UIModule.INSTANCE;
-        return switch (target) {
-            case HUD -> isHudRounded();
-            case PANEL -> ui.roundedPanelsSetting != null && ui.roundedPanelsSetting.getValue();
-            case BUTTON -> ui.roundedButtonsSetting != null && ui.roundedButtonsSetting.getValue();
-            case INPUT -> ui.roundedInputsSetting != null && ui.roundedInputsSetting.getValue();
-        };
-    }
-
-    /**
-     * The HUD switch lives on the HUD module so it sits next to the other HUD presentation
-     * settings; the global UI master switch still overrides it.
-     */
-    private static boolean isHudRounded() {
-        HUDModule hud = ClientContext.getModule(HUDModule.class);
-        return hud != null && hud.roundedSetting != null && hud.roundedSetting.getValue();
-    }
-
-    private static float smoothingExponent() {
+    private static float smoothingExponent(Target target) {
+        if (target == Target.HUD) {
+            HUDModule hud = ClientContext.getModule(HUDModule.class);
+            if (hud != null && hud.cornerSmoothingSetting != null) {
+                return Math.max(Superellipse.MIN_EXPONENT, hud.cornerSmoothingSetting.getValue());
+            }
+            return Superellipse.DEFAULT_EXPONENT;
+        }
         UIModule ui = UIModule.INSTANCE;
         if (ui == null || ui.cornerSmoothingSetting == null) {
             return Superellipse.DEFAULT_EXPONENT;

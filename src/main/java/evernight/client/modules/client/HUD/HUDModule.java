@@ -47,6 +47,8 @@ public class HUDModule extends Module {
     public final Setting<Boolean> smoothWidthSetting;
     public final Setting<Boolean> parallaxSetting;
     public final Setting<Boolean> roundedSetting;
+    public final Setting<Integer> cornerRadiusSetting;
+    public final Setting<Float> cornerSmoothingSetting;
     public final Setting<Boolean> bloomSetting;
     public final Setting<Boolean> bloomShadowSetting;
     public final Setting<Integer> bloomRadiusSetting;
@@ -94,9 +96,17 @@ public class HUDModule extends Module {
         this.smoothWidthSetting = this.add(smoothWidthSetting);
         BooleanSetting parallaxSetting = new BooleanSetting("Parallax", (false));
         this.parallaxSetting = this.add(parallaxSetting);
-        // HUD surfaces follow the global squircle style configured on the UI module; this switch
-        // only decides whether HUD backgrounds and their outlines take part.
-        this.roundedSetting = this.add(new BooleanSetting("HudRounded", true));
+        // HUD corners are configured independently from the ClickGUI ones: the UI module owns the
+        // GUI radius/smoothing, this group owns the HUD radius/smoothing.
+        BooleanSetting roundedOption = new BooleanSetting("Rounded", true);
+        roundedOption.markVisibilityDependency();
+        this.roundedSetting = this.add(roundedOption);
+        Predicate<Object> cornerVisibility = ignored -> this.roundedSetting.getValue();
+        this.cornerRadiusSetting = this.add(new NumberSetting<>("CornerRadius", 3, 1, 16, cornerVisibility)
+                .dependsOn(this.roundedSetting));
+        this.cornerSmoothingSetting = this.add(
+                new NumberSetting<>("CornerSmoothing", 4.0F, 2.0F, 8.0F, cornerVisibility)
+                        .dependsOn(this.roundedSetting));
         this.bloomSetting = this.add(new BooleanSetting("Bloom", false).markVisibilityDependency());
         this.bloomShadowSetting = this.add(new BooleanSetting("Shadow", false).dependsOn(this.bloomSetting));
         this.bloomRadiusSetting = this.add(new NumberSetting<>("Radius", 6, 2, 8).dependsOn(this.bloomSetting));

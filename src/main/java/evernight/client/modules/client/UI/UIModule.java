@@ -151,9 +151,9 @@ public final class UIModule extends Module {
         this.gearSetting = this.add(new BooleanSetting("Gear", true, gearVisibility));
         Predicate<Object> hintsVisibility = ignored -> this.elementsSetting.isExpanded();
         this.hintsSetting = this.add(new BooleanSetting("Hints", true, hintsVisibility));
-        // Rounded (squircle) corners for every client surface. The master switch restores plain
-        // right angles when it is off. The per-element toggles here cover ClickGUI surfaces; the
-        // HUD toggle lives on the HUD module, next to the other HUD presentation settings.
+        // Rounded (squircle) corners for the ClickGUI surfaces. Turning it off restores plain
+        // right angles for this scope only; the HUD module owns its own rounded group with its own
+        // radius and smoothing.
         BooleanSetting roundedOption = new BooleanSetting("Rounded", true);
         roundedOption.markVisibilityDependency();
         this.roundedSetting = this.add(roundedOption);
