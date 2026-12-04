@@ -286,9 +286,14 @@ public class Panel implements RegistryContainer<GuiElement>, GuiElement, NamedEn
             endColor = ColorUtils.toArgb(uiColor, 0);
         }
         if (fadeAmount != 0.0F) {
-            GuiDrawUtils.fillVerticalGradient(poseStack, this.x, top ? this.y + this.getHeaderHeight()
-                    : this.y + this.height * expansionValue
-                    - 10.0F, this.getWidth(), 10.5F, startColor, endColor);
+            // End the fade on the same pixel-snapped line the body background ends on, otherwise it
+            // paints a last row of colour below the rounded bottom edge.
+            float bodyBottom = this.y + (int) (this.height * expansionValue) + 0.5F;
+            float fadeTop = top ? this.y + this.getHeaderHeight() : bodyBottom - 10.5F;
+            // The bottom fade is clipped by the panel silhouette, otherwise its square corners paint
+            // over the rounded bottom edge it is supposed to fade into.
+            GuiCorners.fillGradient(poseStack, this.x, fadeTop, this.x + this.getWidth(), fadeTop + 10.5F,
+                    startColor, endColor, false, !top);
         }
     }
 
@@ -309,6 +314,9 @@ public class Panel implements RegistryContainer<GuiElement>, GuiElement, NamedEn
                 > 0.25F || this.isMouseOverHeader(mouseX, mouseY), 200L);
         float headerVerticalOffset = this.getUiModule().lineSetting.getValue() ? 0.0F : 0.5F;
         boolean hasBody = expansionValue > 0.0F && !this.children.isEmpty();
+        // Every part of the body (background, scissor and outline) follows the same pixel-snapped
+        // animated height; a mismatch leaves the rounded bottom edge clipped or sticking out.
+        float animatedHeight = (int) (this.height * expansionValue) + 0.5F;
         GuiCorners.fill(poseStack, this.x, this.y, this.x + this.getWidth(), this.y
                 + this.getHeaderHeight() + headerVerticalOffset, this.applyHeaderAlpha(uiColor).hashCode(),
                 true, !hasBody);
@@ -323,8 +331,8 @@ public class Panel implements RegistryContainer<GuiElement>, GuiElement, NamedEn
         Color backgroundColor = UIModule.INSTANCE.backgroundSetting.getValue();
         if (expansionValue > 0.0F && !this.children.isEmpty()) {
             GuiCorners.fill(poseStack, this.x, this.y + this.getHeaderHeight(), this.x
-                    + this.getWidth(), this.y + this.height + 0.5F, backgroundColor.hashCode(),
-                    false, true);
+                    + this.getWidth(), this.y + Math.max(this.getHeaderHeight(), animatedHeight),
+                    backgroundColor.hashCode(), false, true);
             this.children.forEach(child -> {
                         if (this.isChildVisible(child)) {
                             child.update(mouseX, mouseY);
@@ -349,7 +357,7 @@ public class Panel implements RegistryContainer<GuiElement>, GuiElement, NamedEn
         this.renderScrollFade(poseStack, this.bottomScrollFadeAnimation.getValue(), false);
         this.renderScrollFade(poseStack, this.topScrollFadeAnimation.getValue(), true);
         if (UIModule.INSTANCE.lineSetting.getValue()) {
-            float outlineHeight = (int) (this.height * expansionValue) + 0.5F;
+            float outlineHeight = animatedHeight;
             if (outlineHeight <= this.getHeaderHeight() + (2)) {
                 outlineHeight = this.getHeaderHeight();
             }

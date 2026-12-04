@@ -33,7 +33,7 @@ alpha 为 0 的矩形会被**跳过**。
 - `drawText(poseStack, String, int x, int y, int color, boolean shadow)`：**原版字体**，不受 Fonts 影响。
 - `getLineVertices()` / `flush()` / `flush(boolean flushText)` / `flush(RenderType, boolean)`。
 - `RenderUtils.INSTANCE.fillRect(poses, left, top, right, bottom[, z], color/Color)`：立即提交版（`ClientRenderTypes.gui()`），需严控层序时用。
-- 圆角：仅 ClickGUI 面板使用，统一走 `GuiCorners`（`client/render/gui/GuiCorners.java`，固定 6px 半径 + 超椭圆指数 4；由 `UI > Elements > Rounded` 开关控制，关闭时自动回退 `fillRect`/`drawRectOutline`）：`fill(poseStack, l, t, r, b, color[, roundTop, roundBottom])`（面板标题/内容拼合时只圆外侧）、`outline(poseStack, l, t, r, b, Color)`（描边画在填充外侧）。不要拿它去圆按钮、输入框或 HUD。
+- 圆角：仅 ClickGUI 面板使用，统一走 `GuiCorners`（`client/render/gui/GuiCorners.java`，固定 6px 半径 + 超椭圆指数 4；由 `UI > Elements > Rounded` 开关控制，关闭时自动回退 `fillRect`/`drawRectOutline`/`fillVerticalGradient`/`drawTexturedQuad`）：`fill(poseStack, l, t, r, b, color[, roundTop, roundBottom])`（面板标题/内容拼合时只圆外侧）、`fillGradient(poseStack, l, t, r, b, topColor, bottomColor, roundTop, roundBottom)`（滚动渐隐等竖向渐变，逐切片插值颜色）、`fillTexture(poseStack, texture, l, t, r, b, minU, minV, maxU, maxV, color)`（Aero 玻璃贴图，UV 按矩形线性映射）、`outline(poseStack, l, t, r, b, Color)`（描边画在填充外侧）。**凡是画「面板那么大一块」的图层都得走这里**（模糊遮罩 `ClientScreen.renderBlur`、Aero 贴图、面板滚动渐隐），否则圆角外侧会留下方形图层。不要拿它去圆按钮、输入框或 HUD。
 - 仓库**没有**通用圆形 helper（grep 不到 `drawCircle`/`fillCircle`），圆形装饰仍需 `VertexGeometry.forEachCircleSegment` 之类的顶点几何自己生成。
 
 ## 3. 字体渲染

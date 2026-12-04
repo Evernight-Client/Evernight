@@ -34,6 +34,7 @@ import java.util.List;
 import evernight.client.render.color.Catppuccin;
 import evernight.client.render.color.ColorUtils;
 import evernight.client.render.font.FontRenderer;
+import evernight.client.render.gui.GuiCorners;
 import evernight.client.render.gui.GuiDrawUtils;
 import evernight.client.render.gui.GuiProjectionUtils;
 import evernight.client.render.gui.GuiScaleUtils;
@@ -330,7 +331,9 @@ public class ClientScreen extends Screen implements ClientAccess {
                     float expansion = blurPanel.getExpansionValue();
                     float expandedContentHeight = (blurPanel.getHeight() - blurPanel.getHeaderHeight())
                             * expansion;
-                    GuiDrawUtils.fillRect(poseStack, blurPanel.getX(), blurPanel.getY(), blurPanel.getX()
+                    // The mask follows the rounded panel silhouette, otherwise the blurred backdrop
+                    // keeps square corners around a rounded panel.
+                    GuiCorners.fill(poseStack, blurPanel.getX(), blurPanel.getY(), blurPanel.getX()
                             + blurPanel.getWidth(), blurPanel.getY() + blurPanel.getHeaderHeight()
                             + expandedContentHeight, -1);
                 }
@@ -448,12 +451,24 @@ public class ClientScreen extends Screen implements ClientAccess {
                 contentHeight -= outlinePadding;
             }
             contentHeight *= expansion;
+            float panelHeight = panel.getHeaderHeight() + contentHeight + outlinePadding;
+            // The glass texture is one large sheet that slides with the panel, so only the part that
+            // overlaps the panel is visible. Clip to that overlap and let GuiCorners cut the panel
+            // silhouette out of it, so the glass behind a rounded panel has rounded corners too.
+            int textureX = (int) (-300.0F + panelX / 3.0F);
+            int textureLeft = panelX + textureX;
+            int clipLeft = Math.max(panelX, textureLeft);
+            int clipRight = Math.min(panelX + (int) panelWidth, textureLeft + 600);
+            int clipBottom = Math.min(panelY + (int) Math.floor(panelHeight), panelY + 450);
+            if (clipRight <= clipLeft || clipBottom <= panelY) {
+                continue;
+            }
             poseStack.pushPose();
             poseStack.translate(panelX, panelY, 0.0F);
-            ScissorStack.push(panelX, panelY, (int) panelWidth, (int) Math.floor(panel.getHeaderHeight()
-                    + contentHeight + outlinePadding));
-            GuiDrawUtils.drawTexture(poseStack, AERO_TEXTURE, (int) (-300.0F + panelX / 3.0F), 0, 0.0F, 0.0F, 600,
-                    450, 600, 450, textureColor);
+            ScissorStack.push(clipLeft, panelY, clipRight - clipLeft, clipBottom - panelY);
+            GuiCorners.fillTexture(poseStack, AERO_TEXTURE, 0.0F, 0.0F, panelWidth, panelHeight,
+                    (0.0F - textureX) / 600.0F, 0.0F, (panelWidth - textureX) / 600.0F, panelHeight / 450.0F,
+                    textureColor);
             RenderUtils.getEntityBuffers().endBatch();
             ScissorStack.pop();
             poseStack.popPose();
