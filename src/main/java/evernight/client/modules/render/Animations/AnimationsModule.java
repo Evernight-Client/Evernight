@@ -9,23 +9,16 @@ import evernight.client.settings.types.BooleanSetting;
 import evernight.client.settings.types.ColorSetting;
 import evernight.client.settings.types.NumberSetting;
 import evernight.client.settings.core.Setting;
-import evernight.client.utils.entity.PlayerStateUtils;
-import evernight.client.utils.math.Vec3Utils;
-import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Options;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.entity.EndCrystalRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.phys.Vec3;
 
 import java.awt.*;
 import evernight.client.events.core.EventHandler;
-import evernight.client.events.player.LocalPlayerTickEvent;
 import evernight.client.events.player.SelectedSlotChangeEvent;
 import evernight.client.events.render.CameraSetupEvent;
 import evernight.client.events.render.HudRenderEvent;
@@ -49,6 +42,12 @@ public class AnimationsModule extends Module {
     public final Setting<Boolean> sneakSetting;
     public final Setting<Float> playerScaleSetting;
     private final Setting<Boolean> smoothCameraSetting;
+    private final Setting<Boolean> firstPersonSetting;
+    private final Setting<Boolean> secondPersonSetting;
+    private final Setting<Boolean> thirdPersonSetting;
+    private final Setting<Boolean> resetOnPerspectiveChangeSetting;
+    private final Setting<Float> horizontalFactorSetting;
+    private final Setting<Float> verticalFactorSetting;
     private final Setting<Boolean> partsSetting;
     private final Setting<Boolean> innerSetting;
     private final Setting<Boolean> outerSetting;
@@ -59,14 +58,21 @@ public class AnimationsModule extends Module {
     private final Setting<Color> hotbarColorSetting;
     private int hotbarSelectedSlot = -1;
     private long hotbarAnimationStartedAt;
-    private boolean verticalCameraCatchUp;
-    private boolean horizontalCameraCatchUp;
-    private Vec3 cameraPosition;
-    private Vec3 previousCameraPosition;
+    private Vec3 smoothCameraPosition;
+    private CameraType lastCameraType;
 
     public AnimationsModule() {
         super("Animations", ModuleCategory.RENDER);
-        this.smoothCameraSetting = this.add(new BooleanSetting("SmoothCamera", false));
+        this.smoothCameraSetting = this.add(new BooleanSetting("SmoothCamera", false).markVisibilityDependency());
+        this.firstPersonSetting = this.add(new BooleanSetting("FirstPerson", false).dependsOn(this.smoothCameraSetting));
+        this.secondPersonSetting = this.add(new BooleanSetting("SecondPerson", true).dependsOn(this.smoothCameraSetting));
+        this.thirdPersonSetting = this.add(new BooleanSetting("ThirdPerson", true).dependsOn(this.smoothCameraSetting));
+        this.resetOnPerspectiveChangeSetting = this.add(
+                new BooleanSetting("ResetOnPerspectiveChange", true).dependsOn(this.smoothCameraSetting));
+        this.horizontalFactorSetting = this.add(
+                new NumberSetting<>("HorizontalFactor", 0.9F, 0.0F, 1.0F).dependsOn(this.smoothCameraSetting));
+        this.verticalFactorSetting = this.add(
+                new NumberSetting<>("VerticalFactor", 0.93F, 0.0F, 1.0F).dependsOn(this.smoothCameraSetting));
         this.crystalsSetting = this.add(new BooleanSetting("Crystals", false).markVisibilityDependency());
         this.floatFactorSetting = this.add(new NumberSetting<>("FloatFactor", 1.0F, 0.0F, 1.0F).dependsOn(this.crystalsSetting));
         this.rotationSpeedSetting = this.add(new NumberSetting<>("RotationSpeed", 1.0F, 0.0F, 6.0F).dependsOn(this.crystalsSetting));
@@ -152,72 +158,53 @@ public class AnimationsModule extends Module {
     @Override
     public void onDisable() {
         this.resetCrystalModelVisibility();
+        this.resetSmoothCamera();
     }
 
-    private boolean updateCameraCatchUp(boolean previousCatchUp, double distance, double catchUpThreshold) {
-        if (distance > catchUpThreshold || PlayerStateUtils.isFallFlying()) {
-            return true;
-        }
-        return !(distance < 0.1D) && previousCatchUp;
+    private void resetSmoothCamera() {
+        this.smoothCameraPosition = null;
+        this.lastCameraType = null;
     }
 
-    @EventHandler
-    private void onLocalPlayerTickEvent(LocalPlayerTickEvent event) {
-        LocalPlayer player = ClientAccess.evernightMinecraft.player;
-        Vec3 playerPosition = player.position();
-        Boolean smoothCameraEnabled = this.smoothCameraSetting.getValue();
-        if (smoothCameraEnabled && this.cameraPosition != null && this.previousCameraPosition != null) {
-            this.previousCameraPosition = this.cameraPosition;
-            Vec3 cameraPositionSnapshot = this.cameraPosition;
-            double horizontalDistance = Vec3Utils.horizontalDistance(cameraPositionSnapshot, playerPosition);
-            double verticalDelta = playerPosition.y - this.cameraPosition.y;
-            double verticalDistance = Math.abs(verticalDelta);
-            boolean previousHorizontalCatchUp = this.horizontalCameraCatchUp;
-            this.horizontalCameraCatchUp = this.updateCameraCatchUp(previousHorizontalCatchUp, horizontalDistance, 3.0D);
-            boolean previousVerticalCatchUp = this.verticalCameraCatchUp;
-            this.verticalCameraCatchUp = this.updateCameraCatchUp(previousVerticalCatchUp, verticalDistance, 3.5D);
-            double horizontalFraction = Math.min(1.0D, horizontalDistance) / horizontalDistance;
-            if (Double.isNaN(horizontalFraction) || horizontalDistance > 64.0D) {
-                horizontalFraction = 1.0D;
-            } else if (this.horizontalCameraCatchUp) {
-                horizontalFraction = Math.min(5.0D, horizontalDistance) / horizontalDistance;
-            }
-            double verticalFraction = Math.min(0.7D, verticalDistance) / verticalDistance;
-            if (Double.isNaN(verticalFraction) || this.verticalCameraCatchUp) {
-                verticalFraction = 1.0D;
-            }
-            this.cameraPosition = new Vec3(Mth.lerp(horizontalFraction, this.cameraPosition.x, playerPosition.x),
-                    Mth.lerp(verticalFraction, this.cameraPosition.y, playerPosition.y),
-                    Mth.lerp(horizontalFraction, this.cameraPosition.z, playerPosition.z));
-        } else {
-            this.previousCameraPosition = this.cameraPosition = playerPosition;
-        }
+    private boolean isCameraTypeEnabled(CameraType cameraType) {
+        return switch (cameraType) {
+            case FIRST_PERSON -> this.firstPersonSetting.getValue();
+            case THIRD_PERSON_FRONT -> this.secondPersonSetting.getValue();
+            case THIRD_PERSON_BACK -> this.thirdPersonSetting.getValue();
+        };
     }
 
+    // Runs before the other camera overrides (freecam, chorus control, ...) so they still win.
     @EventHandler(priority = 100)
     private void onCameraSetupEvent(CameraSetupEvent event) {
         if (!this.smoothCameraSetting.getValue()) {
+            this.resetSmoothCamera();
             return;
         }
         Options options = ClientAccess.evernightMinecraft.options;
         CameraType cameraType = options.getCameraType();
-        if (!cameraType.isFirstPerson() || this.cameraPosition == null || this.previousCameraPosition == null) {
+        boolean perspectiveChanged = this.lastCameraType != cameraType;
+        this.lastCameraType = cameraType;
+        if (!this.isCameraTypeEnabled(cameraType)
+                || event.getEntity() != ClientAccess.evernightMinecraft.player) {
+            // Leaving an enabled perspective must not let the camera glide back in from a stale spot.
+            this.smoothCameraPosition = null;
             return;
         }
-        LocalPlayer player = ClientAccess.evernightMinecraft.player;
-        if (player.getAbilities().flying) {
-            return;
+        Vec3 targetPosition = event.getPosition();
+        boolean resetForPerspective = perspectiveChanged && this.resetOnPerspectiveChangeSetting.getValue();
+        if (this.smoothCameraPosition == null || resetForPerspective) {
+            this.smoothCameraPosition = targetPosition;
+        } else {
+            float horizontalFactor = this.horizontalFactorSetting.getValue();
+            float verticalFactor = this.verticalFactorSetting.getValue();
+            Vec3 previousPosition = this.smoothCameraPosition;
+            this.smoothCameraPosition = new Vec3(
+                    previousPosition.x * horizontalFactor + targetPosition.x * (1.0F - horizontalFactor),
+                    previousPosition.y * verticalFactor + targetPosition.y * (1.0F - verticalFactor),
+                    previousPosition.z * horizontalFactor + targetPosition.z * (1.0F - horizontalFactor));
         }
-        float partialTick = event.getPartialTick();
-        Vec3 currentPosition = this.cameraPosition;
-        Vec3 interpolatedPosition = this.previousCameraPosition.lerp(currentPosition, partialTick);
-        GameRenderer gameRenderer = ClientAccess.evernightMinecraft.gameRenderer;
-        Camera camera = gameRenderer.getMainCamera();
-        float currentEyeHeight = camera.eyeHeight;
-        float previousEyeHeight = camera.eyeHeightOld;
-        float eyeHeight = Mth.lerp(partialTick, previousEyeHeight, currentEyeHeight);
-        Vec3 cameraPosition = interpolatedPosition.add(0.0, eyeHeight, 0.0);
-        event.setPosition(cameraPosition);
+        event.setPosition(this.smoothCameraPosition);
         event.cancel();
     }
 
