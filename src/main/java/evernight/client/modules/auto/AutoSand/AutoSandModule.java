@@ -87,6 +87,7 @@ public final class AutoSandModule extends Module {
     private final Setting<Integer> retryTimeoutSetting;
     private final Setting<Integer> thresholdSetting;
     private final Setting<Boolean> rotateSetting;
+    private final Setting<Boolean> linkSetting;
     private final Setting<Boolean> linkInventoryCleanerSetting;
     private final Setting<Boolean> linkAuraSetting;
     private final Setting<Boolean> linkAutoToolSetting;
@@ -127,12 +128,13 @@ public final class AutoSandModule extends Module {
         this.retryTimeoutSetting = this.add(new NumberSetting<>("RetryTimeout", 30, 5, 300).withUnit("s"));
         this.thresholdSetting = this.add(new NumberSetting<>("Threshold", 100, 10, 500));
         this.rotateSetting = this.add(new BooleanSetting("Rotate", true));
+        this.linkSetting = this.add(new BooleanSetting("Link", true).markAsGroup());
         BooleanSetting linkCleaner = new BooleanSetting("LinkInventoryCleaner", true);
         linkCleaner.setConfigName("LinkAutoDrop");
-        this.linkInventoryCleanerSetting = this.add(linkCleaner);
-        this.linkAuraSetting = this.add(new BooleanSetting("LinkAura", true));
-        this.linkAutoToolSetting = this.add(new BooleanSetting("LinkAutoTool", true));
-        this.linkAutoEatSetting = this.add(new BooleanSetting("LinkAutoEat", true));
+        this.linkInventoryCleanerSetting = this.add(linkCleaner.dependsOn(this.linkSetting));
+        this.linkAuraSetting = this.add(new BooleanSetting("LinkAura", true).dependsOn(this.linkSetting));
+        this.linkAutoToolSetting = this.add(new BooleanSetting("LinkAutoTool", true).dependsOn(this.linkSetting));
+        this.linkAutoEatSetting = this.add(new BooleanSetting("LinkAutoEat", true).dependsOn(this.linkSetting));
         this.emergencyLogoutSetting = this.add(new BooleanSetting("EmergencyLogout", false));
         this.debugOutputSetting = this.add(new BooleanSetting("DebugOutput", false));
 
