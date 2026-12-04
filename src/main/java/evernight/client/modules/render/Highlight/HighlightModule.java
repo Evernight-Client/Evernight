@@ -205,6 +205,9 @@ public class HighlightModule extends Module {
             return boxes;
         }
         BlockPos blockPos = hitResult.getBlockPos();
+        if (this.isCameraInsideBlock(blockPos)) {
+            return boxes;
+        }
         ClientLevel level = ClientAccess.evernightMinecraft.level;
         BlockState blockState = level.getBlockState(blockPos);
         if (!this.isAirPlaceHighlight()) {
@@ -245,6 +248,16 @@ public class HighlightModule extends Module {
             boxes.add(new HighlightBox(shape.bounds().move(blockPos), blockPos));
         }
         return boxes;
+    }
+
+    /**
+     * Whether the camera sits inside the highlighted block. The box would wrap around the eye and put
+     * its faces between the near plane and the camera, which smears the translucent fill over the
+     * whole screen, so the target is dropped instead until the camera leaves the block.
+     */
+    private boolean isCameraInsideBlock(BlockPos blockPos) {
+        Vec3 cameraPosition = ClientAccess.evernightMinecraft.gameRenderer.getMainCamera().position();
+        return BlockPos.containing(cameraPosition).equals(blockPos);
     }
 
     private void renderHighlightBoxes(PoseStack poseStack, HighlightModule.BoxRenderer renderer) {
@@ -394,7 +407,7 @@ public class HighlightModule extends Module {
     }
 
     @EventHandler
-    private void onBeforeBufferSource(WorldRenderEvent.BeforeBufferSource event) {
+    private void onBeforeTranslucentTerrain(WorldRenderEvent.BeforeTranslucentTerrain event) {
         Setting<Boolean> depthSetting = this.depthSetting;
         Boolean depthEnabled = depthSetting.getValue();
         if (depthEnabled) {

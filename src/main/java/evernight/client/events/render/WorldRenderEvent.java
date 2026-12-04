@@ -26,6 +26,24 @@ public class WorldRenderEvent extends CancellableEvent {
         }
     }
 
+    /**
+     * Posted after the opaque terrain, the entities and the block entities have been drawn and right
+     * before the translucent chunk layer. Depth-tested world overlays belong here: vanilla renders
+     * block entity and entity models (beds, chests, signs ...) in the main pass, so an overlay drawn
+     * earlier gets painted over by them and a highlighted block ends up looking like a bare outline.
+     */
+    public static class BeforeTranslucentTerrain extends WorldRenderEvent {
+        private static final WorldRenderEvent.BeforeTranslucentTerrain INSTANCE =
+                new WorldRenderEvent.BeforeTranslucentTerrain();
+
+        public static WorldRenderEvent.BeforeTranslucentTerrain create(PoseStack poses, float partialTick) {
+            INSTANCE.poseStack = poses;
+            INSTANCE.partialTick = partialTick;
+            INSTANCE.resetCancellation();
+            return INSTANCE;
+        }
+    }
+
     public static class BeforeDepthClear extends WorldRenderEvent {
         private static final WorldRenderEvent.BeforeDepthClear INSTANCE = new WorldRenderEvent.BeforeDepthClear();
 

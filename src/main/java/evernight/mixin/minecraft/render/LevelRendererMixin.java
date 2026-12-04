@@ -159,6 +159,28 @@ public abstract class LevelRendererMixin implements ClientAccess, LevelRendererF
         ClientAccess.eventBus.post(event);
     }
 
+    // Depth-tested world overlays must run after entities and block entities: vanilla renders their
+    // models (beds, chests, signs ...) in the main pass, so an overlay drawn before them is painted
+    // over and a highlighted block looks like a bare outline. The translucent chunk layer is the
+    // first thing that must be drawn after the overlay, hence the second renderGroup call.
+    @Inject(
+            method = "method_62214(Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lnet/minecraft/client/renderer/state/LevelRenderState;Lnet/minecraft/util/profiling/ProfilerFiller;Lorg/joml/Matrix4f;Lcom/mojang/blaze3d/resource/ResourceHandle;Lcom/mojang/blaze3d/resource/ResourceHandle;ZLcom/mojang/blaze3d/resource/ResourceHandle;Lcom/mojang/blaze3d/resource/ResourceHandle;)V",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;Lcom/mojang/blaze3d/textures/GpuSampler;)V",
+                    ordinal = 1,
+                    shift = Shift.BEFORE)
+    )
+    private void postBeforeTranslucentTerrainEvent(GpuBufferSlice inputBuffer, LevelRenderState renderState,
+                                                   ProfilerFiller profiler, Matrix4f inputMatrix, ResourceHandle firstTarget,
+                                                   ResourceHandle secondTarget, boolean renderFlag, ResourceHandle thirdTarget,
+                                                   ResourceHandle fourthTarget, CallbackInfo callback,
+                                                   @Local PoseStack poses) {
+        WorldRenderEvent.BeforeTranslucentTerrain event = WorldRenderEvent.BeforeTranslucentTerrain.create(
+                poses, RenderUtils.getPartialTick());
+        ClientAccess.eventBus.post(event);
+    }
+
     @Inject(
             method = "renderLevel",
             at = @At(
