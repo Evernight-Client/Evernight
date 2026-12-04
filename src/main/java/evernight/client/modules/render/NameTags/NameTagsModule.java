@@ -96,6 +96,7 @@ import evernight.client.render.util.ClientRenderTypes;
 import evernight.client.render.util.RenderUtils;
 import evernight.client.settings.core.NamedEntry;
 import evernight.client.settings.core.Setting;
+import evernight.client.settings.core.SettingLabelCondition;
 import evernight.client.settings.types.BooleanSetting;
 import evernight.client.settings.types.ColorSetting;
 import evernight.client.settings.types.EnumSetting;
@@ -171,6 +172,7 @@ public class NameTagsModule extends Module {
     public NameTagsModule() {
         super("NameTags", ModuleCategory.RENDER);
         this.rangeSetting = this.add(new NumberSetting<>("Range", 300, 1, 300).withUnit("m"));
+        this.rangeSetting.setBoundaryLabel("Unlimited", SettingLabelCondition.MAX);
         this.scaleSetting = this.add(new NumberSetting<>("Scale", 1.2F, 0.1F, 3.0F));
         this.infoSetting = this.add(new BooleanSetting("Info", true).markAsGroup());
         this.nameSetting = this.add(new BooleanSetting("Name", true, ignored -> {
@@ -789,7 +791,7 @@ public class NameTagsModule extends Module {
             Vec3 entityPositionSnapshot = entity.position();
             float distance = Vec3Utils.horizontalDistance(cameraPositionSnapshot, entityPositionSnapshot);
             Integer maximumRange = this.rangeSetting.getValue();
-            if (distance > maximumRange.intValue()) {
+            if (!this.rangeSetting.isAtMaximum() && distance > maximumRange.intValue()) {
                 continue;
             }
             AABB boundsSnapshot = entity.getBoundingBox();

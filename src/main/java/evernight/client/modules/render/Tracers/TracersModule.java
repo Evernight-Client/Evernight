@@ -26,6 +26,7 @@ import net.minecraft.world.phys.Vec3;
 import java.awt.*;
 import java.util.function.Predicate;
 import evernight.client.settings.core.Setting;
+import evernight.client.settings.core.SettingLabelCondition;
 import evernight.client.settings.types.BooleanSetting;
 import evernight.client.settings.types.ColorSetting;
 import evernight.client.settings.types.EnumSetting;
@@ -61,6 +62,7 @@ public class TracersModule extends Module {
         this.hitboxSetting = this.add(new EnumSetting<>("Hitbox", TracersHitboxChoice.HEAD, (ignored -> this.modeSetting.getValue() == TracersModeChoice.LINES)));
         this.minDistanceSetting = this.add(new NumberSetting<>("MinDistance", 0.0F, 0.0F, 128.0F).withUnit("m"));
         this.maxDistanceSetting = this.add(new NumberSetting<>("MaxDistance", 256.0F, 8.0F, 256.0F).withUnit("m"));
+        this.maxDistanceSetting.setBoundaryLabel("Unlimited", SettingLabelCondition.MAX);
         this.shadowSetting = this.add(new NumberSetting<>("Shadow", 1, 0, 3, (ignored -> this.modeSetting.getValue() == TracersModeChoice.MARKER)));
         this.distanceSetting = this.add(new NumberSetting<>("Distance", 16.0F, 8.0F, 50.0F, (ignored -> this.modeSetting.getValue() == TracersModeChoice.MARKER)).withUnit("px"));
         this.lineWidthSetting = this.add(new NumberSetting<>("LineWidth", 1.0F, 0.1F, 5.0F, (ignored -> this.modeSetting.getValue() == TracersModeChoice.LINES)));
@@ -108,7 +110,7 @@ public class TracersModule extends Module {
             return true;
         }
         Float maximum = this.maxDistanceSetting.getValue();
-        if (distance > maximum.floatValue()) {
+        if (!this.maxDistanceSetting.isAtMaximum() && distance > maximum.floatValue()) {
             return true;
         }
         Float minimum = this.minDistanceSetting.getValue();
