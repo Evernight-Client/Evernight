@@ -193,23 +193,27 @@ final class ESP2DRenderer implements ClientAccess {
         float left = this.screenBounds.x, top = this.screenBounds.y, right = this.screenBounds.z, bottom = this.screenBounds.w;
         drawFill(poses, this.screenBounds, fill, tint);
         float length = this.module.entityLengthSetting.getValue();
-        drawBox(poses, this.screenBounds, 3.0F, length, shadow);
-        drawBox(poses, this.screenBounds, 1.0F, length, outline);
+        float thickness = this.module.thicknessSetting.getValue();
+        drawBox(poses, this.screenBounds, thickness + 2.0F, length, shadow);
+        drawBox(poses, this.screenBounds, thickness, length, outline);
         float health = entity instanceof PlayerState state ? state.evernight$getHealthFactor()
                 : entity instanceof LivingEntity living ? EntityUtils.getHealthFraction(living) : 0.0F;
+        float healthBarLeft = left;
         if (entity instanceof LivingEntity && this.module.healthBarSetting.getValue()) {
             int healthColor = this.module.healthColorSetting.getValue()
                     ? ColorUtils.withAlpha(new Color(ColorUtils.getHealthColor(health), true), Math.round(255.0F * lifeOpacity)).getRGB() : outline;
-            GuiDrawUtils.fillRect(poses, left - 5.0F, top - 1.0F, left - 1.0F, bottom + 1.0F, shadow);
-            GuiDrawUtils.fillRect(poses, left - 4.0F, top, left - 2.0F, bottom, ColorUtils.withAlpha(new Color(healthColor, true), Math.round(50.0F * lifeOpacity)));
-            GuiDrawUtils.fillRect(poses, left - 4.0F, bottom - (bottom - top) * health, left - 2.0F, bottom, healthColor);
+            float barRight = left - this.module.healthBarSpacingSetting.getValue();
+            healthBarLeft = barRight - this.module.healthBarWidthSetting.getValue();
+            GuiDrawUtils.fillRect(poses, healthBarLeft - 1.0F, top - 1.0F, barRight + 1.0F, bottom + 1.0F, shadow);
+            GuiDrawUtils.fillRect(poses, healthBarLeft, top, barRight, bottom, ColorUtils.withAlpha(new Color(healthColor, true), Math.round(50.0F * lifeOpacity)));
+            GuiDrawUtils.fillRect(poses, healthBarLeft, bottom - (bottom - top) * health, barRight, bottom, healthColor);
         }
-        this.drawInformation(poses, entity, health, (Math.round(255.0F * lifeOpacity) << 24) | 0xFFFFFF);
+        this.drawInformation(poses, entity, health, healthBarLeft, (Math.round(255.0F * lifeOpacity) << 24) | 0xFFFFFF);
     }
 
-    private void drawInformation(PoseStack poses, Entity entity, float health, int textColor) {
+    private void drawInformation(PoseStack poses, Entity entity, float health, float healthBarLeft, int textColor) {
         FontRenderer font = FontRenderer.INSTANCE;
-        float scale = FontsModule.INSTANCE.isToggled() ? 1.0F : 1.6F;
+        float scale = (FontsModule.INSTANCE.isToggled() ? 1.0F : 1.6F) * this.module.textScaleSetting.getValue();
         float center = (this.screenBounds.x + this.screenBounds.z) * 0.5F;
         if (this.module.nameSetting.getValue()) {
             Component name = entity instanceof Player player ? Component.literal(player.getGameProfile().name())
@@ -248,7 +252,7 @@ final class ESP2DRenderer implements ClientAccess {
             }
             if (this.module.healthBarSetting.getValue() && this.module.healthTextSetting.getValue()) {
                 Component text = Component.literal(Integer.toString(Math.round(living.getHealth() + living.getAbsorptionAmount())));
-                drawText(poses, text, this.screenBounds.x - 6.0F,
+                drawText(poses, text, healthBarLeft - 2.0F,
                         this.screenBounds.y + (this.screenBounds.w - this.screenBounds.y) * (1.0F - health), scale, 1.0F, textColor);
             }
         }
