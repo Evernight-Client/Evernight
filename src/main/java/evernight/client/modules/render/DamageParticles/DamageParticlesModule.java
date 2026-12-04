@@ -11,6 +11,7 @@ import evernight.client.render.font.FontRenderer;
 import evernight.client.render.gui.GuiScaleUtils;
 import evernight.client.render.util.RenderUtils;
 import evernight.client.settings.core.Setting;
+import evernight.client.settings.core.SettingLabelCondition;
 import evernight.client.settings.types.BooleanSetting;
 import evernight.client.settings.types.ColorSetting;
 import evernight.client.settings.types.NumberSetting;
@@ -62,6 +63,7 @@ public class DamageParticlesModule extends Module implements ClientAccess {
     public DamageParticlesModule() {
         super("DamageParticles", ModuleCategory.RENDER);
         this.rangeSetting = this.add(new NumberSetting<>("Range", 64.0F, 4.0F, 128.0F).withUnit("m"));
+        this.rangeSetting.setBoundaryLabel("Unlimited", SettingLabelCondition.MAX);
         this.timeToLiveSetting = this.add(new NumberSetting<>("TimeToLive", 1000, 200, 5000).withUnit("ms"));
         this.displacementSetting = this.add(new NumberSetting<>("Displacement", 0.8F, 0.0F, 3.0F));
         this.scaleSetting = this.add(new NumberSetting<>("Scale", 1.0F, 0.5F, 3.0F));
@@ -82,6 +84,7 @@ public class DamageParticlesModule extends Module implements ClientAccess {
         }
         this.currentHealth.clear();
         Vec3 cameraPosition = ClientAccess.evernightMinecraft.gameRenderer.getMainCamera().position();
+        boolean unlimitedRange = this.rangeSetting.isAtMaximum();
         float maximumRangeSquared = this.rangeSetting.getValue() * this.rangeSetting.getValue();
         for (Entity entity : ClientAccess.evernightMinecraft.level.entitiesForRendering()) {
             if (!(entity instanceof LivingEntity living)) {
@@ -90,7 +93,7 @@ public class DamageParticlesModule extends Module implements ClientAccess {
             if (entity == ClientAccess.evernightMinecraft.player && !this.selfSetting.getValue()) {
                 continue;
             }
-            if (cameraPosition.distanceToSqr(entity.position()) > maximumRangeSquared) {
+            if (!unlimitedRange && cameraPosition.distanceToSqr(entity.position()) > maximumRangeSquared) {
                 continue;
             }
             float health = living.getHealth() + living.getAbsorptionAmount();

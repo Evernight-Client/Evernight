@@ -51,7 +51,7 @@ public class VoidESPModule extends Module {
         this.lineWidthSetting = this.add(new NumberSetting<>("LineWidth", 1.0F, 0.1F, 3.0F));
         String heightKey = "Height";
         this.heightSetting = this.add(new NumberSetting<>(heightKey, 0, -1, 4).withUnit("m"));
-        this.radiusSetting = this.add(new NumberSetting<>("Radius", 10, 1, 16).withUnit("m"));
+        this.radiusSetting = this.add(new NumberSetting<>("Radius", 10, 1, 24).withUnit("m"));
         this.fadeSetting = this.add(new BooleanSetting("Fade", true).markVisibilityDependency());
         this.fadeRadiusSetting = this.add(new NumberSetting<>("FadeRadius", 7.0F, 1.0F, 16.0F).withUnit("m").dependsOn(this.fadeSetting));
         this.colorsSetting = this.add(new BooleanSetting("Colors", true).markAsGroup().markVisibilityDependency());

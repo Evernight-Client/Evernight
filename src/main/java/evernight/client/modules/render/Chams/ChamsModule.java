@@ -196,6 +196,9 @@ public class ChamsModule extends Module {
         this.playersSetting = this.add(new NumberSetting<>("Players", 60, 1, 300).withUnit("m").dependsOn(rangesRegistered));
         this.crystalsSetting = this.add(new NumberSetting<>("Crystals", 60, 1, 300).withUnit("m").dependsOn(rangesRegistered));
         this.othersSetting = this.add(new NumberSetting<>("Others", 60, 1, 300).withUnit("m").dependsOn(rangesRegistered));
+        this.playersSetting.setBoundaryLabel("Unlimited", SettingLabelCondition.MAX);
+        this.crystalsSetting.setBoundaryLabel("Unlimited", SettingLabelCondition.MAX);
+        this.othersSetting.setBoundaryLabel("Unlimited", SettingLabelCondition.MAX);
         Setting<Boolean> colorsRegistered = this.add(new BooleanSetting("Colors", false).markAsGroup().markVisibilityDependency());
         this.colorsSetting = colorsRegistered;
         this.friendsSetting = this.add(new BooleanSetting("Friends", false).dependsOn(colorsRegistered));
@@ -228,13 +231,16 @@ public class ChamsModule extends Module {
     }
 
     private static float getRenderRange(ChamsModule owner, EntityType entityType) {
+        Setting<Integer> rangeSetting;
         if (entityType == EntityType.PLAYER) {
-            return (owner.playersSetting.getValue()).intValue();
+            rangeSetting = owner.playersSetting;
         } else if (entityType == EntityType.END_CRYSTAL) {
-            return (owner.crystalsSetting.getValue()).intValue();
+            rangeSetting = owner.crystalsSetting;
         } else {
-            return (owner.othersSetting.getValue()).intValue();
+            rangeSetting = owner.othersSetting;
         }
+        // The maximum step doubles as "Unlimited": no culling and no distance fade.
+        return rangeSetting.isAtMaximum() ? Float.MAX_VALUE : rangeSetting.getValue().intValue();
     }
 
     public static void bindReferencedModules(ModuleRegistry modules) {

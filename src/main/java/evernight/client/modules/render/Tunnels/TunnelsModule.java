@@ -12,6 +12,7 @@ import evernight.client.settings.types.BooleanSetting;
 import evernight.client.settings.types.ColorSetting;
 import evernight.client.settings.types.NumberSetting;
 import evernight.client.settings.core.Setting;
+import evernight.client.settings.core.SettingLabelCondition;
 import evernight.client.utils.core.ElapsedTimer;
 import evernight.client.utils.world.ChunkScanner;
 import evernight.client.utils.world.WorldUtils;
@@ -51,6 +52,7 @@ public class TunnelsModule extends Module {
     private final Setting<Float> lineWidthSetting;
     private final Setting<Float> heightSetting;
     private final Setting<Integer> minLengthSetting;
+    private final Setting<Integer> rangeSetting;
     private final Setting<Color> fillSetting;
     private final Setting<Color> outlineSetting;
     private final ElapsedTimer mergeTimer;
@@ -75,6 +77,8 @@ public class TunnelsModule extends Module {
         String minimumLengthKey = "MinLength";
         this.minLengthSetting = this.add(new NumberSetting<>(minimumLengthKey, 4, 1, 16)
                 .withUnit("m"));
+        this.rangeSetting = this.add(new NumberSetting<>("Range", 256, 16, 512).withUnit("m"));
+        this.rangeSetting.setBoundaryLabel("Unlimited", SettingLabelCondition.MAX);
         this.fillSetting = this.add(new ColorSetting("Fill", new Color(1358888960, true)));
         this.outlineSetting = this.add(new ColorSetting("Outline", new Color(-65536, true)));
         this.mergeTimer = new ElapsedTimer();
@@ -377,8 +381,11 @@ public class TunnelsModule extends Module {
                 snapshot.removeAll(merged);
             }
             snapshot.removeIf(tunnel -> {
-                double distanceSquared = tunnel.distanceToCenterSquared(eyePosition);
-                return distanceSquared > 65536.0D;
+                if (this.rangeSetting.isAtMaximum()) {
+                    return false;
+                }
+                double maximumDistance = this.rangeSetting.getValue();
+                return tunnel.distanceToCenterSquared(eyePosition) > maximumDistance * maximumDistance;
             });
             ClientAccess.evernightMinecraft.execute(() -> {
                 this.tunnels = snapshot;

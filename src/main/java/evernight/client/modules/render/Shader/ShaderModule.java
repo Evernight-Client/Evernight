@@ -122,6 +122,7 @@ public class ShaderModule extends Module {
         this.shaderSetting = this.add(new EnumSetting<>("Shader", ShaderModule.ShaderChoice.SOLID));
         String rangeKey = "Range";
         this.rangeSetting = this.add(new NumberSetting<>(rangeKey, 60, 1, 300).withUnit("m"));
+        this.rangeSetting.setBoundaryLabel("Unlimited", SettingLabelCondition.MAX);
         this.fadeSetting = this.add(new NumberSetting<>("Fade", 100.0F, 25.0F, 100.0F).withUnit("%"));
         this.lineWidthSetting = this.add(new NumberSetting<>("LineWidth", 1, 0, 10));
         Predicate<Object> fastLinesVisibility = ignored -> this.lineWidthSetting.getValue() > 2;
@@ -170,10 +171,12 @@ public class ShaderModule extends Module {
         this.crystalsSetting = crystalsRegistered;
         this.crystalRangeSetting = this.add(new NumberSetting<>("Range", 60, 1, 300).withUnit("m")
                 .dependsOn(targetsRegistered, crystalsRegistered));
+        this.crystalRangeSetting.setBoundaryLabel("Unlimited", SettingLabelCondition.MAX);
         Setting<Boolean> itemsRegistered = this.add(new BooleanSetting("Items", false).markVisibilityDependency().dependsOn(targetsRegistered));
         this.itemsSetting = itemsRegistered;
         this.itemRangeSetting = this.add(new NumberSetting<>("Range", 60, 1, 300).withUnit("m")
                 .dependsOn(targetsRegistered, itemsRegistered));
+        this.itemRangeSetting.setBoundaryLabel("Unlimited", SettingLabelCondition.MAX);
         this.animalsSetting = this.add(new BooleanSetting("Animals", false).dependsOn(targetsRegistered));
         this.hostilesSetting = this.add(new BooleanSetting("Hostiles", false).dependsOn(targetsRegistered));
         Setting<Boolean> playersRegistered = this.add(new BooleanSetting("Players", false).markVisibilityDependency().dependsOn(targetsRegistered));
@@ -546,13 +549,16 @@ public class ShaderModule extends Module {
     }
 
     private float getEntityRange(Entity entity) {
+        Setting<Integer> rangeSetting;
         if (entity instanceof EndCrystal) {
-            return (this.crystalRangeSetting.getValue()).intValue();
+            rangeSetting = this.crystalRangeSetting;
+        } else if (entity instanceof ItemEntity) {
+            rangeSetting = this.itemRangeSetting;
+        } else {
+            rangeSetting = this.rangeSetting;
         }
-        if (entity instanceof ItemEntity) {
-            return (this.itemRangeSetting.getValue()).intValue();
-        }
-        return (this.rangeSetting.getValue()).intValue();
+        // The maximum step doubles as "Unlimited": no culling and no distance fade.
+        return rangeSetting.isAtMaximum() ? Float.MAX_VALUE : rangeSetting.getValue().intValue();
     }
 
     public enum ShaderChoice implements NamedEntry {

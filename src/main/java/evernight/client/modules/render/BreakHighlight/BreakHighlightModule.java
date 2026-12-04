@@ -16,6 +16,7 @@ import evernight.client.settings.types.BooleanSetting;
 import evernight.client.settings.types.ColorSetting;
 import evernight.client.settings.types.NumberSetting;
 import evernight.client.settings.core.Setting;
+import evernight.client.settings.core.SettingLabelCondition;
 import evernight.client.utils.math.MathUtils;
 import evernight.client.utils.world.BlockBreakEntry;
 import evernight.client.utils.world.BlockBreakTracker;
@@ -41,7 +42,8 @@ public class BreakHighlightModule extends Module {
 
     public BreakHighlightModule() {
         super("BreakHighlight", ModuleCategory.RENDER);
-        this.rangeSetting = this.add(new NumberSetting<>("Range", 10.0D, 1.0D, 25.0D).withUnit("m"));
+        this.rangeSetting = this.add(new NumberSetting<>("Range", 10.0D, 1.0D, 128.0D).withUnit("m"));
+        this.rangeSetting.setBoundaryLabel("Unlimited", SettingLabelCondition.MAX);
         this.friendsSetting = this.add(new BooleanSetting("Friends", true));
         this.enemyColorSetting = this.add(new BooleanSetting("EnemyColor", true));
         this.fillSetting = this.add(new ColorSetting("Fill", new Color(279542783, true)));
@@ -67,7 +69,7 @@ public class BreakHighlightModule extends Module {
             double distance = MathUtils.distanceToBlockCenter(positionForDistance);
             Setting<Double> rangeSetting = this.rangeSetting;
             Double range = rangeSetting.getValue();
-            if (distance > range) {
+            if (!this.rangeSetting.isAtMaximum() && distance > range) {
                 continue;
             }
             AABB boxForVisibility = new AABB(entry.getPosition());

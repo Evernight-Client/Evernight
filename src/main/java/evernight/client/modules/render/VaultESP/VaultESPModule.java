@@ -16,6 +16,7 @@ import evernight.client.render.mesh.WorldBoxRenderer;
 import evernight.client.render.text.Translations;
 import evernight.client.settings.core.NamedEntry;
 import evernight.client.settings.core.Setting;
+import evernight.client.settings.core.SettingLabelCondition;
 import evernight.client.settings.types.ActionSetting;
 import evernight.client.settings.types.BooleanSetting;
 import evernight.client.settings.types.ColorSetting;
@@ -97,6 +98,7 @@ public class VaultESPModule extends Module {
     public VaultESPModule() {
         super("VaultESP", ModuleCategory.RENDER);
         this.rangeSetting = this.add(new NumberSetting<>("Range", 500, 32, 500).withUnit("m"));
+        this.rangeSetting.setBoundaryLabel("Unlimited", SettingLabelCondition.MAX);
         this.onlyUnopenedSetting = this.add(new BooleanSetting("OnlyUnopened", true));
         this.notifySetting = this.add(new BooleanSetting("Notify", false));
         this.maxRenderSetting = this.add(new NumberSetting<>("MaxRender", 32, 4, MAX_RENDER_LIMIT));
@@ -306,7 +308,7 @@ public class VaultESPModule extends Module {
             return;
         }
         double range = this.rangeSetting.getValue();
-        double squaredRange = range * range;
+        double squaredRange = this.rangeSetting.isAtMaximum() ? Double.MAX_VALUE : range * range;
         Vec3 eye = evernightMinecraft.player.getEyePosition();
         List<BlockPos> visible = this.nearest(eye, squaredRange);
         if (visible.isEmpty()) {
