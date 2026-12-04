@@ -85,7 +85,7 @@ public class HighlightModule extends Module {
         this.modeSetting = this.add(new EnumSetting<>("Mode", HighlightMode.SIMPLE));
         Setting<Boolean> slide = this.add(new BooleanSetting("Slide", true).markVisibilityDependency());
         this.slideSetting = slide;
-        this.slideTimeSetting = this.add(new NumberSetting<Integer>("SlideTime", 25, 1, 1000)
+        this.slideTimeSetting = this.add(new NumberSetting<Integer>("SlideTime", 50, 1, 1000)
                 .withUnit("ms").dependsOn(slide));
         this.maxDistanceSetting = this.add(new NumberSetting<Double>("MaxDistance", 8.0D, 1.0D, 32.0D)
                 .withUnit("m").dependsOn(slide));
