@@ -142,8 +142,7 @@ public class ESPModule extends Module {
     final Setting<Boolean> healthBarSetting;
     final Setting<Boolean> healthTextSetting;
     final Setting<Boolean> healthColorSetting;
-    final Setting<Float> thicknessSetting;
-    final Setting<Float> textScaleSetting;
+    final Setting<Float> scale2DSetting;
     final Setting<Float> healthBarWidthSetting;
     final Setting<Float> healthBarSpacingSetting;
     final Setting<Boolean> itemDrawSetting;
@@ -180,8 +179,7 @@ public class ESPModule extends Module {
         this.healthBarSetting = this.add(new BooleanSetting("HealthBar", false).markVisibilityDependency().dependsOn(this.infoSetting));
         this.healthTextSetting = this.add(new BooleanSetting("Text", false).dependsOn(this.infoSetting, this.healthBarSetting));
         this.healthColorSetting = this.add(new BooleanSetting("Color", false).dependsOn(this.infoSetting, this.healthBarSetting));
-        this.thicknessSetting = this.add(new NumberSetting<>("Thickness", 1.0F, 0.5F, 4.0F, ignored -> this.isEntity2D()).dependsOn(this.entitiesSetting));
-        this.textScaleSetting = this.add(new NumberSetting<>("TextScale", 1.0F, 0.5F, 2.0F, ignored -> this.isEntity2D()).dependsOn(this.entitiesSetting));
+        this.scale2DSetting = this.add(new NumberSetting<>("Scale2D", 1.0F, 0.5F, 3.0F, ignored -> this.isEntity2D()).dependsOn(this.entitiesSetting));
         this.healthBarWidthSetting = this.add(new NumberSetting<>("HealthBarWidth", 2.0F, 1.0F, 6.0F, ignored -> this.isEntity2D()).dependsOn(this.infoSetting, this.healthBarSetting));
         this.healthBarSpacingSetting = this.add(new NumberSetting<>("HealthBarSpacing", 1.0F, 0.0F, 4.0F, ignored -> this.isEntity2D()).dependsOn(this.infoSetting, this.healthBarSetting));
         this.entity2DRenderer = new ESP2DRenderer(this);
