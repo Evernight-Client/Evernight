@@ -82,6 +82,9 @@ public abstract class CameraMixin {
             callback.setReturnValue(cameraDistance);
             return;
         }
+        if (cameraTweaks.isToggled()) {
+            distanceRef.set(cameraTweaks.getCameraDistance());
+        }
         if (freelook.isScrollEnabled()) {
             distanceRef.set(Mth.clamp(distanceRef.get() + freelook.getCameraDistanceOffset(), 1.0F, 20.0F));
         }
@@ -110,7 +113,7 @@ public abstract class CameraMixin {
 
     @Inject(method = "move", at = @At("HEAD"), cancellable = true)
     private void applySmoothCameraTweaksMove(float forward, float vertical, float sideways, CallbackInfo callback) {
-        if (cameraTweaks.isClipEnabled() && cameraTweaks.smoothTransitionSetting.getValue()) {
+        if (forward != 0.0F && cameraTweaks.isToggled() && cameraTweaks.smoothTransitionSetting.getValue()) {
             double offsetX = (double) this.forwards.x() * forward + (double) this.up.x() * vertical + (double) this.left.x() * sideways;
             double offsetY = (double) this.forwards.y() * forward + (double) this.up.y() * vertical + (double) this.left.y() * sideways;
             double offsetZ = (double) this.forwards.z() * forward + (double) this.up.z() * vertical + (double) this.left.z() * sideways;

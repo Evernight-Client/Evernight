@@ -127,10 +127,20 @@ public final class LegacyConfigMigrations {
             case "Highlight" -> migrateHighlightMode(settings);
             case "Baritone" -> migrateBaritone(settings);
             case "ExtraScreenshot" -> migrateScreenshotClientId(settings);
-            case "CameraTweaks" -> migrateRenamedKey(settings, "Smooth", "SmoothTransition");
+            case "CameraTweaks" -> migrateCameraTweaks(settings);
             default -> false;
         };
         return changed ? migrated : input;
+    }
+
+    /**
+     * Legacy CameraTweaks used {@code Smooth} for the smooth transition toggle; its clip range is now
+     * called {@code Distance} and no longer gated by the clip toggle.
+     */
+    private static boolean migrateCameraTweaks(JsonObject settings) {
+        boolean renamedSmooth = migrateRenamedKey(settings, "Smooth", "SmoothTransition");
+        boolean renamedRange = migrateRenamedKey(settings, "Range", "Distance");
+        return renamedSmooth || renamedRange;
     }
 
     /** Renames a key: when the new key is missing, inherit the legacy value, then drop the legacy key. */

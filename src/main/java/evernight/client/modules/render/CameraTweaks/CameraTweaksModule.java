@@ -22,7 +22,7 @@ import net.minecraft.util.Mth;
 public class CameraTweaksModule extends Module {
     public final Setting<Boolean> clipSetting;
     public final Setting<Boolean> smoothTransitionSetting;
-    public final Setting<Float> rangeSetting;
+    public final Setting<Float> distanceSetting;
     public final Setting<Boolean> scrollSetting;
     public final Setting<SkipChoice> skipSetting;
     public final ClampedInterpolatedFloat clipAnimation;
@@ -35,12 +35,9 @@ public class CameraTweaksModule extends Module {
                 ModuleCategory.RENDER,
                 "ViewClip");
         this.clipSetting = this.add(new BooleanSetting("Clip", true));
-        this.skipSetting = this.add(new EnumSetting<>("Skip", CameraTweaksModule.SkipChoice.NONE)
-                .dependsOn(this.clipSetting));
-        this.rangeSetting = this.add(new NumberSetting<>("Range", 4.5F, 0.1F, 10.0F)
-                .dependsOn(this.clipSetting));
-        this.smoothTransitionSetting = this.add(new BooleanSetting("SmoothTransition", true)
-                .dependsOn(this.clipSetting));
+        this.skipSetting = this.add(new EnumSetting<>("Skip", CameraTweaksModule.SkipChoice.NONE));
+        this.distanceSetting = this.add(new NumberSetting<>("Distance", 4.5F, 0.1F, 10.0F));
+        this.smoothTransitionSetting = this.add(new BooleanSetting("SmoothTransition", true));
         this.scrollSetting = this.add(new BooleanSetting("Scroll", false)
                 .dependsOn(this.clipSetting));
         this.clipAnimation = new ClampedInterpolatedFloat(1.3F, true);
@@ -55,7 +52,7 @@ public class CameraTweaksModule extends Module {
     }
 
     public float getCameraDistance() {
-        float distance = (this.rangeSetting.getValue()) + this.scrollOffset;
+        float distance = (this.distanceSetting.getValue()) + this.scrollOffset;
         return Mth.clamp(distance, 0.1F, 1e+01F);
     }
 
@@ -73,17 +70,16 @@ public class CameraTweaksModule extends Module {
         }
         float currentTarget = this.scrollTargetOffset;
         float nextTarget = currentTarget - (float) event.getVerticalOffset();
-        Float minimumRangeValue = this.rangeSetting.getValue();
-        float minimumOffset = -minimumRangeValue;
-        float maximum = (this.rangeSetting.getMaximumValue());
-        Float currentRangeValue = this.rangeSetting.getValue();
-        float maximumOffset = maximum - currentRangeValue;
+        float minimumDistance = this.distanceSetting.getValue();
+        float maximumDistance = this.distanceSetting.getMaximumValue();
+        float minimumOffset = -minimumDistance;
+        float maximumOffset = maximumDistance - minimumDistance;
         this.scrollTargetOffset = Mth.clamp(nextTarget, minimumOffset, maximumOffset);
         event.cancel();
     }
 
     public boolean shouldSkipCameraType(CameraType cameraType) {
-        if (!this.isClipEnabled() || this.skipSetting.getValue() == CameraTweaksModule.SkipChoice.NONE) {
+        if (!this.isToggled() || this.skipSetting.getValue() == CameraTweaksModule.SkipChoice.NONE) {
             return false;
         }
         return this.skipSetting.getValue() == CameraTweaksModule.SkipChoice.FRONT
@@ -99,12 +95,15 @@ public class CameraTweaksModule extends Module {
         double exponent = -1e+01F * frameFactor;
         this.scrollOffset = currentOffset + difference * (1.0F - (float) Math.exp(exponent));
         Camera camera = ClientAccess.evernightMinecraft.gameRenderer.getMainCamera();
-        if (this.isClipEnabled() && camera.isDetached()) {
+        boolean detached = camera.isDetached();
+        if (this.isToggled() && this.smoothTransitionSetting.getValue() && detached) {
             ClampedInterpolatedFloat animation = this.clipAnimation;
             animation.setTarget(true);
         } else {
             ClampedInterpolatedFloat animation = this.clipAnimation;
             animation.setValue(0.0F);
+        }
+        if (!this.isClipEnabled() || !detached) {
             this.scrollTargetOffset = this.scrollOffset = 0.0F;
         }
     }

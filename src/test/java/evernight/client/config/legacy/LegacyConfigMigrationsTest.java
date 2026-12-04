@@ -150,6 +150,20 @@ class LegacyConfigMigrationsTest {
     }
 
     @Test
+    @DisplayName("CameraTweaks 的 Range 改名 Distance")
+    void migratesCameraTweaksRange() {
+        JsonObject onlyOld = object("{\"settings\":{\"Range\":6.0}}");
+        JsonObject migrated = migrate(onlyOld, "CameraTweaks").getAsJsonObject("settings");
+        assertEquals(6.0, migrated.get("Distance").getAsDouble());
+        assertFalse(migrated.has("Range"));
+
+        JsonObject both = object("{\"settings\":{\"Range\":6.0,\"Distance\":3.0}}");
+        JsonObject kept = migrate(both, "CameraTweaks").getAsJsonObject("settings");
+        assertEquals(3.0, kept.get("Distance").getAsDouble());
+        assertFalse(kept.has("Range"));
+    }
+
+    @Test
     @DisplayName("Highlight 临时合并的 Box 模式恢复为 Complex")
     void migratesHighlightMode() {
         assertEquals("Complex", migrate(object("{\"settings\":{\"Mode\":\"Box\"}}"), "Highlight")
