@@ -10,6 +10,7 @@ import evernight.client.managers.task.TaskScheduler;
 import evernight.client.modules.Module;
 import evernight.client.modules.ModuleCategory;
 import evernight.client.modules.misc.ChestSearchBar.ChestSearchBarModule;
+import evernight.client.settings.options.ChestStealerDropDirection;
 import evernight.client.settings.options.ChestStealerLookForChoice;
 import evernight.client.settings.options.ChestStealerModeChoice;
 import evernight.client.settings.options.ListFilterMode;
@@ -19,6 +20,7 @@ import evernight.client.utils.combat.DamageUtils;
 import evernight.client.utils.inventory.InventoryUtils;
 import evernight.client.utils.inventory.ItemUtils;
 import evernight.client.utils.inventory.Kit;
+import evernight.client.utils.network.PacketSender;
 import evernight.mixin.minecraft.gui.AbstractContainerScreenAccessor;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.event.Event;
@@ -35,6 +37,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -80,6 +83,7 @@ public class ChestStealerModule extends Module {
     private final Setting<Set<Item>> itemsSetting;
     private final Setting<Set<String>> namesSetting;
     private final Setting<ChestStealerModeChoice> modeSetting;
+    private final Setting<ChestStealerDropDirection> dropDirectionSetting;
     private final Setting<ChestStealerLookForChoice> lookForSetting;
     private final Setting<Boolean> animateSetting;
     private final Setting<Integer> delaySetting;
@@ -116,6 +120,10 @@ public class ChestStealerModule extends Module {
         String modeLabel = "Mode";
         EnumSetting<ChestStealerModeChoice> modeRegistration = new EnumSetting<>(modeLabel, defaultMode);
         this.modeSetting = this.add(modeRegistration);
+        String dropDirectionLabel = "DropDirection";
+        EnumSetting<ChestStealerDropDirection> dropDirectionRegistration =
+                new EnumSetting<>(dropDirectionLabel, ChestStealerDropDirection.FRONT);
+        this.dropDirectionSetting = this.add(dropDirectionRegistration);
         ListFilterMode defaultSelection = ListFilterMode.ANY;
         String selectLabel = "Select";
         EnumSetting<ListFilterMode> selectRegistration = new EnumSetting<>(selectLabel, defaultSelection);
@@ -189,6 +197,10 @@ public class ChestStealerModule extends Module {
             return !buttonsEnabled;
         };
         itemsOption.addVisibilityPredicate(modeVisibility);
+        Predicate<ChestStealerDropDirection> dropDirectionVisibility = ignoredValue ->
+                this.onlyButtonsSetting.getValue()
+                        || this.modeSetting.getValue() == ChestStealerModeChoice.DROP;
+        this.dropDirectionSetting.addVisibilityPredicate(dropDirectionVisibility);
         Event afterInitEvent = ScreenEvents.AFTER_INIT;
         ChestStealerScreenInitializer screenInitializer = new ChestStealerScreenInitializer(this);
         afterInitEvent.register(screenInitializer);
@@ -589,80 +601,91 @@ public class ChestStealerModule extends Module {
         }
         int transfers = 0;
         int endSlot = startSlot + slotCount;
-        for (SlotStack slotStack : this.collectTransferStacks(startSlot, endSlot, selectedModeValue)) {
-            ItemStack stack = slotStack.stack();
-            int slotIndex = slotStack.slotIndex();
-            Item item = stack.getItem();
-            List<SlotCapacity> matchingCapacities = capacitiesByStack.get(new StackGroupKey(item, stack.getComponents()));
-            switch (selectedModeValue) {
-                case DROP:
-                    InventoryStateManager dropCoordinator = ClientContext.inventoryStateManager;
-                    byte dropClickCount = 1;
-                    if (InventoryStateManager.wouldReachClickLimit(dropCoordinator, dropClickCount)) {
-                        continue;
-                    }
-                    MultiPlayerGameMode throwGameMode = ClientAccess.evernightMinecraft.gameMode;
-                    byte throwButton = 1;
-                    ClickType throwType = ClickType.THROW;
-                    LocalPlayer throwPlayer = ClientAccess.evernightMinecraft.player;
-                    throwGameMode.handleInventoryMouseClick(containerId, slotIndex, throwButton, throwType, throwPlayer);
-                    this.transferredThisTick = this.hasTransferred = true;
-                    break;
-                case FILL:
-                case STEAL:
-                    if (shulkerScreen) {
-                        Item shulkerItem = stack.getItem();
-                        if (ItemUtils.isShulkerBox(shulkerItem)) {
+        List<SlotStack> transferStacks = this.collectTransferStacks(startSlot, endSlot, selectedModeValue);
+        boolean spoofedDropRotation = false;
+        if (selectedModeValue == ChestStealerModeChoice.DROP && !transferStacks.isEmpty()) {
+            spoofedDropRotation = this.beginDirectedDrop();
+        }
+        try {
+            for (SlotStack slotStack : transferStacks) {
+                ItemStack stack = slotStack.stack();
+                int slotIndex = slotStack.slotIndex();
+                Item item = stack.getItem();
+                List<SlotCapacity> matchingCapacities = capacitiesByStack.get(new StackGroupKey(item, stack.getComponents()));
+                switch (selectedModeValue) {
+                    case DROP:
+                        InventoryStateManager dropCoordinator = ClientContext.inventoryStateManager;
+                        byte dropClickCount = 1;
+                        if (InventoryStateManager.wouldReachClickLimit(dropCoordinator, dropClickCount)) {
                             continue;
                         }
-                    }
-                    InventoryStateManager quickMoveCoordinator = ClientContext.inventoryStateManager;
-                    byte quickMoveClickCount = 1;
-                    if (InventoryStateManager.wouldReachClickLimit(quickMoveCoordinator, quickMoveClickCount)) {
-                        continue;
-                    }
-                    this.quickMoveDestination = null;
-                    this.trackingQuickMove = true;
-                    MultiPlayerGameMode quickMoveGameMode = ClientAccess.evernightMinecraft.gameMode;
-                    byte quickMoveButton = 0;
-                    ClickType quickMoveType = ClickType.QUICK_MOVE;
-                    LocalPlayer quickMovePlayer = ClientAccess.evernightMinecraft.player;
-                    quickMoveGameMode.handleInventoryMouseClick(containerId, slotIndex, quickMoveButton, quickMoveType, quickMovePlayer);
-                    this.trackingQuickMove = false;
-                    if (this.quickMoveDestination != null) {
-                        Slot sourceSlot = menu.getSlot(slotIndex);
-                        Slot destinationSlot = this.quickMoveDestination;
-                        ItemStack movedStack = destinationSlot.getItem();
-                        this.recordTransferAnimation(sourceSlot, destinationSlot, movedStack);
-                    }
-                    break;
-                case REFILL:
-                    if (matchingCapacities == null) {
-                        continue;
-                    }
-                    this.refillStack(slotIndex, matchingCapacities, false);
-                    break;
-                case REKIT:
-                    if (matchingCapacities != null && !missingRekitSlot) {
+                        MultiPlayerGameMode throwGameMode = ClientAccess.evernightMinecraft.gameMode;
+                        byte throwButton = 1;
+                        ClickType throwType = ClickType.THROW;
+                        LocalPlayer throwPlayer = ClientAccess.evernightMinecraft.player;
+                        throwGameMode.handleInventoryMouseClick(containerId, slotIndex, throwButton, throwType, throwPlayer);
+                        this.transferredThisTick = this.hasTransferred = true;
+                        break;
+                    case FILL:
+                    case STEAL:
+                        if (shulkerScreen) {
+                            Item shulkerItem = stack.getItem();
+                            if (ItemUtils.isShulkerBox(shulkerItem)) {
+                                continue;
+                            }
+                        }
+                        InventoryStateManager quickMoveCoordinator = ClientContext.inventoryStateManager;
+                        byte quickMoveClickCount = 1;
+                        if (InventoryStateManager.wouldReachClickLimit(quickMoveCoordinator, quickMoveClickCount)) {
+                            continue;
+                        }
+                        this.quickMoveDestination = null;
+                        this.trackingQuickMove = true;
+                        MultiPlayerGameMode quickMoveGameMode = ClientAccess.evernightMinecraft.gameMode;
+                        byte quickMoveButton = 0;
+                        ClickType quickMoveType = ClickType.QUICK_MOVE;
+                        LocalPlayer quickMovePlayer = ClientAccess.evernightMinecraft.player;
+                        quickMoveGameMode.handleInventoryMouseClick(containerId, slotIndex, quickMoveButton, quickMoveType, quickMovePlayer);
+                        this.trackingQuickMove = false;
+                        if (this.quickMoveDestination != null) {
+                            Slot sourceSlot = menu.getSlot(slotIndex);
+                            Slot destinationSlot = this.quickMoveDestination;
+                            ItemStack movedStack = destinationSlot.getItem();
+                            this.recordTransferAnimation(sourceSlot, destinationSlot, movedStack);
+                        }
+                        break;
+                    case REFILL:
+                        if (matchingCapacities == null) {
+                            continue;
+                        }
                         this.refillStack(slotIndex, matchingCapacities, false);
-                    } else {
-                        if (!this.moveRekitStack(stack, slotIndex, slotCount)) {
-                            continue;
+                        break;
+                    case REKIT:
+                        if (matchingCapacities != null && !missingRekitSlot) {
+                            this.refillStack(slotIndex, matchingCapacities, false);
+                        } else {
+                            if (!this.moveRekitStack(stack, slotIndex, slotCount)) {
+                                continue;
+                            }
                         }
-                    }
-            }
-            this.transferDelayTimer.reset();
-            InventoryStateManager postTransferCoordinator = ClientContext.inventoryStateManager;
-            if (InventoryStateManager.isClickRateLimited(postTransferCoordinator)) {
-                break;
-            }
-            transfers++;
-            Integer frequencyValue = this.frequencySetting.getValue();
-            if (transfers >= frequencyValue) {
-                Setting<Integer> frequencyOption = this.frequencySetting;
-                if (!frequencyOption.isAtMaximum()) {
+                }
+                this.transferDelayTimer.reset();
+                InventoryStateManager postTransferCoordinator = ClientContext.inventoryStateManager;
+                if (InventoryStateManager.isClickRateLimited(postTransferCoordinator)) {
                     break;
                 }
+                transfers++;
+                Integer frequencyValue = this.frequencySetting.getValue();
+                if (transfers >= frequencyValue) {
+                    Setting<Integer> frequencyOption = this.frequencySetting;
+                    if (!frequencyOption.isAtMaximum()) {
+                        break;
+                    }
+                }
+            }
+        } finally {
+            if (spoofedDropRotation) {
+                this.endDirectedDrop();
             }
         }
         if (this.transferredThisTick) {
@@ -765,6 +788,32 @@ public class ChestStealerModule extends Module {
             }
         }
         return false;
+    }
+
+    /**
+     * Spoofs the server-side view towards the configured drop direction before the container clicks
+     * are sent, so the dropped item entities fly the chosen way while the camera stays still. The
+     * packet bypasses the send event bus on purpose: a buffering module such as FakeLag would
+     * otherwise queue the rotation and let the clicks arrive with the old direction.
+     *
+     * @return whether a spoofed rotation was sent and therefore has to be restored afterwards
+     */
+    private boolean beginDirectedDrop() {
+        LocalPlayer player = ClientAccess.evernightMinecraft.player;
+        ChestStealerDropDirection direction = this.dropDirectionSetting.getValue();
+        float[] angles = direction.getAngles(player.getYRot(), player.getXRot());
+        if (angles[0] == player.getYRot() && angles[1] == player.getXRot()) {
+            return false;
+        }
+        PacketSender.sendDirect(new ServerboundMovePlayerPacket.Rot(
+                angles[0], angles[1], player.onGround(), player.horizontalCollision));
+        return true;
+    }
+
+    private void endDirectedDrop() {
+        LocalPlayer player = ClientAccess.evernightMinecraft.player;
+        PacketSender.sendDirect(new ServerboundMovePlayerPacket.Rot(
+                player.getYRot(), player.getXRot(), player.onGround(), player.horizontalCollision));
     }
 
     public record SlotStack(int slotIndex, ItemStack stack) {
