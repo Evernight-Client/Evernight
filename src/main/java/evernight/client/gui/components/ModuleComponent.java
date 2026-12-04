@@ -17,7 +17,6 @@ import evernight.client.render.color.Catppuccin;
 import evernight.client.render.color.ColorUtils;
 import evernight.client.render.font.FontRenderer;
 import evernight.client.render.gui.GuiDrawUtils;
-import evernight.client.render.gui.GuiCorners;
 import evernight.client.settings.types.RegistrySetSetting;
 import evernight.client.settings.core.Setting;
 import evernight.client.utils.core.ClampedInterpolatedFloat;
@@ -192,18 +191,16 @@ public class ModuleComponent extends AbstractComponent implements CloseState {
         if (this.getUiModule().elementGradientSetting.getValue()) {
             Color buttonColor = this.getUiModule().buttonSetting.getValue();
             buttonColor = ColorUtils.withAlpha(buttonColor, buttonColor.getAlpha() / 255.0F * 0.1F);
-            float left = this.panel.getX() + 1;
-            float top = this.panel.getY() + this.yOffset + 0.5F;
-            float right = left + (this.panel.getWidth() - 2) * enabledProgress;
-            float bottom = top + this.getBaseHeight() - 0.5F;
-            GuiCorners.fillGradient(poseStack, left, top, right, bottom, buttonColor.hashCode(),
-                    ColorUtils.toArgb(buttonColor, 0), GuiCorners.Target.BUTTON);
+            GuiDrawUtils.fillVerticalGradient(poseStack, this.panel.getX() + 1, this.panel.getY()
+                    + this.yOffset + 0.5F, (this.panel.getWidth() - (2))
+                    * enabledProgress, this.getBaseHeight()
+                    - 0.5F, buttonColor.hashCode(), ColorUtils.toArgb(buttonColor, 0));
         } else {
             float right = this.panel.getX() + this.panel.getWidth() - 1.0F;
-            GuiCorners.fill(poseStack, Math.min(this.panel.getX() + 1 + this.panel.getWidth()
+            GuiDrawUtils.fillRect(poseStack, Math.min(this.panel.getX() + 1 + this.panel.getWidth()
                     * enabledProgress, right), this.panel.getY() + this.yOffset
                     + 0.5F, right, this.panel.getY() + this.yOffset + this.getBaseHeight()
-                    - 0.5F, this.getUiModule().buttonSetting.getValue().hashCode(), GuiCorners.Target.BUTTON);
+                    - 0.5F, this.getUiModule().buttonSetting.getValue());
         }
     }
 
@@ -236,10 +233,10 @@ public class ModuleComponent extends AbstractComponent implements CloseState {
         float hoverOffset = this.getHoverAnimationValue();
         int baseHeight = this.getBaseHeight();
         if (this.module.isToggled() || enabledProgress > 0.01D) {
-            GuiCorners.fill(poseStack, this.panel.getX() + 1.0F, this.panel.getY() + this.yOffset
+            GuiDrawUtils.fillRect(poseStack, this.panel.getX() + 1.0F, this.panel.getY() + this.yOffset
                     + 0.5F, this.panel.getX() + (this.panel.getWidth() - 1.0F)
                     * enabledProgress, this.panel.getY() + this.yOffset + baseHeight
-                    - 0.5F, this.getUiModule().enabledSetting.getValue().hashCode(), GuiCorners.Target.BUTTON);
+                    - 0.5F, this.getUiModule().enabledSetting.getValue());
         }
         if (gradientEnabled) {
             this.renderButtonBackground(poseStack, 1.0F);
@@ -248,10 +245,9 @@ public class ModuleComponent extends AbstractComponent implements CloseState {
         }
         if (this.searchHighlightCycle > 0) {
             float highlightProgress = this.searchHighlightAnimation.getValue();
-            GuiCorners.fill(poseStack, this.panel.getX() + 1.0F, this.panel.getY() + this.yOffset
+            GuiDrawUtils.fillRect(poseStack, this.panel.getX() + 1.0F, this.panel.getY() + this.yOffset
                     + 0.5F, this.panel.getX() + this.panel.getWidth() - 1.0F, this.panel.getY() + this.yOffset
-                    + baseHeight - 0.5F, ColorUtils.toArgb(Catppuccin.RED, highlightProgress),
-                    GuiCorners.Target.BUTTON);
+                    + baseHeight - 0.5F, ColorUtils.toArgb(Catppuccin.RED, highlightProgress));
             if (highlightProgress == 1.0F || highlightProgress == 0.0F) {
                 this.searchHighlightAnimation.setTarget((highlightProgress + 1.0F) % 2.0F, 150L);
             }

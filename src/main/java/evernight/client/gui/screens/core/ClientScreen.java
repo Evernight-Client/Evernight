@@ -34,7 +34,6 @@ import java.util.List;
 import evernight.client.render.color.Catppuccin;
 import evernight.client.render.color.ColorUtils;
 import evernight.client.render.font.FontRenderer;
-import evernight.client.render.gui.GuiCorners;
 import evernight.client.render.gui.GuiDrawUtils;
 import evernight.client.render.gui.GuiProjectionUtils;
 import evernight.client.render.gui.GuiScaleUtils;
@@ -331,9 +330,9 @@ public class ClientScreen extends Screen implements ClientAccess {
                     float expansion = blurPanel.getExpansionValue();
                     float expandedContentHeight = (blurPanel.getHeight() - blurPanel.getHeaderHeight())
                             * expansion;
-                    GuiCorners.fill(poseStack, blurPanel.getX(), blurPanel.getY(), blurPanel.getX()
+                    GuiDrawUtils.fillRect(poseStack, blurPanel.getX(), blurPanel.getY(), blurPanel.getX()
                             + blurPanel.getWidth(), blurPanel.getY() + blurPanel.getHeaderHeight()
-                            + expandedContentHeight, -1, GuiCorners.Target.PANEL);
+                            + expandedContentHeight, -1);
                 }
                 GuiDrawUtils.flush();
             }, blurStrength);
@@ -372,11 +371,10 @@ public class ClientScreen extends Screen implements ClientAccess {
                     - 1.0F, blurRight, tooltipBottom, ColorUtils.packArgb(17, 17, 27, 160)), 6.0F);
             poseStack.pushPose();
             poseStack.translate(0.0F, 0.0F, TOOLTIP_BACKGROUND_DEPTH);
-            GuiCorners.fill(poseStack, tooltipLeft, hoverY
-                    - 1.0F, tooltipRight, tooltipBottom, Catppuccin.withAlpha(Catppuccin.CRUST, 225).hashCode(),
-                    GuiCorners.Target.PANEL);
-            GuiCorners.outline(poseStack, tooltipLeft, hoverY - 1.0F, tooltipRight, tooltipBottom,
-                    Catppuccin.withAlpha(Catppuccin.SURFACE2, 200), GuiCorners.Target.PANEL);
+            RenderUtils.INSTANCE.fillRect(poseStack, tooltipLeft, hoverY
+                    - 1.0F, tooltipRight, tooltipBottom, Catppuccin.withAlpha(Catppuccin.CRUST, 225));
+            GuiDrawUtils.drawRectOutline(poseStack, tooltipLeft, hoverY - 1.0F, tooltipRight, tooltipBottom,
+                    Catppuccin.withAlpha(Catppuccin.SURFACE2, 200));
             int lineIndex = 0;
             for (String tooltipLine : tooltipLines) {
                 FontRenderer.INSTANCE.drawWithShadow(poseStack, tooltipLine, tooltipLeft + 1.0F, hoverY

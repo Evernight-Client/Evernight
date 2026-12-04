@@ -10,7 +10,8 @@ import java.util.function.Supplier;
 import evernight.client.render.color.Catppuccin;
 import evernight.client.render.color.ColorUtils;
 import evernight.client.render.font.FontRenderer;
-import evernight.client.render.gui.GuiCorners;
+import evernight.client.render.gui.GuiDrawUtils;
+import evernight.client.render.util.RenderUtils;
 
 public class ButtonComponent extends AbstractComponent {
     private final Supplier<String> labelSupplier;
@@ -65,16 +66,14 @@ public class ButtonComponent extends AbstractComponent {
     protected void renderButtonBackground(PoseStack poseStack) {
         Color buttonColor = this.getUiModule().buttonSetting.getValue();
         buttonColor = ColorUtils.withAlpha(buttonColor, buttonColor.getAlpha() / 255.0F * 0.1F);
-        float left = this.panel.getX() + 1;
-        float top = this.panel.getY() + this.yOffset + 0.5F;
-        float right = this.panel.getX() + this.panel.getWidth() - 1;
-        float bottom = this.panel.getY() + this.yOffset + this.getHeight() - 0.5F;
         if (this.getUiModule().elementGradientSetting.getValue()) {
-            GuiCorners.fillGradient(poseStack, left, top, right, bottom, buttonColor.hashCode(),
-                    ColorUtils.toArgb(buttonColor, 0), GuiCorners.Target.BUTTON);
+            GuiDrawUtils.fillVerticalGradient(poseStack, this.panel.getX() + 1, this.panel.getY()
+                    + this.yOffset + 0.5F, this.panel.getWidth() - 1, this.getHeight()
+                    - 0.5F, buttonColor.hashCode(), ColorUtils.toArgb(buttonColor, 0));
         } else {
-            GuiCorners.fill(poseStack, left, top, right, bottom,
-                    this.getUiModule().buttonSetting.getValue().hashCode(), GuiCorners.Target.BUTTON);
+            RenderUtils.INSTANCE.fillRect(poseStack, this.panel.getX() + 1, this.panel.getY() + this.yOffset
+                    + 0.5F, this.panel.getX() + this.panel.getWidth() - 1, this.panel.getY() + this.yOffset
+                    + this.getHeight() - 0.5F, this.getUiModule().buttonSetting.getValue());
         }
     }
 

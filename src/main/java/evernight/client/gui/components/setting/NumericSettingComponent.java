@@ -7,7 +7,7 @@ import evernight.client.gui.core.CursorType;
 import evernight.client.gui.panels.Panel;
 import evernight.client.gui.screens.core.ClientScreen;
 import evernight.client.render.font.FontRenderer;
-import evernight.client.render.gui.GuiCorners;
+import evernight.client.render.gui.GuiDrawUtils;
 import evernight.client.render.text.Translations;
 import evernight.client.settings.types.NumberSetting;
 import evernight.client.utils.core.ElapsedTimer;
@@ -138,11 +138,10 @@ public class NumericSettingComponent<N extends Number> extends SettingComponent<
         if (this.hovered && this.editing) {
             ClientScreen.cursor = CursorType.INPUT;
         }
-        GuiCorners.fill(poseStack, this.sliderX + this.getHorizontalPadding(), this.sliderY
+        GuiDrawUtils.fillRect(poseStack, this.sliderX + this.getHorizontalPadding(), this.sliderY
                 + 0.5F, (int) (this.sliderX
                 + Mth.clamp(this.sliderFillAnimation.updateAndGet(), 0.0F, this.panel.getWidth() - (3))
-                + 2.0F), this.sliderY + this.getHeight() - 0.5F,
-                this.getUiModule().colorSetting.getValue().hashCode(), GuiCorners.Target.INPUT);
+                + 2.0F), this.sliderY + this.getHeight() - 0.5F, this.getUiModule().colorSetting.getValue());
         String unitText = this.numberSetting.getUnit();
         String valueText = ((NUMBER_FORMAT.format((this.setting.getValue()).doubleValue())) + "\u0001")
                 .replaceFirst("\u0001", Matcher.quoteReplacement(String.valueOf(unitText)));

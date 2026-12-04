@@ -7,7 +7,7 @@ import evernight.client.gui.panels.Panel;
 import evernight.client.gui.screens.core.ClientScreen;
 import evernight.client.gui.screens.sound.SoundSelectionScreen;
 import evernight.client.render.font.FontRenderer;
-import evernight.client.render.gui.GuiCorners;
+import evernight.client.render.gui.GuiDrawUtils;
 import evernight.client.render.text.Translations;
 import evernight.client.settings.core.Setting;
 import evernight.client.utils.collections.NamedIdentifier;
@@ -26,10 +26,10 @@ public class SoundSettingComponent extends SettingComponent<NamedIdentifier> {
             if (this.isMouseOver(mouseX, mouseY)) {
                 ClientScreen.cursor = CursorType.POINTER;
             }
-            GuiCorners.fill(poseStack, this.panel.getX()
+            GuiDrawUtils.fillRect(poseStack, this.panel.getX()
                     + this.getHorizontalPadding(), this.panel.getY() + this.yOffset + 0.5F, this.panel.getX()
                     + this.panel.getWidth() - 1, this.panel.getY() + this.yOffset + this.getHeight()
-                    - 0.5F, this.getUiModule().colorSetting.getValue().hashCode(), GuiCorners.Target.BUTTON);
+                    - 0.5F, this.getUiModule().colorSetting.getValue());
             String settingName = this.setting.getDisplayName();
             String soundName = Translations.sound(this.setting.getValue().getName());
             String label = (settingName + ": \u0001")

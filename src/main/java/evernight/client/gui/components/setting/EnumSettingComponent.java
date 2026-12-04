@@ -6,7 +6,7 @@ import evernight.client.gui.core.CloseState;
 import evernight.client.gui.panels.Panel;
 import evernight.client.modules.client.UI.UIModule;
 import evernight.client.render.font.FontRenderer;
-import evernight.client.render.gui.GuiCorners;
+import evernight.client.render.gui.GuiDrawUtils;
 import evernight.client.settings.types.EnumSetting;
 import evernight.client.settings.core.NamedEntry;
 import evernight.client.utils.core.ClampedInterpolatedFloat;
@@ -92,28 +92,28 @@ public class EnumSettingComponent<E extends Enum<E> & NamedEntry> extends Settin
             this.selectionOffsetAnimation.setTarget(this.selectedIndex * this.getBaseHeight());
             float selectionOffset = this.selectionOffsetAnimation.updateAndGet();
             float firstRowY = this.panel.getY() + this.componentYOffset + this.getBaseHeight() - 0.5F;
-            GuiCorners.fill(poseStack, this.panel.getX() + this.getHorizontalPadding()
+            GuiDrawUtils.fillRect(poseStack, this.panel.getX() + this.getHorizontalPadding()
                     + 1, Math.max(selectionOffset + firstRowY, firstRowY), this.panel.getX()
                     + this.panel.getWidth() - (2), this.panel.getY() + this.componentYOffset
                     + this.getBaseHeight() * (2) + selectionOffset
-                    - 0.5F, this.getUiModule().colorSetting.getValue().hashCode(), GuiCorners.Target.INPUT);
+                    - 0.5F, this.getUiModule().colorSetting.getValue());
         } else {
             this.selectionOffsetAnimation.setTarget(-this.getBaseHeight());
         }
         int edgeInset = this.expanded ? 1 : 0;
         float fillWidth = Math.max(this.panel.getWidth() * this.fillAnimation.updateAndGet() - 1.0F, 2.0F);
-        GuiCorners.fill(poseStack, this.panel.getX() + this.getHorizontalPadding()
+        GuiDrawUtils.fillRect(poseStack, this.panel.getX() + this.getHorizontalPadding()
                 + edgeInset, this.panel.getY() + this.componentYOffset + 0.5F + edgeInset, this.panel.getX()
                 + fillWidth - edgeInset, this.panel.getY() + this.componentYOffset + this.getBaseHeight()
-                - 0.5F, this.getUiModule().colorSetting.getValue().hashCode(), GuiCorners.Target.INPUT);
+                - 0.5F, this.getUiModule().colorSetting.getValue());
         if (this.expanded) {
             this.optionRows.forEach(row -> row.render(poseStack, mouseX, mouseY));
             if (UIModule.INSTANCE.lineSetting.getValue()) {
-                GuiCorners.outline(poseStack, this.panel.getX()
+                GuiDrawUtils.drawRectOutline(poseStack, this.panel.getX()
                         + this.getHorizontalPadding(), this.panel.getY() + this.componentYOffset
                         + 0.5F, this.panel.getX() + this.panel.getWidth() - (2), this.panel.getY()
                         + this.componentYOffset + this.getHeight()
-                        - 1.5F, this.getUiModule().colorSetting.getValue(), GuiCorners.Target.INPUT);
+                        - 1.5F, this.getUiModule().colorSetting.getValue());
             }
         }
         String settingName = this.setting.getDisplayName();

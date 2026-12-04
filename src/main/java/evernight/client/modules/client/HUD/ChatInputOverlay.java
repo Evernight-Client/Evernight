@@ -7,7 +7,7 @@ import evernight.client.events.core.EventHandler;
 import evernight.client.events.render.HudRenderEvent;
 import evernight.client.managers.registry.CommandRegistry;
 import evernight.client.render.color.ColorUtils;
-import evernight.client.render.gui.GuiCorners;
+import evernight.client.render.gui.GuiDrawUtils;
 import evernight.client.settings.core.Setting;
 import evernight.client.utils.core.FloatAnimation;
 import evernight.client.utils.core.InterpolatedFloat;
@@ -62,18 +62,16 @@ public final class ChatInputOverlay implements ClientAccess {
         PoseStack backgroundPose = event.getPoseStack();
         float backgroundTop = screenHeight - 2.0F - chatInputHeight;
         float backgroundRight = screenWidth - 2.0F;
-        GuiCorners.fill(
-                backgroundPose, 2.0F, backgroundTop, backgroundRight, screenHeight - 2.0F,
-                backgroundColor.hashCode(), GuiCorners.Target.HUD);
+        GuiDrawUtils.fillRect(
+                backgroundPose, 2.0F, backgroundTop, backgroundRight, screenHeight - 2.0F, backgroundColor);
         if (highlightAlpha > 0.0F) {
             Setting<Color> outlineColorSetting = UIModule.INSTANCE.colorSetting;
             Color outlineColor = ColorUtils.multiplyAlpha(outlineColorSetting.getValue(), highlightAlpha);
             PoseStack outlinePose = event.getPoseStack();
             float outlineTop = screenHeight - 3.0F - chatInputHeight;
             float outlineRight = screenWidth - 2.0F;
-            GuiCorners.outline(
-                    outlinePose, 1.0F, outlineTop, outlineRight, screenHeight - 2.0F, outlineColor,
-                    GuiCorners.Target.HUD);
+            GuiDrawUtils.drawRectOutline(
+                    outlinePose, 1.0F, outlineTop, outlineRight, screenHeight - 2.0F, outlineColor);
         }
     }
 }

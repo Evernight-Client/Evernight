@@ -33,7 +33,7 @@ alpha 为 0 的矩形会被**跳过**。
 - `drawText(poseStack, String, int x, int y, int color, boolean shadow)`：**原版字体**，不受 Fonts 影响。
 - `getLineVertices()` / `flush()` / `flush(boolean flushText)` / `flush(RenderType, boolean)`。
 - `RenderUtils.INSTANCE.fillRect(poses, left, top, right, bottom[, z], color/Color)`：立即提交版（`ClientRenderTypes.gui()`），需严控层序时用。
-- 圆角：**统一走 `GuiCorners`**（`client/render/gui/GuiCorners.java`），不要自己拼 corner 几何。`fill(poseStack, l, t, r, b, int color, Target)`、`fill(…, Target, boolean roundTop, boolean roundBottom)`（面板标题/内容拼合时只圆外侧）、`fillGradient(poseStack, l, t, r, b, topColor, bottomColor, Target)`、`outline(poseStack, l, t, r, b, Color, Target)`。`Target` 取 `HUD`/`PANEL`/`BUTTON`/`INPUT`；HUD 目标读 HUD 模块的 `Rounded` 分组（圆角/半径/平滑度），其余目标读 UI 模块的 `Rounded` 分组（圆角/半径/平滑度/面板/按钮/输入框细分），两边配置互不影响。形状是连续曲率超椭圆（`Superellipse`），直接写进 `GuiDrawUtils` 的四边形批，层序与 `fillRect` 一致。对应开关关闭时自动回退成 `fillRect`/`drawRectOutline`。
+- 圆角：仅 ClickGUI 面板使用，统一走 `GuiCorners`（`client/render/gui/GuiCorners.java`，固定 3px 半径 + 超椭圆指数 4；由 `UI > Elements > Rounded` 开关控制，关闭时自动回退 `fillRect`/`drawRectOutline`）：`fill(poseStack, l, t, r, b, color[, roundTop, roundBottom])`（面板标题/内容拼合时只圆外侧）、`outline(poseStack, l, t, r, b, Color)`。不要拿它去圆按钮、输入框或 HUD。
 - 仓库**没有**通用圆形 helper（grep 不到 `drawCircle`/`fillCircle`），圆形装饰仍需 `VertexGeometry.forEachCircleSegment` 之类的顶点几何自己生成。
 
 ## 3. 字体渲染

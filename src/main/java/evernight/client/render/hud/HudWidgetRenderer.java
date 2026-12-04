@@ -19,7 +19,6 @@ import evernight.client.render.color.Catppuccin;
 import evernight.client.render.color.ColorUtils;
 import evernight.client.render.font.FontRenderer;
 import evernight.client.render.gui.GuiDrawUtils;
-import evernight.client.render.gui.GuiCorners;
 import evernight.client.render.util.RenderUtils;
 
 public abstract class HudWidgetRenderer implements ClientAccess, GuiElement {
@@ -140,14 +139,13 @@ public abstract class HudWidgetRenderer implements ClientAccess, GuiElement {
             float editorScale = RenderUtils.getRenderColor()[3] / 255.0F;
             float backgroundAlpha = ClientContext.getHudEditor().getTransitionOpacity() * editorScale
                     * editorBackgroundColor.getAlpha() / 255.0F;
-            GuiCorners.fill(poses, x, y, x + Math.max(size[0], 4.0F), y
-                    + Math.max(size[1], 4.0F), ColorUtils.toArgb(editorBackgroundColor, backgroundAlpha),
-                    GuiCorners.Target.HUD);
+            GuiDrawUtils.fillRect(poses, x, y, x + Math.max(size[0], 4.0F), y
+                    + Math.max(size[1], 4.0F), ColorUtils.toArgb(editorBackgroundColor, backgroundAlpha));
             float selectionProgress = this.selectionAnimation.getValue();
             if (selectionProgress > 0.0F) {
-                GuiCorners.outline(poses, x - 1.0F, y - 1.0F, x
+                GuiDrawUtils.drawRectOutline(poses, x - 1.0F, y - 1.0F, x
                         + Math.max(size[0], 4.0F), y + Math.max(size[1], 4.0F), ColorUtils.withAlpha(
-                        ColorUtils.getThemeColor(), (int) (selectionProgress * 255.0F)), GuiCorners.Target.HUD);
+                        ColorUtils.getThemeColor(), (int) (selectionProgress * 255.0F)));
             }
             if (editorScale != 1.0F) {
                 GuiDrawUtils.flush();

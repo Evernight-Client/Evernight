@@ -5,7 +5,7 @@ import evernight.client.gui.core.CloseState;
 import evernight.client.gui.panels.Panel;
 import evernight.client.modules.client.UI.UIModule;
 import evernight.client.render.font.FontRenderer;
-import evernight.client.render.gui.GuiCorners;
+import evernight.client.render.gui.GuiDrawUtils;
 import evernight.client.settings.types.BooleanSetting;
 import evernight.client.settings.core.Setting;
 import evernight.client.utils.core.ClampedInterpolatedFloat;
@@ -28,11 +28,10 @@ public class BooleanSettingComponent extends SettingComponent<Boolean> {
         float enabledProgress = this.enabledAnimation.updateAndGet();
         super.render(poseStack, mouseX, mouseY);
         if ((this.setting.getValue() || enabledProgress > 0.01D) && !this.setting.groupOnly) {
-            GuiCorners.fill(poseStack, this.panel.getX()
+            GuiDrawUtils.fillRect(poseStack, this.panel.getX()
                     + this.getHorizontalPadding(), this.panel.getY() + this.yOffset + 0.5F, this.panel.getX()
                     + Math.max(this.panel.getWidth() * enabledProgress - 1.0F, 2.0F), this.panel.getY()
-                    + this.yOffset + this.getHeight() - 0.5F, this.getUiModule().colorSetting.getValue().hashCode(),
-                    GuiCorners.Target.BUTTON);
+                    + this.yOffset + this.getHeight() - 0.5F, this.getUiModule().colorSetting.getValue());
         }
         // Internal sub-controls (color picker Sync/Rainbow) pass an empty name and draw their own
         // translated label; looking up the empty name would render the raw language key.

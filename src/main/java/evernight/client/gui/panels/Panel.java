@@ -311,7 +311,7 @@ public class Panel implements RegistryContainer<GuiElement>, GuiElement, NamedEn
         boolean hasBody = expansionValue > 0.0F && !this.children.isEmpty();
         GuiCorners.fill(poseStack, this.x, this.y, this.x + this.getWidth(), this.y
                 + this.getHeaderHeight() + headerVerticalOffset, this.applyHeaderAlpha(uiColor).hashCode(),
-                GuiCorners.Target.PANEL, true, !hasBody);
+                true, !hasBody);
         FontRenderer.INSTANCE.drawWithShadow(poseStack, this.getTitle(), this.x + (2), this.y
                 + this.getHeaderHeight() / 2.0F - FontRenderer.INSTANCE.getHeight() / 2.0F
                 + headerVerticalOffset, this.applyHeaderAlpha(Catppuccin.TEXT));
@@ -324,7 +324,7 @@ public class Panel implements RegistryContainer<GuiElement>, GuiElement, NamedEn
         if (expansionValue > 0.0F && !this.children.isEmpty()) {
             GuiCorners.fill(poseStack, this.x, this.y + this.getHeaderHeight(), this.x
                     + this.getWidth(), this.y + this.height + 0.5F, backgroundColor.hashCode(),
-                    GuiCorners.Target.PANEL, false, true);
+                    false, true);
             this.children.forEach(child -> {
                         if (this.isChildVisible(child)) {
                             child.update(mouseX, mouseY);
@@ -354,8 +354,7 @@ public class Panel implements RegistryContainer<GuiElement>, GuiElement, NamedEn
                 outlineHeight = this.getHeaderHeight();
             }
             GuiCorners.outline(poseStack, this.x - 1, this.y - 1, this.x
-                    + this.getWidth(), this.y + outlineHeight, this.applyHeaderAlpha(uiColor),
-                    GuiCorners.Target.PANEL);
+                    + this.getWidth(), this.y + outlineHeight, this.applyHeaderAlpha(uiColor));
         }
         poseStack.popPose();
         this.recoverScrollOffset();
