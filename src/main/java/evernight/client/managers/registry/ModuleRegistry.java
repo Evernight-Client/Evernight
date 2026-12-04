@@ -187,6 +187,7 @@ import evernight.client.modules.render.BreakHighlight.BreakHighlightModule;
 import evernight.client.modules.render.CameraTweaks.CameraTweaksModule;
 import evernight.client.modules.render.Chams.ChamsModule;
 import evernight.client.modules.render.Crosshair.CrosshairModule;
+import evernight.client.modules.render.DamageParticles.DamageParticlesModule;
 import evernight.client.modules.render.ESP.ESPModule;
 import evernight.client.modules.render.FreeLook.FreeLookModule;
 import evernight.client.modules.render.Glint.GlintModule;
@@ -361,6 +362,8 @@ public final class ModuleRegistry extends Registry<Module> implements ClientAcce
             throw new IllegalStateException("Registration rejected CriticalsModule");
         if (!this.registerModule(new evernight.client.modules.render.Crosshair.CrosshairModule()))
             throw new IllegalStateException("Registration rejected CrosshairModule");
+        if (!this.registerModule(new DamageParticlesModule()))
+            throw new IllegalStateException("Registration rejected DamageParticlesModule");
         if (!this.registerModule(new evernight.client.modules.misc.CustomDeathText.CustomDeathTextModule()))
             throw new IllegalStateException("Registration rejected CustomDeathTextModule");
         if (!this.registerModule(new evernight.client.modules.misc.WebhookNotifs.WebhookNotifsModule()))
