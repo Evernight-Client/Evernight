@@ -145,13 +145,13 @@ final class ESP2DRenderer implements ClientAccess {
 
     void render(HudRenderEvent event, Iterable<Entity> entities) {
         Vec3 camera = evernightMinecraft.gameRenderer.getMainCamera().position();
+        // The caller already filtered and sorted the targets by distance, so this pass only draws.
         this.targets.clear();
         for (Entity entity : entities) {
-            if (this.module.renderHelper.shouldRenderEntity(entity) && !(entity instanceof net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl)) {
+            if (!(entity instanceof net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl)) {
                 this.targets.add(entity);
             }
         }
-        this.targets.sort(Comparator.comparingDouble(entity -> -entity.distanceToSqr(camera)));
         // The world pass submits camera-relative vertices, so this captured pair reproduces its clip
         // space exactly, view bobbing included. Rebuilding the view from the HUD pose stack used the
         // bobbing-free projection, which let the boxes slide against the entities while walking.

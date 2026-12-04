@@ -145,11 +145,13 @@ public class ESPModule extends Module {
     final Setting<Boolean> itemDrawSetting;
     private final ESP2DRenderer entity2DRenderer;
     private final List<Entity> renderEntities = new ArrayList<>();
+    private final List<ItemEntity> itemEntities = new ArrayList<>();
+    private final List<OwnerLabel> ownerLabels = new ArrayList<>();
+    private final List<BlockPos> lightMarkers = new ArrayList<>();
     private final Setting<Set<Item>> itemListSetting;
     private final Setting<Float> lineWidthSetting;
     private final Map<Vec3, Long> chorusPositions;
     private final ObjectArrayList<BlockEntityRenderEntry> visibleBlockEntities;
-    private final ElapsedTimer blockRefreshTimer;
     private final LootedStorageTracker lootedStorage;
     protected Setting<Boolean> othersSetting;
     private boolean renderingBlockEntities;
@@ -221,7 +223,6 @@ public class ESPModule extends Module {
         this.lineWidthSetting = this.add(new NumberSetting<>("LineWidth", 1.0F, 0.0F, 4.0F, ignored -> this.entityModeSetting.getValue() == EntityMode.BOX).dependsOn(this.entitiesSetting));
         this.chorusPositions = Collections.synchronizedMap(new HashMap<>());
         this.visibleBlockEntities = new ObjectArrayList<>(64);
-        this.blockRefreshTimer = new ElapsedTimer();
         this.renderHelper = new ESPRenderHelper(this);
         this.lootedStorage = new LootedStorageTracker();
         this.pearlFillSetting.setConfigName("PearlsFill");
@@ -247,23 +248,123 @@ public class ESPModule extends Module {
         colorsModule = modules.getModule(ColorsModule.class);
     }
 
-    private void refreshBlockEntityCache() {
+    /**
+     * Rebuilds the per-tick entity selection. Box drawing and the 2D pass both consume this list,
+     * so the frustum test, the range test and the painter-order sort run once per tick instead of
+     * once per frame.
+     */
+    private void refreshTargets() {
+        this.renderEntities.clear();
+        this.itemEntities.clear();
+        if (this.isWorldUnavailable()) {
+            return;
+        }
+        ClientLevel level = ClientAccess.evernightMinecraft.level;
         Vec3 cameraPosition = ClientAccess.evernightMinecraft.gameRenderer.getMainCamera().position();
+        for (Entity entity : level.entitiesForRendering()) {
+            if (entity instanceof ItemEntity itemEntity) {
+                this.itemEntities.add(itemEntity);
+            }
+            if (this.renderHelper.shouldRenderEntity(entity)) {
+                this.renderEntities.add(entity);
+            }
+        }
+        this.renderEntities.sort(Comparator.comparingDouble(entity -> -entity.distanceToSqr(cameraPosition)));
+    }
+
+    /**
+     * Resolves the owner tag of pets and ender pearls once per tick; the render pass only reads the
+     * cached text, so the profile map and the Mojang request path are not hit per frame.
+     */
+    private void refreshOwnerLabels() {
+        this.ownerLabels.clear();
+        if (this.isWorldUnavailable() || !this.mobOwnerSetting.getValue()) {
+            return;
+        }
+        for (Entity entity : ClientAccess.evernightMinecraft.level.entitiesForRendering()) {
+            String ownerLabel = this.renderHelper.getOwnerName(entity);
+            if (ownerLabel != null) {
+                this.ownerLabels.add(new OwnerLabel(entity, "- " + ownerLabel + " -"));
+            }
+        }
+    }
+
+    /**
+     * Rebuilds the container cache once per tick. The colour, the colour scheme transform and the
+     * looted override used to be recomputed for every block entity on every frame; they now live in
+     * the cached entry and the render pass only binds the stored ARGB value.
+     */
+    private void refreshBlockEntityCache() {
         this.visibleBlockEntities.clear();
+        if (this.isWorldUnavailable() || !this.renderHelper.hasStorageTargets()) {
+            return;
+        }
+        Vec3 cameraPosition = ClientAccess.evernightMinecraft.gameRenderer.getMainCamera().position();
+        ColorsModule colors = colorsModule;
+        boolean lootedEnabled = this.lootedSetting.getValue();
         Iterator<BlockEntity> blockEntities = ClientContext.worldStateManager.getBlockEntities().iterator();
         while (blockEntities.hasNext()) {
             BlockEntity blockEntity = blockEntities.next();
-            if (this.renderHelper.shouldRenderBlockEntity(blockEntity)) {
-                AABB blockBounds = new AABB(blockEntity.getBlockPos());
-                if (RotationManager.isVisible(blockBounds)) {
-                    ObjectArrayList<BlockEntityRenderEntry> cacheSnapshot = this.visibleBlockEntities;
-                    BlockEntityRenderEntry sortedEntry = new BlockEntityRenderEntry(
-                            blockEntity, -cameraPosition.distanceToSqr(blockEntity.getBlockPos().getCenter()));
-                    cacheSnapshot.add(sortedEntry);
-                }
+            if (!this.renderHelper.shouldRenderBlockEntity(blockEntity)) {
+                continue;
             }
+            BlockPos blockPosition = blockEntity.getBlockPos();
+            if (!RotationManager.isVisible(new AABB(blockPosition))) {
+                continue;
+            }
+            Color highlightColor = this.renderHelper.getBlockEntityColor(blockEntity);
+            if (lootedEnabled && this.lootedStorage.isLooted(blockEntity)) {
+                highlightColor = LootedStorageTracker.getLootedColor();
+            }
+            if (colors != null) {
+                highlightColor = colors.schemeSetting.getValue().transform(highlightColor);
+            }
+            this.visibleBlockEntities.add(new BlockEntityRenderEntry(
+                    blockEntity, 0xFF000000 | highlightColor.getRGB() & 0xFFFFFF,
+                    -cameraPosition.distanceToSqr(blockPosition.getCenter())));
         }
         this.visibleBlockEntities.sort(Comparator.comparingDouble(BlockEntityRenderEntry::negativeDistanceSquared));
+    }
+
+    /**
+     * Collects the spawn-light markers once per tick. The per-frame pass used to walk a twelve block
+     * sphere and run the light and spawn checks for every position, which is the most expensive part
+     * of the module when {@code Light} is enabled.
+     */
+    private void refreshLightMarkers() {
+        this.lightMarkers.clear();
+        if (this.isWorldUnavailable() || !this.lightSetting.getValue()) {
+            return;
+        }
+        int maximumSpawnLight = 0;
+        if (WorldUtils.getDimension().isNether()) {
+            maximumSpawnLight = 11;
+        }
+        ClientLevel level = ClientAccess.evernightMinecraft.level;
+        LevelLightEngine lightEngine = level.getLightEngine();
+        LayerLightEventListener blockLight = lightEngine.getLayerListener(LightLayer.BLOCK);
+        Vec3 eyePosition = ClientAccess.evernightMinecraft.player.getEyePosition();
+        for (BlockPos position : WorldUtils.collectSphereBlocks(eyePosition, 12.0F, true)) {
+            if (!WorldUtils.isAir(position.above())) {
+                continue;
+            }
+            if (blockLight.getLightValue(position.above()) > maximumSpawnLight) {
+                continue;
+            }
+            if (level.getBiome(position).is(Biomes.MUSHROOM_FIELDS)) {
+                continue;
+            }
+            if (level.getBlockState(position).isValidSpawn(level, position, EntityType.ZOMBIE)) {
+                this.lightMarkers.add(position);
+            }
+        }
+    }
+
+    private void refreshRenderCaches() {
+        this.refreshTargets();
+        this.refreshOwnerLabels();
+        this.refreshBlockEntityCache();
+        this.refreshLightMarkers();
     }
 
     public boolean isRenderingBlock(Block block) {
@@ -297,6 +398,25 @@ public class ESPModule extends Module {
         Setting<Color> backgroundOption = this.backgroundSetting;
         backgroundRenderer.drawWorldRect(
                 poses, backgroundPosition, 0.0F, 0.0F, backgroundWidth, height, scale, backgroundOption.getValue());
+    }
+
+    @EventHandler
+    private void onLocalPlayerTick(LocalPlayerTickEvent event) {
+        this.refreshRenderCaches();
+    }
+
+    @Override
+    public void onEnable() {
+        this.refreshRenderCaches();
+    }
+
+    @Override
+    public void onDisable() {
+        this.renderEntities.clear();
+        this.itemEntities.clear();
+        this.ownerLabels.clear();
+        this.lightMarkers.clear();
+        this.visibleBlockEntities.clear();
     }
 
     @EventHandler
@@ -364,10 +484,8 @@ public class ESPModule extends Module {
     }
 
     private void renderLightLevels(WorldRenderEvent event) {
-        int maximumSpawnLight = 0;
-        DimensionType spawnPolicy = WorldUtils.getDimension();
-        if (spawnPolicy.isNether()) {
-            maximumSpawnLight = 11;
+        if (this.lightMarkers.isEmpty()) {
+            return;
         }
         Vec3 cameraPosition = ClientAccess.evernightMinecraft.getEntityRenderDispatcher().camera.position();
         PoseStack poses = event.getPoseStack();
@@ -375,51 +493,26 @@ public class ESPModule extends Module {
         VertexFormat lineFormat = DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH;
         Mode lineMode = Mode.LINES;
         BufferBuilder lineBuffer = tesselator.begin(lineMode, lineFormat);
-        LevelLightEngine levelLightEngine = ClientAccess.evernightMinecraft.level.getLightEngine();
-        LightLayer blockLightLayer = LightLayer.BLOCK;
-        LayerLightEventListener blockLight = levelLightEngine.getLayerListener(blockLightLayer);
-        Vec3 eyePosition = ClientAccess.evernightMinecraft.player.getEyePosition();
-        Iterator positions = WorldUtils.collectSphereBlocks(eyePosition, 12.0F, true).iterator();
-        while (positions.hasNext()) {
-            BlockPos position = (BlockPos) positions.next();
-            BlockState state = ClientAccess.evernightMinecraft.level.getBlockState(position);
-            BlockPos aboveBlock = position.above();
-            if (WorldUtils.isAir(aboveBlock)) {
-                if (blockLight.getLightValue(position.above()) <= maximumSpawnLight) {
-                    Holder<Biome> biome = ClientAccess.evernightMinecraft.level.getBiome(position);
-                    ResourceKey<Biome> mushroomFields = Biomes.MUSHROOM_FIELDS;
-                    boolean mushroomBiome = biome.is(mushroomFields);
-                    ClientLevel spawnLevel = ClientAccess.evernightMinecraft.level;
-                    EntityType<?> spawnType = EntityType.ZOMBIE;
-                    if (state.isValidSpawn(spawnLevel, position, spawnType) && !mushroomBiome) {
-                        Vec3 distanceCameraPosition = (ClientAccess.evernightMinecraft.gameRenderer.getMainCamera()).position();
-                        Vec3 blockCenter = position.getCenter();
-                        double cameraDistance = distanceCameraPosition.distanceTo(blockCenter);
-                        double distancePastFadeStart = cameraDistance - 8.0D;
-                        double normalizedFadeDistance = distancePastFadeStart / 2.0D;
-                        float distanceAlpha = 1.0F - (float) Mth.clamp(normalizedFadeDistance, 0.0, 1.0D);
-                        int markerRgba = Color.red.hashCode();
-                        if (cameraDistance >= 8.0D) {
-                            markerRgba = ColorUtils.toArgb(Color.red, distanceAlpha);
-                        }
-                        poses.pushPose();
-                        double relativeX = position.getX() - cameraPosition.x;
-                        double relativeY = position.getY() - cameraPosition.y;
-                        relativeY += 1.02D;
-                        double translateZ = position.getZ() - cameraPosition.z;
-                        poses.translate(relativeX, relativeY, translateZ);
-                        Pose markerPose = poses.last();
-                        VertexGeometry.appendLine(lineBuffer, markerPose, 0.25F, 0.0F, 0.25F, 0.75F, 0.0F, 0.75F, 1.0F, markerRgba);
-                        VertexGeometry.appendLine(lineBuffer, markerPose, 0.75F, 0.0F, 0.25F, 0.25F, 0.0F, 0.75F, 1.0F, markerRgba);
-                        poses.popPose();
-                    }
-                }
+        for (BlockPos position : this.lightMarkers) {
+            Vec3 blockCenter = position.getCenter();
+            double cameraDistance = cameraPosition.distanceTo(blockCenter);
+            double normalizedFadeDistance = (cameraDistance - 8.0D) / 2.0D;
+            float distanceAlpha = 1.0F - (float) Mth.clamp(normalizedFadeDistance, 0.0D, 1.0D);
+            int markerRgba = Color.red.hashCode();
+            if (cameraDistance >= 8.0D) {
+                markerRgba = ColorUtils.toArgb(Color.red, distanceAlpha);
             }
+            poses.pushPose();
+            poses.translate(position.getX() - cameraPosition.x, position.getY() - cameraPosition.y + 1.02D,
+                    position.getZ() - cameraPosition.z);
+            Pose markerPose = poses.last();
+            VertexGeometry.appendLine(lineBuffer, markerPose, 0.25F, 0.0F, 0.25F, 0.75F, 0.0F, 0.75F, 1.0F, markerRgba);
+            VertexGeometry.appendLine(lineBuffer, markerPose, 0.75F, 0.0F, 0.25F, 0.25F, 0.0F, 0.75F, 1.0F, markerRgba);
+            poses.popPose();
         }
         MeshData lineMesh = lineBuffer.build();
         if (lineMesh != null) {
-            RenderType meshRenderType = ClientRenderTypes.worldLinesDepth();
-            meshRenderType.draw(lineMesh);
+            ClientRenderTypes.worldLinesDepth().draw(lineMesh);
         }
     }
 
@@ -473,37 +566,26 @@ public class ESPModule extends Module {
     @EventHandler(priority = -200)
     private void onEntityRender(WorldRenderEvent.Main event) {
         if (!this.isWorldUnavailable()) {
-            List<Entity> entities = this.renderEntities;
-            entities.clear();
-            ClientLevel entityLevel = ClientAccess.evernightMinecraft.level;
-            for (Entity collectedEntity : entityLevel.entitiesForRendering()) {
-                entities.add(collectedEntity);
-            }
             ArrayList<ESPItemGroup> itemGroups = new ArrayList<>();
             if (this.entityDrawSetting.getValue() && this.entityModeSetting.getValue() == EntityMode.BOX) {
-                this.renderEntityBoxes(event, entities);
+                this.renderEntityBoxes(event, this.renderEntities);
             }
-            for (Entity entity : entities) {
-                if (entity instanceof ItemEntity itemEntity && this.itemDrawSetting.getValue()) {
-                    ESPModeChoice itemMode = this.modeSetting.getValue();
-                    if (itemMode == ESPModeChoice.BOTH || itemMode == ESPModeChoice.TEXT) {
+            if (this.itemDrawSetting.getValue()) {
+                ESPModeChoice itemMode = this.modeSetting.getValue();
+                if (itemMode == ESPModeChoice.BOTH || itemMode == ESPModeChoice.TEXT) {
+                    for (ItemEntity itemEntity : this.itemEntities) {
                         this.renderItemLabels(event, itemEntity, itemGroups);
                     }
                 }
-                if (this.mobOwnerSetting.getValue()) {
-                    ESPRenderHelper helperSnapshot = this.renderHelper;
-                    String ownerLabel = helperSnapshot.getOwnerName(entity);
-                    if (ownerLabel != null) {
-                        ownerLabel = "- " + ownerLabel + " -";
-                        float ownerPartialTick = event.getPartialTick();
-                        Vec3 ownerLabelPosition = (entity.getPosition(ownerPartialTick)).add(0.0, 0.2D, 0.0);
-                        if (!(entity instanceof ThrownEnderpearl)) {
-                            ownerLabelPosition = ownerLabelPosition.add(0.0, 1.3D, 0.0);
-                        }
-                        helperSnapshot = this.renderHelper;
-                        Color ownerColor = Color.white;
-                        helperSnapshot.drawLabel(event, ownerLabel, ownerLabelPosition, 1.2F, ownerColor, null);
+            }
+            if (!this.ownerLabels.isEmpty()) {
+                float ownerPartialTick = event.getPartialTick();
+                for (OwnerLabel ownerLabel : this.ownerLabels) {
+                    Vec3 ownerLabelPosition = ownerLabel.entity().getPosition(ownerPartialTick).add(0.0, 0.2D, 0.0);
+                    if (!(ownerLabel.entity() instanceof ThrownEnderpearl)) {
+                        ownerLabelPosition = ownerLabelPosition.add(0.0, 1.3D, 0.0);
                     }
+                    this.renderHelper.drawLabel(event, ownerLabel.text(), ownerLabelPosition, 1.2F, Color.white, null);
                 }
             }
             Boolean configuredGroup2 = this.groupSetting.getValue();
@@ -595,34 +677,20 @@ public class ESPModule extends Module {
         Vec3 cameraPosition = ClientAccess.evernightMinecraft.gameRenderer.getMainCamera().position();
         ColorOutlineBufferSource renderTarget = ShaderRegistry.getBufferSource();
         EntityCullingOverrides.disableCulling();
-        if (this.blockRefreshTimer.hasElapsedAndReset(10L)) {
-            this.refreshBlockEntityCache();
-        }
         for (BlockEntityRenderEntry entry : this.visibleBlockEntities) {
             BlockEntity blockEntity = entry.blockEntity();
-            ESPRenderHelper colorHelperSnapshot = this.renderHelper;
-            Color highlightColor = colorHelperSnapshot.getBlockEntityColor(blockEntity);
-            Boolean configuredLooted = this.lootedSetting.getValue();
-            if (configuredLooted) {
-                if (this.lootedStorage.isLooted(blockEntity)) {
-                    highlightColor = LootedStorageTracker.getLootedColor();
-                }
-            }
+            int blockColor = entry.argb();
             blockRender:
             {
-                Color opaqueColor = new Color(
-                        (colorsModule.schemeSetting.getValue()).transform(highlightColor).hashCode(), false);
-                BlockPos xPosition = blockEntity.getBlockPos();
-                double relativeX = xPosition.getX() - cameraPosition.x;
-                BlockPos yPosition = blockEntity.getBlockPos();
-                double relativeY = yPosition.getY() - cameraPosition.y;
-                BlockPos zPosition = blockEntity.getBlockPos();
-                double relativeZ = zPosition.getZ() - cameraPosition.z;
+                BlockPos blockPosition = blockEntity.getBlockPos();
+                double relativeX = blockPosition.getX() - cameraPosition.x;
+                double relativeY = blockPosition.getY() - cameraPosition.y;
+                double relativeZ = blockPosition.getZ() - cameraPosition.z;
                 (event.getPoseStack()).pushPose();
                 (event.getPoseStack()).translate(relativeX, relativeY, relativeZ);
                 ColorSubmitNodeStorage colorBuffer = ShaderRegistry.getSubmitNodes();
-                colorBuffer.setColorArgb(opaqueColor.hashCode());
-                renderTarget.setColorArgb(opaqueColor.hashCode());
+                colorBuffer.setColorArgb(blockColor);
+                renderTarget.setColorArgb(blockColor);
                 BlockEntityRenderDispatcher extractDispatcherSnapshot = ClientAccess.evernightMinecraft.getBlockEntityRenderDispatcher();
                 float partialTick = event.getPartialTick();
                 BlockEntityRenderState blockRenderState = extractDispatcherSnapshot.tryExtractRenderState(blockEntity, partialTick, null);
@@ -707,6 +775,9 @@ public class ESPModule extends Module {
         }
     }
 
-    record BlockEntityRenderEntry(BlockEntity blockEntity, double negativeDistanceSquared) {
+    record BlockEntityRenderEntry(BlockEntity blockEntity, int argb, double negativeDistanceSquared) {
+    }
+
+    record OwnerLabel(Entity entity, String text) {
     }
 }
