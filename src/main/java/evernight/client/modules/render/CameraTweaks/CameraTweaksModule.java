@@ -36,9 +36,9 @@ public class CameraTweaksModule extends Module {
                 "ViewClip");
         this.clipSetting = this.add(new BooleanSetting("Clip", true));
         this.skipSetting = this.add(new EnumSetting<>("Skip", CameraTweaksModule.SkipChoice.NONE));
+        this.scrollSetting = this.add(new BooleanSetting("Scroll", false));
         this.distanceSetting = this.add(new NumberSetting<>("Distance", 4.5F, 0.1F, 10.0F));
         this.smoothTransitionSetting = this.add(new BooleanSetting("SmoothTransition", true));
-        this.scrollSetting = this.add(new BooleanSetting("Scroll", false));
         this.clipAnimation = new ClampedInterpolatedFloat(1.3F, true);
         this.setDrawn(false);
     }
