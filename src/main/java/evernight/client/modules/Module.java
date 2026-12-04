@@ -15,6 +15,7 @@ import evernight.client.utils.core.Toggleable;
 import evernight.client.utils.inventory.RegistryContainer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import java.util.function.Function;
@@ -167,6 +168,12 @@ public class Module extends NamedFeature implements Toggleable, ClientAccess, Re
     public void onDisable() {
     }
 
+    /**
+     * Optional tooltip shown by the ClickGUI and the module command. A description is not required:
+     * when the language files do not define one this returns {@code null}, so callers must skip the
+     * tooltip instead of rendering a raw key.
+     */
+    @Nullable
     public String getDescription() {
         return Translations.moduleDescription(this.getName());
     }

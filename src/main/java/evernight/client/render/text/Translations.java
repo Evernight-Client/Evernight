@@ -113,27 +113,26 @@ public final class Translations {
         return get(PREFIX + "names.sounds." + name);
     }
 
+    /**
+     * Optional module tooltip. A description is not required: when neither the active language nor
+     * English defines the key this returns {@code null}, and the caller skips the tooltip instead of
+     * drawing a raw key.
+     */
     public static String moduleDescription(String moduleName) {
-        return get(PREFIX + "descriptions.modules." + moduleName);
+        return find(PREFIX + "descriptions.modules." + moduleName);
     }
 
     /**
      * Looks up a setting tooltip, preferring the module-specific key and falling back to a shared
-     * key that only contains the setting name. When both are missing (in the active language and in
-     * English), returns the specific full key so the gap stays visible instead of hiding the tooltip.
+     * key that only contains the setting name. Both are optional: when neither exists in the active
+     * language nor in English this returns {@code null}, and the caller skips the tooltip instead of
+     * drawing a raw key or inventing English text in code.
      */
     public static String settingDescription(String moduleName, String settingName) {
-        String specificKey = PREFIX + "descriptions.settings." + moduleName + "." + settingName;
-        LanguageTable languageTable = table();
-        if (languageTable != null && languageTable.hasTranslation(specificKey)) {
-            return languageTable.getTranslation(specificKey);
+        String specific = find(PREFIX + "descriptions.settings." + moduleName + "." + settingName);
+        if (specific != null) {
+            return specific;
         }
-        String sharedKey = PREFIX + "descriptions.settings." + settingName;
-        if (languageTable != null && languageTable.hasTranslation(sharedKey)) {
-            return languageTable.getTranslation(sharedKey);
-        }
-        // Both candidates are missing: show the most specific key so the gap is visible instead of
-        // silently hiding the tooltip or inventing English text in code.
-        return specificKey;
+        return find(PREFIX + "descriptions.settings." + settingName);
     }
 }

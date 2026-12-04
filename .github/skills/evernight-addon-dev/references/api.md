@@ -86,7 +86,7 @@ protected AddonModule(String addonId, String name, String description,
 public String getAddonId();
 public String translationKey(String key);   // "addons." + addonId + "." + key
 @Override public String getDisplayName();   // addons.<id>.names.modules.<Name>
-@Override public String getDescription();   // addons.<id>.descriptions.modules.<Name>
+@Override public String getDescription();   // addons.<id>.descriptions.modules.<Name>，可选，缺键返回 null
 @Override public <S extends Setting<?>> S add(S setting); // 自动设置标签键
 @Override public <S extends Setting<?>> S add(S setting, Setting<?> precedingSetting); // 同上
 // 以下继承自 Module，不在 AddonModule 覆写：
@@ -97,8 +97,8 @@ public boolean isAvailable();                            // 依赖是否满足
 
 - `add(setting, precedingSetting)` 同样会写入插件命名空间标签键（`AddonModule` 覆写）。
 
-- 显示文本查找链固定为「当前语言 → 英文 → 完整键」：中文缺键回退英文，两份都缺才把完整 key 显示到界面。构造器的 `description` 参数仅为源码兼容保留，不再作为显示兜底。
-- 设置标签由 `add` 写入 `Setting#setDisplayNameKey`，解析 `addons.<id>.names.settings.<SettingName>`；设置 tooltip 仍走本体的 `evernight.descriptions.settings.*` 逻辑。
+- 显示文本查找链固定为「当前语言 → 英文 → 完整键」：中文缺键回退英文，两份都缺才把完整 key 显示到界面。**模块描述是可选文案**：`addons.<id>.descriptions.modules.<Name>` 两份都缺时 `getDescription()` 返回 `null`，界面不显示 tooltip（不会暴露完整键）。构造器的 `description` 参数仅为源码兼容保留，不再作为显示兜底。
+- 设置标签由 `add` 写入 `Setting#setDisplayNameKey`，解析 `addons.<id>.names.settings.<SettingName>`；设置 tooltip 仍走本体的 `evernight.descriptions.settings.*` 逻辑，缺键时不显示 tooltip（不会暴露完整键）。
 - `AddonContext.registerModule` 对 `AddonModule` 会校验其 addon id 与当前插件一致，不一致直接抛 `IllegalArgumentException`（普通 `Module` 不校验）。
 - 插件模块整块依赖某个可选模组时，在构造器调 `requiresMod("modid", ...)`（任一 id 加载即算可用）：模块仍注册、配置保留，但 ClickGUI、搜索、模块名补全与 `;<alias>` 隐藏，`enable()` 拒绝启用。单个设置依赖可选模组用 `Setting#hideUnlessModLoaded(String...)`。
 - 可选模组的类不要写进模块字段类型、`implements` 列表或 `@EventHandler` 方法签名：模块 `enable()` 时事件总线会用 `getDeclaredMethods()` 扫描 handler 并解析参数类型，字段/父类类型在构造或首次触碰时加载，缺模组即 `NoClassDefFoundError`。需要能力时走 `ClientContext.baritoneBridge` 等桥接。
@@ -171,8 +171,8 @@ Minecraft.destroy()
 - `LanguageTable.getTranslationFor(key, code)` 可读取**指定语言**的文案（含 overlay）。ClickGUI 搜索**不会**用它读插件 `addons.*`：`SearchNames.forModule` 固定查 `evernight.names.modules.<Name>`，只额外收集 `module.getDisplayName()`（当前语言）。因此英文模式可匹配模块名/别名，中文界面下中文模式可匹配插件中文显示名与拼音；跨语言不覆盖。
 - overlay 在基础表之后应用，因此插件键会覆盖同名本体键（不建议覆盖本体键）。
 - 本体键统一在 `evernight.` 命名空间，**插件不得使用**；插件所有键（模块名、描述、设置标签、私有文案）都放 `addons.<id>.*`。
-- `AddonModule` 自动读取 `addons.<id>.names.modules.*` / `addons.<id>.descriptions.modules.*` / `addons.<id>.names.settings.*`；其他文案用 `Translations.get("addons.<id>.xxx")`。
-- 新增文案/新增分类的显示名：Java 只写键，不用自造英文名或空串兜底；`en_us.json` 与 `zh_cn.json` 同时补键。查找链为当前语言 → 英文 → 完整键，中文缺键回退英文，两份都缺显示完整键（方便发现漏翻）。
+- `AddonModule` 自动读取 `addons.<id>.names.modules.*` / `addons.<id>.descriptions.modules.*` / `addons.<id>.names.settings.*`；模块描述可选（缺键返回 `null`，不显示 tooltip），其他文案用 `Translations.get("addons.<id>.xxx")`。
+- 新增文案/新增分类的显示名：Java 只写键，不用自造英文名或空串兜底；`en_us.json` 与 `zh_cn.json` 同时补键。查找链为当前语言 → 英文 → 完整键，中文缺键回退英文，两份都缺显示完整键（方便发现漏翻）；模块/设置 tooltip 例外，缺键时直接不显示。
 - 插件自定义枚举的显示名可覆写 `NamedEntry#getDisplayName()` 读取自己的命名空间；本体的 `Translations.value` 只查 `evernight.names.values.*`。
 
 ## 5. 配置

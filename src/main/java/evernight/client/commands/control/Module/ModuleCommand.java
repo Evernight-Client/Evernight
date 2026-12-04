@@ -30,6 +30,7 @@ import net.minecraft.network.chat.ClickEvent.SuggestCommand;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent.ShowText;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.awt.*;
 import java.util.Collection;
@@ -91,7 +92,11 @@ public final class ModuleCommand extends Command {
         };
         title.withStyle(titleColorStyle);
         UnaryOperator<Style> titleDescriptionStyle = hoverStyle -> {
-            HoverEvent descriptionHover = new ShowText(moduleDescriptionText());
+            Component descriptionText = moduleDescriptionText();
+            if (descriptionText == null) {
+                return hoverStyle;
+            }
+            HoverEvent descriptionHover = new ShowText(descriptionText);
             return hoverStyle.withHoverEvent(descriptionHover);
         };
         title.withStyle(titleDescriptionStyle);
@@ -103,8 +108,13 @@ public final class ModuleCommand extends Command {
         return title;
     }
 
+    @Nullable
     private Component moduleDescriptionText() {
         String description = this.module.getDescription();
+        if (description == null || description.isBlank()) {
+            // Descriptions are optional: no hover text rather than a raw key.
+            return null;
+        }
         String firstDescriptionLine = description.split("\n")[0];
         return Component.literal(firstDescriptionLine);
     }

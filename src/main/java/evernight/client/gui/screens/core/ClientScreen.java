@@ -143,7 +143,8 @@ public class ClientScreen extends Screen implements ClientAccess {
     }
 
     public void setTooltipText(String text) {
-        this.tooltipText = text;
+        // Tooltips are optional; an empty string is the "no tooltip" marker used by render.
+        this.tooltipText = text == null ? "" : text;
     }
 
     @Override

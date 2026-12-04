@@ -4,6 +4,7 @@ import evernight.client.modules.Module;
 import evernight.client.modules.ModuleCategory;
 import evernight.client.render.text.Translations;
 import evernight.client.settings.core.Setting;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Module base class for addons. It resolves display text from the addon's own language namespace
@@ -18,9 +19,10 @@ import evernight.client.settings.core.Setting;
  *     {@link #add(Setting)}</li>
  * </ul>
  *
- * <p>Lookups follow the client-wide fallback chain: the active language, then English, then the full
- * key. Java code never supplies display text, so addons must add every key to both the English and
- * Chinese language files. Addons that do not need localization may keep extending {@link Module}
+ * <p>Names follow the client-wide fallback chain: the active language, then English, then the full
+ * key. Descriptions are optional: a missing description key yields {@code null} and simply shows no
+ * tooltip. Java code never supplies display text, so addons must add every key to both the English
+ * and Chinese language files. Addons that do not need localization may keep extending {@link Module}
  * directly and pass the addon id to {@link AddonContext#registerModule(Module)} as usual.
  */
 public abstract class AddonModule extends Module {
@@ -54,8 +56,10 @@ public abstract class AddonModule extends Module {
     }
 
     @Override
+    @Nullable
     public String getDescription() {
-        return Translations.get(this.translationKey("descriptions.modules." + this.getName()));
+        // Optional: an addon may omit the description key, in which case the GUI shows no tooltip.
+        return Translations.find(this.translationKey("descriptions.modules." + this.getName()));
     }
 
     @Override

@@ -292,7 +292,10 @@ public class ModuleComponent extends AbstractComponent implements CloseState {
         }
         poseStack.popPose();
         if (this.isMouseOver(mouseX, mouseY)) {
-            ClientContext.getClickGui().setTooltipText(this.module.getDescription());
+            String description = this.module.getDescription();
+            if (description != null && !description.isBlank()) {
+                ClientContext.getClickGui().setTooltipText(description);
+            }
         }
     }
 

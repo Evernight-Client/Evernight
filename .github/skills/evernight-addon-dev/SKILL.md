@@ -27,7 +27,7 @@ description: 开发 Evernight 插件（Addon）的完整工作流：evernight-ad
 
 1. **入口键只能是 `evernight-addon`**，入口类是 `evernight.addon.EvernightAddon` 的子类，`environment` 必须为 `client`。
 2. **模块名全局唯一**：`new Module("Name", ...)` 的 `Name` 同时是配置键、预设键与指令别名来源，发布后不能改名；重名会让整个插件 `FAILED`。
-3. **玩家可见文本只存在于语言表，键只用 `addons.<id>.*`**：`assets/<mod id>/lang/en_us.json` 与 `zh_cn.json` 键集一致；**不要用 `evernight.`**（本体保留命名空间）。Java 里只写键，不要自造英文显示名。**唯一例外**是设置 tooltip：`SettingComponent` 固定查 `evernight.descriptions.settings.<模块>.<设置 configName>`，`AddonModule` 没有 addons 侧 tooltip 键；需要 tooltip 就按本体键补，否则界面会显示完整键。
+3. **玩家可见文本只存在于语言表，键只用 `addons.<id>.*`**：`assets/<mod id>/lang/en_us.json` 与 `zh_cn.json` 键集一致；**不要用 `evernight.`**（本体保留命名空间）。Java 里只写键，不要自造英文显示名。**唯一例外**是设置 tooltip：`SettingComponent` 固定查 `evernight.descriptions.settings.<模块>.<设置 configName>`，`AddonModule` 没有 addons 侧 tooltip 键；需要 tooltip 就按本体键补，否则不显示 tooltip（不会暴露完整键）。
 4. **只注册、不硬塞**：模块、指令、配置、语言都经 `AddonContext` 注册；不要直接改 `ModuleRegistry.entries`、`CommandDispatcher` 内部结构。
 5. **初始化后不改结构**：结构注册只在 `onInitialize` 内一次性完成；运行期动态增删模块/指令不受支持（设置值与配置随时可改）。
 

@@ -19,6 +19,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.BiConsumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -34,6 +35,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * shape, duplicate keys, the twelve key sections, key set and section order parity, empty values,
  * angle tags, stray backslashes, verbatim English copies, placeholder arity (including the reviewed
  * Chinese plural suffix omissions) and keys referenced from Java that are missing from the table.
+ *
+ * <p>Because most display keys are built at runtime from identifiers, literal {@code Translations.*}
+ * calls alone cannot catch a forgotten label. Additional checks therefore scan declarations: every
+ * module name, setting label, {@code NamedEntry} enum value, built-in category and built-in sound
+ * needs its {@code names.*} key in both tables.
  */
 class LanguageTableTest {
     private static final String REPOSITORY_ROOT_MARKER =
@@ -81,6 +87,35 @@ class LanguageTableTest {
             Map.entry("panel", "evernight.names.panels."),
             Map.entry("sound", "evernight.names.sounds."),
             Map.entry("moduleDescription", "evernight.descriptions.modules."));
+    /** A class that extends some {@code *Module} base class declares a module. */
+    private static final Pattern MODULE_EXTENSION_PATTERN =
+            Pattern.compile("\\bextends\\s+[\\w.]*Module\\b");
+    /** First literal constructor argument of a module, e.g. {@code super("AimAssist", ...)}. */
+    private static final Pattern SUPER_LITERAL_PATTERN =
+            Pattern.compile("super\\(\\s*\\(?\\s*\"([^\"]+)\"");
+    /** A fresh setting; the name is a literal or a same-file variable resolved separately. */
+    private static final Pattern SETTING_CREATION_PATTERN = Pattern.compile(
+            "new\\s+(\\w+Setting)\\s*(?:<[^()]*>)?\\s*\\(\\s*\\(?\\s*(?:\"([^\"]*)\"|([A-Za-z_]\\w*))");
+    /** {@code String name = "value";} used to name settings, including {@code static final} fields. */
+    private static final Pattern STRING_ASSIGNMENT_PATTERN =
+            Pattern.compile("\\b(?:String|var)\\b\\s+(\\w+)\\s*=\\s*\\(?\\s*\"([^\"]*)\"");
+    /** Settings created by helpers such as MultiTask's {@code registerModuleSetting(X.class, "Name")}. */
+    private static final Pattern MODULE_SETTING_PATTERN =
+            Pattern.compile("registerModuleSetting\\s*\\(\\s*[\\w.]+\\.class\\s*,\\s*\"([^\"]+)\"");
+    /** Built-in categories: {@code new ModuleCategory("Combat")}. */
+    private static final Pattern CATEGORY_CREATION_PATTERN =
+            Pattern.compile("new\\s+ModuleCategory\\(\\s*\"([^\"]+)\"");
+    /** Every enum declaration, keeping the header (to spot {@code NamedEntry}) and the body start. */
+    private static final Pattern ENUM_DECLARATION_PATTERN =
+            Pattern.compile("\\benum\\s+(\\w+)([^{]*)\\{");
+    /** A constant identifier at the start of an enum constant segment. */
+    private static final Pattern ENUM_CONSTANT_PATTERN =
+            Pattern.compile("^\\s*([A-Z][A-Z0-9_]*)\\b");
+    /**
+     * NamedEntry enums that hold command argument names instead of labels and are never rendered,
+     * so they intentionally have no {@code names.values} entry.
+     */
+    private static final Set<String> UNRENDERED_ENUMS = Set.of("ClickAction");
     /** {@code LanguageTable} only turns these two tags into colors. */
     private static final Set<String> SUPPORTED_TAGS = Set.of("red", "yellow");
     /** Common color names that are easy to assume support but stay literal text. */
@@ -275,6 +310,409 @@ class LanguageTableTest {
         }
         assertTrue(missing.isEmpty(),
                 "以下键在代码中被引用但语言表缺失：\n" + String.join("\n", missing));
+    }
+
+    @Test
+    @DisplayName("每个模块都有 names.modules 键")
+    void moduleLabelsExistInBothTables() {
+        List<String> missing = new ArrayList<>();
+        forEachJavaSource((relative, text) -> {
+            if (!MODULE_EXTENSION_PATTERN.matcher(text).find()
+                    || text.contains("extends AddonModule")) {
+                return;
+            }
+            Matcher names = SUPER_LITERAL_PATTERN.matcher(text);
+            while (names.find()) {
+                reportLabel(relative, text, names.start(), "evernight.names.modules.",
+                        names.group(1), missing);
+            }
+        });
+        assertTrue(missing.isEmpty(),
+                "以下模块缺少显示名键（界面会显示完整键）：\n" + String.join("\n", missing));
+    }
+
+    @Test
+    @DisplayName("每个设置标签都有 names.settings 键")
+    void settingLabelsExistInBothTables() {
+        List<String> missing = new ArrayList<>();
+        forEachJavaSource((relative, text) -> {
+            Map<String, String> assignedNames = collectStringAssignments(text);
+            Matcher creations = SETTING_CREATION_PATTERN.matcher(text);
+            while (creations.find()) {
+                String name = creations.group(2) != null
+                        ? creations.group(2) : assignedNames.get(creations.group(3));
+                if (name == null || name.isBlank()) {
+                    continue;
+                }
+                reportLabel(relative, text, creations.start(), "evernight.names.settings.",
+                        name, missing);
+            }
+            Matcher registered = MODULE_SETTING_PATTERN.matcher(text);
+            while (registered.find()) {
+                reportLabel(relative, text, registered.start(), "evernight.names.settings.",
+                        registered.group(1), missing);
+            }
+        });
+        assertTrue(missing.isEmpty(),
+                "以下设置缺少标签键（界面会显示完整键）：\n" + String.join("\n", missing));
+    }
+
+    @Test
+    @DisplayName("每个 NamedEntry 枚举值都有 names.values 键")
+    void enumValueLabelsExistInBothTables() {
+        List<String> missing = new ArrayList<>();
+        forEachJavaSource((relative, text) -> {
+            for (String[] constant : enumConstants(text, true)) {
+                String key = "evernight.names.values." + constant[2];
+                if (!hasTranslationInBothTables(key)) {
+                    missing.add(relative + " -> " + key
+                            + "（" + constant[0] + "." + constant[1] + "）");
+                }
+            }
+        });
+        assertTrue(missing.isEmpty(),
+                "以下枚举值缺少显示名键（界面会显示完整键）：\n" + String.join("\n", missing));
+    }
+
+    @Test
+    @DisplayName("每个内置分类都有 names.categories 键")
+    void categoryLabelsExistInBothTables() {
+        List<String> missing = new ArrayList<>();
+        forEachJavaSource((relative, text) -> {
+            Matcher categories = CATEGORY_CREATION_PATTERN.matcher(text);
+            while (categories.find()) {
+                reportLabel(relative, text, categories.start(), "evernight.names.categories.",
+                        categories.group(1), missing);
+            }
+        });
+        assertTrue(missing.isEmpty(),
+                "以下分类缺少标题键（界面会显示完整键）：\n" + String.join("\n", missing));
+    }
+
+    @Test
+    @DisplayName("每个内置音效都有 names.sounds 键")
+    void builtinSoundLabelsExistInBothTables() {
+        List<String> missing = new ArrayList<>();
+        forEachJavaSource((relative, text) -> {
+            if (!relative.endsWith("BuiltinSound.java")) {
+                return;
+            }
+            for (String[] constant : enumConstants(text, false)) {
+                String key = "evernight.names.sounds." + constant[2];
+                if (!hasTranslationInBothTables(key)) {
+                    missing.add(relative + " -> " + key + "（" + constant[1] + "）");
+                }
+            }
+        });
+        assertTrue(missing.isEmpty(),
+                "以下内置音效缺少显示名键（界面会显示完整键）：\n" + String.join("\n", missing));
+    }
+
+    private static void forEachJavaSource(BiConsumer<String, String> consumer) {
+        Path sourceRoot = repositoryRoot().resolve("src/main/java");
+        assertTrue(Files.isDirectory(sourceRoot), "缺少源码目录: " + sourceRoot);
+        try (Stream<Path> sources = Files.walk(sourceRoot)) {
+            for (Path source : sources.filter(path -> path.toString().endsWith(".java")).toList()) {
+                consumer.accept(sourceRoot.relativize(source).toString().replace('\\', '/'),
+                        Files.readString(source, StandardCharsets.UTF_8));
+            }
+        } catch (IOException failure) {
+            throw new AssertionError("遍历源码目录失败: " + sourceRoot, failure);
+        }
+    }
+
+    private static boolean hasTranslationInBothTables(String key) {
+        return english.entries().containsKey(key) && chinese.entries().containsKey(key);
+    }
+
+    private static void reportLabel(String relative, String text, int index, String prefix,
+                                    String name, List<String> missing) {
+        String key = prefix + name;
+        if (!hasTranslationInBothTables(key)) {
+            missing.add(relative + ":" + lineOf(text, index) + " -> " + key);
+        }
+    }
+
+    private static Map<String, String> collectStringAssignments(String text) {
+        Map<String, String> assignments = new LinkedHashMap<>();
+        Matcher matcher = STRING_ASSIGNMENT_PATTERN.matcher(text);
+        while (matcher.find()) {
+            assignments.putIfAbsent(matcher.group(1), matcher.group(2));
+        }
+        return assignments;
+    }
+
+    /**
+     * Parses the constant block of every enum in the file and resolves the text that
+     * {@code NamedEntry#getDisplayName()} would look up: the default implementation uses
+     * {@code getName()}, so the constant argument assigned to the field returned by {@code getName()}
+     * is the label key.
+     *
+     * @param namedEntryOnly skip enums that do not implement {@code NamedEntry}, those that override
+     *                       {@code getDisplayName()} (their text does not come from the table) and
+     *                       {@link #UNRENDERED_ENUMS}
+     * @return {@code {enumName, constantName, displayName}} for constants whose name is resolvable
+     */
+    private static List<String[]> enumConstants(String text, boolean namedEntryOnly) {
+        List<String[]> constants = new ArrayList<>();
+        String stripped = stripComments(text);
+        Matcher declaration = ENUM_DECLARATION_PATTERN.matcher(stripped);
+        while (declaration.find()) {
+            String enumName = declaration.group(1);
+            if (namedEntryOnly && (!declaration.group(2).contains("NamedEntry")
+                    || UNRENDERED_ENUMS.contains(enumName))) {
+                continue;
+            }
+            int bodyStart = declaration.end() - 1;
+            int bodyEnd = matching(stripped, bodyStart, '{', '}');
+            if (bodyEnd <= bodyStart) {
+                continue;
+            }
+            String body = stripped.substring(bodyStart + 1, bodyEnd);
+            if (namedEntryOnly && body.contains("getDisplayName")) {
+                continue;
+            }
+            EnumNameSource nameSource = namedEntryOnly ? enumNameSource(enumName, body) : null;
+            if (namedEntryOnly && nameSource == null) {
+                continue;
+            }
+            String constantsBlock = splitTopLevel(body, ';').get(0);
+            for (String segment : splitTopLevel(constantsBlock, ',')) {
+                Matcher constant = ENUM_CONSTANT_PATTERN.matcher(segment);
+                if (!constant.find()) {
+                    continue;
+                }
+                String displayName = constantDisplayName(segment, constant.end(), nameSource);
+                if (displayName == null) {
+                    continue;
+                }
+                constants.add(new String[] {enumName, constant.group(1), displayName});
+            }
+        }
+        return constants;
+    }
+
+    /**
+     * Describes where an enum's {@code getName()} text comes from.
+     *
+     * @param literal        a text returned directly by {@code getName()}, or {@code null}
+     * @param parameterIndex constructor parameter copied into the returned field, or {@code -1}
+     */
+    private record EnumNameSource(String literal, int parameterIndex) {
+    }
+
+    /**
+     * @return how {@code getName()} resolves the label, or {@code null} when it cannot be determined
+     *         statically (arithmetic, calls, inherited fields, ...)
+     */
+    private static EnumNameSource enumNameSource(String enumName, String body) {
+        Matcher method = Pattern.compile(
+                "public\\s+String\\s+getName\\s*\\(\\s*\\)\\s*\\{([^{}]*)\\}").matcher(body);
+        if (!method.find()) {
+            return null;
+        }
+        String methodBody = method.group(1);
+        Matcher literal = Pattern.compile("return\\s+\"([^\"]*)\"").matcher(methodBody);
+        if (literal.find()) {
+            return new EnumNameSource(literal.group(1), -1);
+        }
+        Matcher field = Pattern.compile("return\\s+(?:this\\.)?(\\w+)\\s*;").matcher(methodBody);
+        if (!field.find()) {
+            return null;
+        }
+        Matcher assignment = Pattern.compile("this\\." + Pattern.quote(field.group(1))
+                + "\\s*=\\s*(\\w+)\\s*;").matcher(body);
+        if (!assignment.find()) {
+            return null;
+        }
+        String parameter = assignment.group(1);
+        Matcher constructor = Pattern.compile("\\b" + Pattern.quote(enumName)
+                + "\\s*\\(([^)]*)\\)\\s*\\{").matcher(body);
+        if (!constructor.find()) {
+            return null;
+        }
+        String[] parameters = constructor.group(1).split(",");
+        for (int index = 0; index < parameters.length; index++) {
+            String parameterName = parameters[index].trim();
+            int lastSpace = parameterName.lastIndexOf(' ');
+            if (lastSpace >= 0) {
+                parameterName = parameterName.substring(lastSpace + 1);
+            }
+            if (parameterName.equals(parameter)) {
+                return new EnumNameSource(null, index);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * @return the label of one enum constant, or {@code null} when it is not a plain literal
+     *         (for enums without a resolvable {@code getName()} the last string argument is used)
+     */
+    private static String constantDisplayName(String segment, int searchFrom,
+                                              EnumNameSource nameSource) {
+        int open = segment.indexOf('(', searchFrom);
+        if (open < 0) {
+            return null;
+        }
+        int close = matching(segment, open, '(', ')');
+        if (close <= open) {
+            return null;
+        }
+        List<String> arguments = splitTopLevel(segment.substring(open + 1, close), ',');
+        if (nameSource != null && nameSource.literal() != null) {
+            return nameSource.literal();
+        }
+        int index = nameSource == null ? arguments.size() - 1 : nameSource.parameterIndex();
+        if (index < 0 || index >= arguments.size()) {
+            return null;
+        }
+        Matcher literal = Pattern.compile("^\\s*\"([^\"]*)\"\\s*$").matcher(arguments.get(index));
+        return literal.find() ? literal.group(1) : null;
+    }
+
+    /** Removes line and block comments while leaving string contents intact. */
+    private static String stripComments(String text) {
+        StringBuilder result = new StringBuilder(text.length());
+        boolean inString = false;
+        boolean inChar = false;
+        boolean inLineComment = false;
+        boolean inBlockComment = false;
+        for (int index = 0; index < text.length(); index++) {
+            char character = text.charAt(index);
+            char next = index + 1 < text.length() ? text.charAt(index + 1) : '\0';
+            if (inLineComment) {
+                if (character == '\n') {
+                    inLineComment = false;
+                    result.append(character);
+                }
+                continue;
+            }
+            if (inBlockComment) {
+                if (character == '*' && next == '/') {
+                    inBlockComment = false;
+                    index++;
+                }
+                continue;
+            }
+            if (inString) {
+                result.append(character);
+                if (character == '\\' && next != '\0') {
+                    result.append(next);
+                    index++;
+                } else if (character == '"') {
+                    inString = false;
+                }
+                continue;
+            }
+            if (inChar) {
+                result.append(character);
+                if (character == '\\' && next != '\0') {
+                    result.append(next);
+                    index++;
+                } else if (character == '\'') {
+                    inChar = false;
+                }
+                continue;
+            }
+            if (character == '"') {
+                inString = true;
+                result.append(character);
+            } else if (character == '\'') {
+                inChar = true;
+                result.append(character);
+            } else if (character == '/' && next == '/') {
+                inLineComment = true;
+                index++;
+            } else if (character == '/' && next == '*') {
+                inBlockComment = true;
+                index++;
+            } else {
+                result.append(character);
+            }
+        }
+        return result.toString();
+    }
+
+    /** @return index of the {@code close} bracket matching {@code openIndex}, or the text length */
+    private static int matching(String text, int openIndex, char open, char close) {
+        int depth = 0;
+        boolean inString = false;
+        boolean inChar = false;
+        for (int index = openIndex; index < text.length(); index++) {
+            char character = text.charAt(index);
+            if (inString) {
+                if (character == '\\') {
+                    index++;
+                } else if (character == '"') {
+                    inString = false;
+                }
+                continue;
+            }
+            if (inChar) {
+                if (character == '\\') {
+                    index++;
+                } else if (character == '\'') {
+                    inChar = false;
+                }
+                continue;
+            }
+            if (character == '"') {
+                inString = true;
+            } else if (character == '\'') {
+                inChar = true;
+            } else if (character == open) {
+                depth++;
+            } else if (character == close) {
+                depth--;
+                if (depth == 0) {
+                    return index;
+                }
+            }
+        }
+        return text.length();
+    }
+
+    /** Splits on {@code separator} while ignoring brackets and string/char literals. */
+    private static List<String> splitTopLevel(String text, char separator) {
+        List<String> parts = new ArrayList<>();
+        int depth = 0;
+        int start = 0;
+        boolean inString = false;
+        boolean inChar = false;
+        for (int index = 0; index < text.length(); index++) {
+            char character = text.charAt(index);
+            if (inString) {
+                if (character == '\\') {
+                    index++;
+                } else if (character == '"') {
+                    inString = false;
+                }
+                continue;
+            }
+            if (inChar) {
+                if (character == '\\') {
+                    index++;
+                } else if (character == '\'') {
+                    inChar = false;
+                }
+                continue;
+            }
+            if (character == '"') {
+                inString = true;
+            } else if (character == '\'') {
+                inChar = true;
+            } else if (character == '(' || character == '[' || character == '{') {
+                depth++;
+            } else if (character == ')' || character == ']' || character == '}') {
+                depth--;
+            } else if (depth == 0 && character == separator) {
+                parts.add(text.substring(start, index));
+                start = index + 1;
+            }
+        }
+        parts.add(text.substring(start));
+        return parts;
     }
 
     private static void collectMissingKeys(Path sourceRoot, Path source, String text,

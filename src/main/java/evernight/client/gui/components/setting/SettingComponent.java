@@ -107,7 +107,7 @@ public abstract class SettingComponent<T> extends AbstractComponent {
             String moduleConfigName = parentModule.getModule().getConfigName();
             String settingConfigName = this.setting.getConfigName();
             String description = Translations.settingDescription(moduleConfigName, settingConfigName);
-            if (description != null) {
+            if (description != null && !description.isBlank()) {
                 ClientContext.getClickGui().setTooltipText(description);
             }
         }
