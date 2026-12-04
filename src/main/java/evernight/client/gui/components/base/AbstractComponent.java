@@ -11,7 +11,7 @@ import evernight.client.gui.screens.core.ClientScreen;
 import evernight.client.modules.PermanentModule;
 import evernight.client.render.color.Catppuccin;
 import evernight.client.render.color.ColorUtils;
-import evernight.client.render.gui.GuiDrawUtils;
+import evernight.client.render.gui.GuiCorners;
 import evernight.client.utils.core.FloatAnimation;
 import net.minecraft.util.Mth;
 import evernight.client.gui.components.ModuleComponent;
@@ -98,9 +98,10 @@ public abstract class AbstractComponent implements ClientAccess, GuiElement {
         this.hoverAnimation.setTarget(this.isMouseOver(mouseX, mouseY), 65L);
         float hoverValue = this.hoverAnimation.getValue();
         if (this.supportsHoverSurface() && hoverValue > 0.01F) {
-            GuiDrawUtils.fillRect(stack, this.panel.getX() + 1.0F, this.panel.getY() + this.yOffset + 0.5F,
+            GuiCorners.fill(stack, this.panel.getX() + 1.0F, this.panel.getY() + this.yOffset + 0.5F,
                     this.panel.getX() + this.panel.getWidth() - 1.0F, this.panel.getY() + this.yOffset
-                            + this.getBaseHeight() - 0.5F, ColorUtils.toArgb(Catppuccin.SURFACE2, hoverValue * 0.12F));
+                            + this.getBaseHeight() - 0.5F, ColorUtils.toArgb(Catppuccin.SURFACE2, hoverValue * 0.12F),
+                    GuiCorners.Target.BUTTON);
         }
         GuiElement.super.render(stack, mouseX, mouseY);
     }

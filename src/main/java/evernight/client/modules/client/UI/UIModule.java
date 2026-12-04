@@ -67,6 +67,12 @@ public final class UIModule extends Module {
     public final Setting<Boolean> bindsSetting;
     public final Setting<Boolean> gearSetting;
     public final Setting<Boolean> hintsSetting;
+    public final Setting<Boolean> roundedSetting;
+    public final Setting<Integer> cornerRadiusSetting;
+    public final Setting<Float> cornerSmoothingSetting;
+    public final Setting<Boolean> roundedPanelsSetting;
+    public final Setting<Boolean> roundedButtonsSetting;
+    public final Setting<Boolean> roundedInputsSetting;
     public final Setting<Boolean> soundsSetting;
     public final Setting<Boolean> hoverSetting;
     public final Setting<NamedIdentifier> hoverSoundSetting;
@@ -145,6 +151,24 @@ public final class UIModule extends Module {
         this.gearSetting = this.add(new BooleanSetting("Gear", true, gearVisibility));
         Predicate<Object> hintsVisibility = ignored -> this.elementsSetting.isExpanded();
         this.hintsSetting = this.add(new BooleanSetting("Hints", true, hintsVisibility));
+        // Rounded (squircle) corners for every client surface. The master switch restores plain
+        // right angles when it is off. The per-element toggles here cover ClickGUI surfaces; the
+        // HUD toggle lives on the HUD module, next to the other HUD presentation settings.
+        BooleanSetting roundedOption = new BooleanSetting("Rounded", true);
+        roundedOption.markVisibilityDependency();
+        this.roundedSetting = this.add(roundedOption);
+        Predicate<Object> cornerVisibility = ignored -> this.roundedSetting.getValue();
+        this.cornerRadiusSetting = this.add(new NumberSetting<>("CornerRadius", 3, 1, 16, cornerVisibility)
+                .dependsOn(this.roundedSetting));
+        this.cornerSmoothingSetting = this.add(
+                new NumberSetting<>("CornerSmoothing", 4.0F, 2.0F, 8.0F, cornerVisibility)
+                        .dependsOn(this.roundedSetting));
+        this.roundedPanelsSetting = this.add(new BooleanSetting("RoundedPanels", true, cornerVisibility)
+                .dependsOn(this.roundedSetting));
+        this.roundedButtonsSetting = this.add(new BooleanSetting("RoundedButtons", true, cornerVisibility)
+                .dependsOn(this.roundedSetting));
+        this.roundedInputsSetting = this.add(new BooleanSetting("RoundedInputs", true, cornerVisibility)
+                .dependsOn(this.roundedSetting));
         BooleanSetting soundsOption = new BooleanSetting("Sounds", true);
         soundsOption.markAsGroup();
         soundsOption.markVisibilityDependency();

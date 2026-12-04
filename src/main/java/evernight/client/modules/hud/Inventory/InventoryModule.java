@@ -25,6 +25,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import evernight.client.render.color.ColorUtils;
 import evernight.client.render.font.FontRenderer;
+import evernight.client.render.gui.GuiCorners;
 import evernight.client.render.gui.GuiDrawUtils;
 import evernight.client.render.hud.ResizableHudWidgetRenderer;
 import evernight.client.render.shader.PostProcessShaderPass;
@@ -254,9 +255,11 @@ public class InventoryModule extends HudWidgetModule {
         float outlineAlpha = outlineForAlpha.getAlpha();
         Color outlineColor = ColorUtils.withAlpha(outline, outlineAlpha / 255.0F * opacity);
         float[] dimensions = this.calculateDimensions();
-        GuiDrawUtils.fillRect(poses, 0.0F, 0.0F, dimensions[0], dimensions[1], backgroundColor);
+        GuiCorners.fill(poses, 0.0F, 0.0F, dimensions[0], dimensions[1], backgroundColor.hashCode(),
+                GuiCorners.Target.HUD);
         float outlineX = -1.0F;
-        GuiDrawUtils.drawRectOutline(poses, outlineX, -1.0F, dimensions[0], dimensions[1], outlineColor);
+        GuiCorners.outline(poses, outlineX, -1.0F, dimensions[0], dimensions[1], outlineColor,
+                GuiCorners.Target.HUD);
         GuiDrawUtils.flush();
         RenderUtils.clearColor(PostProcessShaderPass.POST_TARGET, Color.black);
         RenderUtils.clearDepth(PostProcessShaderPass.POST_TARGET);

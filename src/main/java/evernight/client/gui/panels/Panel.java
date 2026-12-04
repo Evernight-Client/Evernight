@@ -24,6 +24,7 @@ import evernight.client.render.color.Catppuccin;
 import evernight.client.render.color.ColorUtils;
 import evernight.client.render.font.FontRenderer;
 import evernight.client.render.gui.GuiDrawUtils;
+import evernight.client.render.gui.GuiCorners;
 import evernight.client.render.gui.GuiScaleUtils;
 
 public class Panel implements RegistryContainer<GuiElement>, GuiElement, NamedEntry {
@@ -307,8 +308,10 @@ public class Panel implements RegistryContainer<GuiElement>, GuiElement, NamedEn
         this.headerAlphaAnimation.setTarget(expansionValue
                 > 0.25F || this.isMouseOverHeader(mouseX, mouseY), 200L);
         float headerVerticalOffset = this.getUiModule().lineSetting.getValue() ? 0.0F : 0.5F;
-        GuiDrawUtils.fillRect(poseStack, this.x, this.y, this.x + this.getWidth(), this.y
-                + this.getHeaderHeight() + headerVerticalOffset, this.applyHeaderAlpha(uiColor));
+        boolean hasBody = expansionValue > 0.0F && !this.children.isEmpty();
+        GuiCorners.fill(poseStack, this.x, this.y, this.x + this.getWidth(), this.y
+                + this.getHeaderHeight() + headerVerticalOffset, this.applyHeaderAlpha(uiColor).hashCode(),
+                GuiCorners.Target.PANEL, true, !hasBody);
         FontRenderer.INSTANCE.drawWithShadow(poseStack, this.getTitle(), this.x + (2), this.y
                 + this.getHeaderHeight() / 2.0F - FontRenderer.INSTANCE.getHeight() / 2.0F
                 + headerVerticalOffset, this.applyHeaderAlpha(Catppuccin.TEXT));
@@ -319,8 +322,9 @@ public class Panel implements RegistryContainer<GuiElement>, GuiElement, NamedEn
         }
         Color backgroundColor = UIModule.INSTANCE.backgroundSetting.getValue();
         if (expansionValue > 0.0F && !this.children.isEmpty()) {
-            GuiDrawUtils.fillRect(poseStack, this.x, this.y + this.getHeaderHeight(), this.x
-                    + this.getWidth(), this.y + this.height + 0.5F, backgroundColor);
+            GuiCorners.fill(poseStack, this.x, this.y + this.getHeaderHeight(), this.x
+                    + this.getWidth(), this.y + this.height + 0.5F, backgroundColor.hashCode(),
+                    GuiCorners.Target.PANEL, false, true);
             this.children.forEach(child -> {
                         if (this.isChildVisible(child)) {
                             child.update(mouseX, mouseY);
@@ -349,8 +353,9 @@ public class Panel implements RegistryContainer<GuiElement>, GuiElement, NamedEn
             if (outlineHeight <= this.getHeaderHeight() + (2)) {
                 outlineHeight = this.getHeaderHeight();
             }
-            GuiDrawUtils.drawRectOutline(poseStack, this.x - 1, this.y - 1, this.x
-                    + this.getWidth(), this.y + outlineHeight, this.applyHeaderAlpha(uiColor));
+            GuiCorners.outline(poseStack, this.x - 1, this.y - 1, this.x
+                    + this.getWidth(), this.y + outlineHeight, this.applyHeaderAlpha(uiColor),
+                    GuiCorners.Target.PANEL);
         }
         poseStack.popPose();
         this.recoverScrollOffset();

@@ -10,6 +10,7 @@ import evernight.client.modules.exploit.NewChunks.ChunkKind;
 import evernight.client.modules.exploit.NewChunks.DetectedChunk;
 import evernight.client.modules.exploit.NewChunks.NewChunksModule;
 import evernight.client.render.color.ColorUtils;
+import evernight.client.render.gui.GuiCorners;
 import evernight.client.render.gui.GuiDrawUtils;
 import evernight.client.render.util.RenderUtils;
 import evernight.client.render.hud.ResizableHudWidgetRenderer;
@@ -112,7 +113,6 @@ public class MapModule extends HudWidgetModule {
             RenderUtils.setColorAlpha(255);
             GuiDrawUtils.flush();
             RenderUtils.setColorAlpha(previousRenderState);
-            RenderUtils backgroundRenderer = RenderUtils.INSTANCE;
             Setting<Float> backgroundWidthOption = this.widthSetting;
             Float backgroundWidth = backgroundWidthOption.getValue();
             float rectangleWidth = backgroundWidth;
@@ -120,9 +120,9 @@ public class MapModule extends HudWidgetModule {
             Float backgroundHeight = backgroundHeightOption.getValue();
             float rectangleHeight = backgroundHeight;
             Setting<Color> backgroundColorOption = this.backgroundSetting;
-            backgroundRenderer.fillRect(
-                    poses, 0.0F, 0.0F, rectangleWidth, rectangleHeight, backgroundColorOption.getValue());
-            RenderUtils outlineRenderer = RenderUtils.INSTANCE;
+            GuiCorners.fill(
+                    poses, 0.0F, 0.0F, rectangleWidth, rectangleHeight,
+                    backgroundColorOption.getValue().hashCode(), GuiCorners.Target.HUD);
             float outlineX = -1.0F;
             float outlineY = -1.0F;
             Setting<Float> outlineWidthOption = this.widthSetting;
@@ -132,8 +132,9 @@ public class MapModule extends HudWidgetModule {
             Float outlineHeight = outlineHeightOption.getValue();
             rectangleHeight = outlineHeight;
             Setting<Color> outlineColorOption = this.outlineSetting;
-            outlineRenderer.drawRectOutline(
-                    poses, outlineX, outlineY, rectangleWidth, rectangleHeight, outlineColorOption.getValue());
+            GuiCorners.outline(
+                    poses, outlineX, outlineY, rectangleWidth, rectangleHeight,
+                    outlineColorOption.getValue(), GuiCorners.Target.HUD);
             Setting<Float> centerWidthOption = this.widthSetting;
             Float centerWidth = centerWidthOption.getValue();
             float mapWidth = centerWidth;

@@ -33,7 +33,8 @@ alpha 为 0 的矩形会被**跳过**。
 - `drawText(poseStack, String, int x, int y, int color, boolean shadow)`：**原版字体**，不受 Fonts 影响。
 - `getLineVertices()` / `flush()` / `flush(boolean flushText)` / `flush(RenderType, boolean)`。
 - `RenderUtils.INSTANCE.fillRect(poses, left, top, right, bottom[, z], color/Color)`：立即提交版（`ClientRenderTypes.gui()`），需严控层序时用。
-- 仓库**没有**圆角/圆形 helper（grep 不到 `drawRoundedRect`/`drawCircle`/`fillCircle`），别臆造；现有界面是 `fillRect` + `drawRectOutline` 拼的。`VertexGeometry.forEachCircleSegment` 是顶点几何迭代，不是 GUI helper。
+- 圆角：**统一走 `GuiCorners`**（`client/render/gui/GuiCorners.java`），不要自己拼 corner 几何。`fill(poseStack, l, t, r, b, int color, Target)`、`fill(…, Target, boolean roundTop, boolean roundBottom)`（面板标题/内容拼合时只圆外侧）、`fillGradient(poseStack, l, t, r, b, topColor, bottomColor, Target)`、`outline(poseStack, l, t, r, b, Color, Target)`。`Target` 取 `HUD`/`PANEL`/`BUTTON`/`INPUT`，由 UI 模块的 `Rounded` 总开关 + 各细分开关决定是否生效、半径与超椭圆指数；HUD 另受 HUD 模块 `HudRounded` 控制。形状是连续曲率超椭圆（`Superellipse`），直接写进 `GuiDrawUtils` 的四边形批，层序与 `fillRect` 一致。整体关闭时自动回退成 `fillRect`/`drawRectOutline`。
+- 仓库**没有**通用圆形 helper（grep 不到 `drawCircle`/`fillCircle`），圆形装饰仍需 `VertexGeometry.forEachCircleSegment` 之类的顶点几何自己生成。
 
 ## 3. 字体渲染
 
