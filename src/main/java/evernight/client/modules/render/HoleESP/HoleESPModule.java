@@ -24,7 +24,6 @@ import java.util.Iterator;
 import java.util.function.Predicate;
 import evernight.client.settings.core.NamedEntry;
 import evernight.client.settings.core.Setting;
-import evernight.client.settings.core.SettingLabelCondition;
 import evernight.client.settings.types.BooleanSetting;
 import evernight.client.settings.types.ColorSetting;
 import evernight.client.settings.types.EnumSetting;
@@ -58,7 +57,6 @@ public class HoleESPModule extends Module {
         this.heightSetting = this.add(new NumberSetting<>("Height", 0.0F, -1.0F, 1.0F).withUnit("m"));
         String radiusKey = "Radius";
         this.radiusSetting = this.add(new NumberSetting<>(radiusKey, 10, 1, 16).withUnit("m"));
-        this.radiusSetting.setBoundaryLabel("Unlimited", SettingLabelCondition.MAX);
         this.bloomSetting = this.add(new BooleanSetting("Bloom", false));
         this.hideOwnSetting = this.add(new BooleanSetting("HideOwn", false));
         this.fadeSetting = this.add(new BooleanSetting("Fade", false).markVisibilityDependency());
@@ -112,8 +110,7 @@ public class HoleESPModule extends Module {
                 continue;
             }
             BlockPos rangePosition = hole.pos();
-            double rangeRadius = this.radiusSetting.isAtMaximum()
-                    ? Double.MAX_VALUE : (this.radiusSetting.getValue()).intValue();
+            double rangeRadius = (this.radiusSetting.getValue()).intValue();
             if (rangePosition.closerToCenterThan(cameraPosition, rangeRadius)) {
                 AABB playerBounds = ClientAccess.evernightMinecraft.player.getBoundingBox();
                 AABB ownIntersectionBounds = hole.bounds();
@@ -151,8 +148,7 @@ public class HoleESPModule extends Module {
                         if (cameraDistance >= configuredFadeRadius.floatValue() || fadeOwnHole) {
                             float cameraDistanceAsFloat = (float) cameraDistance;
                             float fadeRadiusAsFloat = (this.fadeRadiusSetting.getValue());
-                            float radiusAsFloat = this.radiusSetting.isAtMaximum()
-                                    ? 4096.0F : (this.radiusSetting.getValue()).intValue();
+                            float radiusAsFloat = (this.radiusSetting.getValue()).intValue();
                             float alphaFactor = 1.0F
                                     - MathUtils.rangeProgress(cameraDistanceAsFloat, fadeRadiusAsFloat, radiusAsFloat);
                             if (fadeOwnHole) {
