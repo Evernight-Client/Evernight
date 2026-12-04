@@ -69,8 +69,8 @@ import evernight.client.modules.player.Nuker.NukerModule;
  *
  * <p>Tool selection is not done here: the AutoTool module is enabled alongside (setting
  * {@code LinkAutoTool}) and owns the hand, including its ore enchantment choice (fortune or silk touch)
- * and the "silk touch for ender chests" rule. Baritone's own auto tool stays off so the two never fight
- * over the hotbar.
+ * and the "silk touch for ender chests" rule. While AutoTool is linked Baritone's own auto tool stays
+ * off so the two never fight over the hotbar; when it is not linked Baritone takes the hand back.
  */
 public final class AutoMiningModule extends Module {
     private static InventoryCleanerModule inventoryCleanerModule;
@@ -124,6 +124,7 @@ public final class AutoMiningModule extends Module {
     private boolean autoEatLinked;
     private AuraWeaponChoice previousAuraWeaponMode;
     private String appliedYRange;
+    private boolean pendingProfileRefresh;
     private Item storageTarget = Items.DIAMOND;
     private BlockPos placedPos;
     private BlockPos pendingTablePos;
@@ -137,7 +138,7 @@ public final class AutoMiningModule extends Module {
         this.maxYSetting = this.add(new NumberSetting<>("MaxY", 16, -64, 320));
         Predicate<Integer> pickaxeThresholdVisibility = unused -> this.modeSetting.getValue() == AutoMiningMode.ANCIENT_DEBRIS;
         this.pickaxeThresholdSetting = this.add(new NumberSetting<>("PickaxeThreshold", 200, 50, 500, pickaxeThresholdVisibility));
-        this.avoidSetting = this.add(new BooleanSetting("Avoid", true).markAsGroup());
+        this.avoidSetting = this.add(new BooleanSetting("Avoid", true).markVisibilityDependency());
         this.avoidMobsSetting = this.add(new BooleanSetting("AvoidMobs", true).dependsOn(this.avoidSetting));
         this.avoidBlocksSetting = this.add(new BooleanSetting("AvoidBlocks", true).dependsOn(this.avoidSetting));
         Predicate<Boolean> avoidDeepDarkVisibility = unused -> this.modeSetting.getValue() == AutoMiningMode.DIAMOND;
@@ -146,7 +147,7 @@ public final class AutoMiningModule extends Module {
         this.placeRotateSetting = this.add(new BooleanSetting("PlaceRotate", true));
         this.craftDelaySetting = this.add(new NumberSetting<>("CraftDelay", 150, 0, 1500).withUnit("ms"));
         this.debugOutputSetting = this.add(new BooleanSetting("DebugOutput", false));
-        this.linkSetting = this.add(new BooleanSetting("Link", true).markAsGroup());
+        this.linkSetting = this.add(new BooleanSetting("Link", true).markVisibilityDependency());
         BooleanSetting linkInventoryCleaner = new BooleanSetting("LinkInventoryCleaner", true);
         linkInventoryCleaner.setConfigName("LinkAutoDrop");
         this.linkInventoryCleanerSetting = this.add(linkInventoryCleaner.dependsOn(this.linkSetting));
@@ -159,6 +160,15 @@ public final class AutoMiningModule extends Module {
         this.modeSetting.setChangeCallback(this::onModeChanged);
         this.minYSetting.setChangeCallback(this::onYRangeChanged);
         this.maxYSetting.setChangeCallback(this::onYRangeChanged);
+        this.avoidSetting.setChangeCallback(this::onAvoidChanged);
+        this.avoidMobsSetting.setChangeCallback(this::onAvoidChanged);
+        this.avoidBlocksSetting.setChangeCallback(this::onAvoidChanged);
+        this.avoidDeepDarkSetting.setChangeCallback(this::onAvoidChanged);
+        this.linkSetting.setChangeCallback(this::onLinkSettingChanged);
+        this.linkInventoryCleanerSetting.setChangeCallback(this::onLinkSettingChanged);
+        this.linkAuraSetting.setChangeCallback(this::onLinkSettingChanged);
+        this.linkAutoToolSetting.setChangeCallback(this::onLinkSettingChanged);
+        this.linkAutoEatSetting.setChangeCallback(this::onLinkSettingChanged);
         this.storageChain = new StorageChainController(this.storageHost, new BaritoneBlockTask());
     }
 
@@ -201,15 +211,10 @@ public final class AutoMiningModule extends Module {
         }
         this.warnAboutConflicts();
 
-        ClientContext.baritoneBridge.applyMiningProfile(
-                this.avoidMobsSetting.getValue(),
-                this.avoidBlocksSetting.getValue(),
-                false,
-                this.minYSetting.getValue(),
-                this.maxYSetting.getValue());
+        this.applyMiningProfile();
         this.resetState();
         this.updateStorageTarget();
-        this.linkModules();
+        this.applyLinkSettings();
         this.state = AutoMiningState.MINING;
         this.startMining();
         this.notify("Started", this.modeSetting.getValue().getDisplayName());
@@ -263,36 +268,78 @@ public final class AutoMiningModule extends Module {
         this.craftingAvailable = true;
         this.noShulkerPrompted = false;
         this.appliedYRange = null;
+        this.pendingProfileRefresh = false;
         this.placedPos = null;
         this.pendingTablePos = null;
         this.escapeTarget = null;
         AutoMiningCrafting.invalidateCache();
     }
 
-    private void linkModules() {
-        if (this.linkInventoryCleanerSetting.getValue()
-                && inventoryCleanerModule != null && !inventoryCleanerModule.isToggled()) {
-            inventoryCleanerModule.enable();
-            this.inventoryCleanerLinked = true;
-        }
-        if (this.linkAuraSetting.getValue() && auraModule != null) {
-            if (this.previousAuraWeaponMode == null) {
-                this.previousAuraWeaponMode = auraModule.getWeaponMode();
+    /**
+     * Brings every linked module in line with the {@code Link} master switch and its sub options,
+     * enabling or disabling only the modules this one owns. Runs again whenever one of those options
+     * changes so the switch takes effect while the miner is already running.
+     */
+    private void applyLinkSettings() {
+        if (auraModule != null) {
+            if (this.isLinkEnabled(this.linkAuraSetting)) {
+                if (this.previousAuraWeaponMode == null) {
+                    this.previousAuraWeaponMode = auraModule.getWeaponMode();
+                }
+                auraModule.applySwapWeaponMode();
+                if (!auraModule.isToggled()) {
+                    auraModule.enable();
+                    this.auraLinked = true;
+                }
+            } else {
+                if (this.previousAuraWeaponMode != null) {
+                    auraModule.setWeaponMode(this.previousAuraWeaponMode);
+                    this.previousAuraWeaponMode = null;
+                }
+                if (this.auraLinked && auraModule.isToggled()) {
+                    auraModule.disable();
+                }
+                this.auraLinked = false;
             }
-            auraModule.applySwapWeaponMode();
-            if (!auraModule.isToggled()) {
-                auraModule.enable();
-                this.auraLinked = true;
+        }
+        this.inventoryCleanerLinked = this.applyBooleanLink(this.inventoryCleanerLinked,
+                this.isLinkEnabled(this.linkInventoryCleanerSetting), inventoryCleanerModule);
+        this.autoToolLinked = this.applyBooleanLink(this.autoToolLinked,
+                this.isLinkEnabled(this.linkAutoToolSetting), autoToolModule);
+        this.autoEatLinked = this.applyBooleanLink(this.autoEatLinked,
+                this.isLinkEnabled(this.linkAutoEatSetting), autoEatModule);
+    }
+
+    /**
+     * @return whether the module is owned by this one and was just enabled, or was already owned
+     */
+    private boolean applyBooleanLink(boolean owned, boolean wanted, Module module) {
+        if (module == null) {
+            return false;
+        }
+        if (wanted) {
+            if (!module.isToggled()) {
+                module.enable();
+                return true;
             }
+            return owned;
         }
-        if (this.linkAutoToolSetting.getValue() && autoToolModule != null && !autoToolModule.isToggled()) {
-            autoToolModule.enable();
-            this.autoToolLinked = true;
+        if (owned && module.isToggled()) {
+            module.disable();
         }
-        if (this.linkAutoEatSetting.getValue() && autoEatModule != null && !autoEatModule.isToggled()) {
-            autoEatModule.enable();
-            this.autoEatLinked = true;
+        return false;
+    }
+
+    /**
+     * Applies the {@code Link} master switch and its options while the miner runs. Baritone's own auto
+     * tool follows the AutoTool option, so the profile is refreshed along with the linked modules.
+     */
+    private void onLinkSettingChanged() {
+        if (!this.isToggled() || this.isWorldUnavailable()) {
+            return;
         }
+        this.applyLinkSettings();
+        this.refreshMiningProfile();
     }
 
     private void unlinkModules() {
@@ -346,7 +393,7 @@ public final class AutoMiningModule extends Module {
             return;
         }
         if (this.modeSetting.getValue() == AutoMiningMode.DIAMOND
-                && this.avoidDeepDarkSetting.getValue()
+                && this.isAvoidDeepDarkEnabled()
                 && (this.state == AutoMiningState.MINING || this.state == AutoMiningState.IDLE)
                 && AutoMiningEscape.isDeepDark(ClientAccess.evernightMinecraft.player.blockPosition())) {
             this.storageChain.cancel();
@@ -421,6 +468,72 @@ public final class AutoMiningModule extends Module {
             this.appliedYRange = minY + "~" + maxY;
             this.notify("YRangeChanged", label, String.valueOf(minY), String.valueOf(maxY));
         }
+    }
+
+    /**
+     * Pushes the mining profile to Baritone. The {@code Avoid} master switch gates every avoidance
+     * option below it: when it is off the miner asks Baritone to avoid nothing, no matter how the
+     * individual options are set. Baritone's own auto tool is only enabled while AutoTool is not
+     * linked, so the miner still swaps tools when the {@code Link} master switch is off.
+     */
+    private void applyMiningProfile() {
+        ClientContext.baritoneBridge.applyMiningProfile(
+                this.isAvoidMobsEnabled(),
+                this.isAvoidBlocksEnabled(),
+                this.baritoneAutoTool(),
+                this.minYSetting.getValue(),
+                this.maxYSetting.getValue());
+    }
+
+    private boolean isAvoidMobsEnabled() {
+        return this.avoidSetting.getValue() && this.avoidMobsSetting.getValue();
+    }
+
+    private boolean isAvoidBlocksEnabled() {
+        return this.avoidSetting.getValue() && this.avoidBlocksSetting.getValue();
+    }
+
+    private boolean isAvoidDeepDarkEnabled() {
+        return this.avoidSetting.getValue() && this.avoidDeepDarkSetting.getValue();
+    }
+
+    /**
+     * @return whether the {@code Link} master switch and the given sub option both allow linking
+     */
+    private boolean isLinkEnabled(Setting<Boolean> linkSetting) {
+        return this.linkSetting.getValue() && linkSetting.getValue();
+    }
+
+    private boolean baritoneAutoTool() {
+        return !this.isLinkEnabled(this.linkAutoToolSetting) || autoToolModule == null;
+    }
+
+    /**
+     * Re-applies the mining profile so switch changes reach the running mine process. The profile is
+     * restored first because Baritone only remembers the original values once; without the restore a
+     * newly disabled option could not reset what the previous profile had set.
+     *
+     * <p>While the pickaxe repair mines quartz in its own Y band the refresh is deferred, so the switch
+     * change cannot reset that band; {@link #finishRepair()} picks it up again.
+     */
+    private void refreshMiningProfile() {
+        if (this.state == AutoMiningState.REPAIRING_PICKAXE) {
+            this.pendingProfileRefresh = true;
+            return;
+        }
+        ClientContext.baritoneBridge.restoreMiningProfile();
+        this.applyMiningProfile();
+    }
+
+    /**
+     * Re-applies the mining profile so the {@code Avoid} switch and its options reach the running mine
+     * process.
+     */
+    private void onAvoidChanged() {
+        if (!this.isToggled() || this.isWorldUnavailable()) {
+            return;
+        }
+        this.refreshMiningProfile();
     }
 
     /**
@@ -511,6 +624,10 @@ public final class AutoMiningModule extends Module {
         this.quartzCraftFailures = 0;
         this.notify("PickaxeRepaired");
         this.state = AutoMiningState.MINING;
+        if (this.pendingProfileRefresh) {
+            this.pendingProfileRefresh = false;
+            this.refreshMiningProfile();
+        }
         this.startMining();
     }
 

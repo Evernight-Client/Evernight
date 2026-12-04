@@ -128,7 +128,7 @@ public final class AutoSandModule extends Module {
         this.retryTimeoutSetting = this.add(new NumberSetting<>("RetryTimeout", 30, 5, 300).withUnit("s"));
         this.thresholdSetting = this.add(new NumberSetting<>("Threshold", 100, 10, 500));
         this.rotateSetting = this.add(new BooleanSetting("Rotate", true));
-        this.linkSetting = this.add(new BooleanSetting("Link", true).markAsGroup());
+        this.linkSetting = this.add(new BooleanSetting("Link", true).markVisibilityDependency());
         BooleanSetting linkCleaner = new BooleanSetting("LinkInventoryCleaner", true);
         linkCleaner.setConfigName("LinkAutoDrop");
         this.linkInventoryCleanerSetting = this.add(linkCleaner.dependsOn(this.linkSetting));
@@ -139,6 +139,7 @@ public final class AutoSandModule extends Module {
         this.debugOutputSetting = this.add(new BooleanSetting("DebugOutput", false));
 
         this.targetsSetting.setChangeCallback(this::onTargetsChanged);
+        this.linkSetting.setChangeCallback(this::onLinkSettingChanged);
         this.linkInventoryCleanerSetting.setChangeCallback(this::onLinkSettingChanged);
         this.linkAuraSetting.setChangeCallback(this::onLinkSettingChanged);
         this.linkAutoToolSetting.setChangeCallback(this::onLinkSettingChanged);
@@ -535,9 +536,14 @@ public final class AutoSandModule extends Module {
         this.applyLinkSettings();
     }
 
+    /**
+     * Brings every linked module in line with the {@code Link} master switch and its sub options,
+     * enabling or disabling only the modules this one owns. Runs again whenever one of those options
+     * changes so the switch takes effect while the miner is already running.
+     */
     private void applyLinkSettings() {
         if (auraModule != null) {
-            if (this.linkAuraSetting.getValue()) {
+            if (this.isLinkEnabled(this.linkAuraSetting)) {
                 if (this.previousAuraWeaponMode == null) {
                     this.previousAuraWeaponMode = auraModule.getWeaponMode();
                 }
@@ -558,11 +564,11 @@ public final class AutoSandModule extends Module {
             }
         }
         this.autoToolLinked = this.applyBooleanLink(this.autoToolLinked,
-                this.linkAutoToolSetting.getValue(), autoToolModule);
+                this.isLinkEnabled(this.linkAutoToolSetting), autoToolModule);
         this.autoEatLinked = this.applyBooleanLink(this.autoEatLinked,
-                this.linkAutoEatSetting.getValue(), autoEatModule);
+                this.isLinkEnabled(this.linkAutoEatSetting), autoEatModule);
         this.inventoryCleanerLinked = this.applyBooleanLink(this.inventoryCleanerLinked,
-                this.linkInventoryCleanerSetting.getValue(), inventoryCleanerModule);
+                this.isLinkEnabled(this.linkInventoryCleanerSetting), inventoryCleanerModule);
         if (!this.isWorldUnavailable()) {
             LocalPlayer player = ClientAccess.evernightMinecraft.player;
             ClientContext.baritoneBridge.applyMiningProfile(false, false,
@@ -570,8 +576,15 @@ public final class AutoSandModule extends Module {
         }
     }
 
+    /**
+     * @return whether the {@code Link} master switch and the given sub option both allow linking
+     */
+    private boolean isLinkEnabled(Setting<Boolean> linkSetting) {
+        return this.linkSetting.getValue() && linkSetting.getValue();
+    }
+
     private boolean baritoneAutoTool() {
-        return !this.linkAutoToolSetting.getValue() || autoToolModule == null;
+        return !this.isLinkEnabled(this.linkAutoToolSetting) || autoToolModule == null;
     }
 
     private boolean applyBooleanLink(boolean owned, boolean wanted, Module module) {
