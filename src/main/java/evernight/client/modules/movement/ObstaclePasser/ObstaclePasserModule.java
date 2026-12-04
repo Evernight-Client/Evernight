@@ -60,7 +60,7 @@ public final class ObstaclePasserModule extends Module {
         this.ySetting = this.add(new NumberSetting<>("Y", -1, -1, 128));
         this.maxTravelSetting = this.add(new NumberSetting<>("MaxTravel", 12, 6, 15));
         this.loadedChunksTimer = new ElapsedTimer();
-        this.ySetting.setBoundaryLabel("~", SettingLabelCondition.MIN);
+        this.ySetting.setBoundaryLabel("Auto", SettingLabelCondition.MIN);
         this.alignSetting.setChangeCallback(() -> this.alignmentDirection = null);
     }
 

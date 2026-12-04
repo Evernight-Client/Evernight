@@ -1223,6 +1223,7 @@
   "evernight.descriptions.settings.Nuker.Flatten": "Only mines blocks at or above your Y level.",
   "evernight.descriptions.settings.Nuker.Rotate": "Rotates your view toward each block before breaking it.",
   "evernight.descriptions.settings.Nuker.StrictDirection": "Only mines faces that are visible to your current position.",
+  "evernight.descriptions.settings.ObstaclePasser.Y": "Y level used for obstacle passes; Auto uses the anchor's height.",
   "evernight.descriptions.settings.Printer.Rotate": "Turns toward the block before placing it.",
   "evernight.descriptions.settings.Printer.PrintingRange": "Radius around the player to scan the projection for missing blocks, 1 to 6.",
   "evernight.descriptions.settings.Printer.InventorySwap": "Search the whole inventory and swap items invisibly instead of switching hotbar slots.",

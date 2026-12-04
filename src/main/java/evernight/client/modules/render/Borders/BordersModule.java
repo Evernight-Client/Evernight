@@ -34,7 +34,7 @@ public class BordersModule extends Module {
         this.mapSizeSetting = this.add(new NumberSetting<>("MapSize", 0, 0, 4));
         this.levelSetting = this.add(new NumberSetting<>("Level", -1, -1, 320));
         SettingLabelCondition minimumBoundary = SettingLabelCondition.MIN;
-        this.levelSetting.setBoundaryLabel("~", minimumBoundary);
+        this.levelSetting.setBoundaryLabel("Auto", minimumBoundary);
     }
 
     private static int getChunkRegionSize() {

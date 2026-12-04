@@ -1223,6 +1223,7 @@
   "evernight.descriptions.settings.Nuker.Flatten": "只破坏位于自身 Y 高度及以上的方块",
   "evernight.descriptions.settings.Nuker.Rotate": "破坏前自动转向目标方块",
   "evernight.descriptions.settings.Nuker.StrictDirection": "只挖掘从当前位置可见的面",
+  "evernight.descriptions.settings.ObstaclePasser.Y": "越障路径使用的 Y 高度；自动时使用锚点所在高度",
   "evernight.descriptions.settings.Printer.Rotate": "放置前转向目标方块",
   "evernight.descriptions.settings.Printer.PrintingRange": "以玩家为中心扫描投影缺失方块的半径，范围 1~6",
   "evernight.descriptions.settings.Printer.InventorySwap": "从整个背包查找方块，并用背包交换代替切换快捷栏",
