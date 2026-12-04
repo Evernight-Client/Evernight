@@ -157,9 +157,9 @@ public class ChamsModule extends Module {
         this.fadeRadiusSetting = this.add(new NumberSetting<>("FadeRadius", 75, 1, 100).withUnit("%").dependsOn(fadeRegistered));
         Setting<Boolean> modelRegistered = this.add(new BooleanSetting("Model", true).markVisibilityDependency());
         this.modelSetting = modelRegistered;
-        Setting<Boolean> xQZRegistered = this.add(new BooleanSetting("XQZ", false).dependsOn(modelRegistered));
+        Setting<Boolean> xQZRegistered = this.add(new BooleanSetting("XQZ", false).markVisibilityDependency().dependsOn(modelRegistered));
         this.xQZSetting = xQZRegistered;
-        this.opacitySetting = this.add(new NumberSetting<>("Opacity", 100, 0, 100).withUnit("%").dependsOn(modelRegistered, xQZRegistered));
+        this.opacitySetting = this.add(new NumberSetting<>("Opacity", 100, 0, 100).withUnit("%").dependsOn(xQZRegistered));
         Setting<Boolean> shineRegistered = this.add(new BooleanSetting("Shine", false).markVisibilityDependency().dependsOn(modelRegistered));
         this.shineSetting = shineRegistered;
         this.speedSetting = this.add(new NumberSetting<>("Speed", 0.5F, 0.0F, 2.0F).dependsOn(modelRegistered, shineRegistered));
