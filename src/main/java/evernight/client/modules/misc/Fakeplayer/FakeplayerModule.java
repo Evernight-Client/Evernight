@@ -34,7 +34,9 @@ public final class FakeplayerModule extends Module {
     public FakeplayerModule() {
         super("Fakeplayer", ModuleCategory.MISC);
         this.nameSetting = this.add(new StringSetting("Name", "Herobrine"));
-        this.physicsSetting = this.add(new BooleanSetting("Physics", true).markVisibilityDependency());
+        // Physics is off by default: the dummy stands still at its spawn spot until the user opts in.
+        // Knockback and collision are independent of it, so they keep their existing defaults.
+        this.physicsSetting = this.add(new BooleanSetting("Physics", false).markVisibilityDependency());
         this.knockbackSetting = this.add(new BooleanSetting("Knockback", true).dependsOn(this.physicsSetting));
         this.collisionSetting = this.add(new BooleanSetting("Collision", true).dependsOn(this.physicsSetting));
         this.panelSetting = this.add(new BooleanSetting("Panel", false));

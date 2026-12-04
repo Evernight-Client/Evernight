@@ -141,8 +141,9 @@ public final class UIModule extends Module {
         elementsOption.markAsGroup();
         elementsOption.markVisibilityDependency();
         this.elementsSetting = this.add(elementsOption);
-        // Panel rounding lives with the other ClickGUI element decorations.
-        this.panelRoundedSetting = this.add(new BooleanSetting("Rounded", true)
+        // Panel rounding lives with the other ClickGUI element decorations. It is off by default:
+        // square panels are the stock look and rounding stays an opt-in decoration.
+        this.panelRoundedSetting = this.add(new BooleanSetting("Rounded", false)
                 .dependsOn(this.elementsSetting));
         this.aeroSetting = this.add(new BooleanSetting("Aero", true)
                 .dependsOn(this.elementsSetting));
