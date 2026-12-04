@@ -38,8 +38,7 @@ public class CameraTweaksModule extends Module {
         this.skipSetting = this.add(new EnumSetting<>("Skip", CameraTweaksModule.SkipChoice.NONE));
         this.distanceSetting = this.add(new NumberSetting<>("Distance", 4.5F, 0.1F, 10.0F));
         this.smoothTransitionSetting = this.add(new BooleanSetting("SmoothTransition", true));
-        this.scrollSetting = this.add(new BooleanSetting("Scroll", false)
-                .dependsOn(this.clipSetting));
+        this.scrollSetting = this.add(new BooleanSetting("Scroll", false));
         this.clipAnimation = new ClampedInterpolatedFloat(1.3F, true);
         this.setDrawn(false);
     }
@@ -58,7 +57,7 @@ public class CameraTweaksModule extends Module {
 
     @EventHandler
     private void onMouseHandlerOnScrollEvent(MouseHandlerOnScrollEvent event) {
-        if (!this.isClipEnabled() || !this.scrollSetting.getValue()) {
+        if (!this.scrollSetting.getValue()) {
             return;
         }
         Camera camera = ClientAccess.evernightMinecraft.gameRenderer.getMainCamera();
@@ -103,7 +102,7 @@ public class CameraTweaksModule extends Module {
             ClampedInterpolatedFloat animation = this.clipAnimation;
             animation.setValue(0.0F);
         }
-        if (!this.isClipEnabled() || !detached) {
+        if (!detached) {
             this.scrollTargetOffset = this.scrollOffset = 0.0F;
         }
     }
