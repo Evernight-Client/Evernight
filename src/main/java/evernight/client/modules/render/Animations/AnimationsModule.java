@@ -43,11 +43,15 @@ public class AnimationsModule extends Module {
     public final Setting<Float> playerScaleSetting;
     private final Setting<Boolean> smoothCameraSetting;
     private final Setting<Boolean> firstPersonSetting;
+    private final Setting<Float> firstPersonHorizontalFactorSetting;
+    private final Setting<Float> firstPersonVerticalFactorSetting;
     private final Setting<Boolean> secondPersonSetting;
+    private final Setting<Float> secondPersonHorizontalFactorSetting;
+    private final Setting<Float> secondPersonVerticalFactorSetting;
     private final Setting<Boolean> thirdPersonSetting;
+    private final Setting<Float> thirdPersonHorizontalFactorSetting;
+    private final Setting<Float> thirdPersonVerticalFactorSetting;
     private final Setting<Boolean> resetOnPerspectiveChangeSetting;
-    private final Setting<Float> horizontalFactorSetting;
-    private final Setting<Float> verticalFactorSetting;
     private final Setting<Boolean> partsSetting;
     private final Setting<Boolean> innerSetting;
     private final Setting<Boolean> outerSetting;
@@ -64,15 +68,26 @@ public class AnimationsModule extends Module {
     public AnimationsModule() {
         super("Animations", ModuleCategory.RENDER);
         this.smoothCameraSetting = this.add(new BooleanSetting("SmoothCamera", false).markVisibilityDependency());
-        this.firstPersonSetting = this.add(new BooleanSetting("FirstPerson", false).dependsOn(this.smoothCameraSetting));
-        this.secondPersonSetting = this.add(new BooleanSetting("SecondPerson", true).dependsOn(this.smoothCameraSetting));
-        this.thirdPersonSetting = this.add(new BooleanSetting("ThirdPerson", true).dependsOn(this.smoothCameraSetting));
+        this.firstPersonSetting = this.add(
+                new BooleanSetting("FirstPerson", false).markVisibilityDependency().dependsOn(this.smoothCameraSetting));
+        this.firstPersonHorizontalFactorSetting = this.add(new NumberSetting<>(
+                "FirstPersonHorizontalFactor", 0.9F, 0.0F, 1.0F).dependsOn(this.firstPersonSetting));
+        this.firstPersonVerticalFactorSetting = this.add(new NumberSetting<>(
+                "FirstPersonVerticalFactor", 0.93F, 0.0F, 1.0F).dependsOn(this.firstPersonSetting));
+        this.secondPersonSetting = this.add(new BooleanSetting("SecondPerson", true)
+                .markVisibilityDependency().dependsOn(this.smoothCameraSetting));
+        this.secondPersonHorizontalFactorSetting = this.add(new NumberSetting<>(
+                "SecondPersonHorizontalFactor", 0.9F, 0.0F, 1.0F).dependsOn(this.secondPersonSetting));
+        this.secondPersonVerticalFactorSetting = this.add(new NumberSetting<>(
+                "SecondPersonVerticalFactor", 0.93F, 0.0F, 1.0F).dependsOn(this.secondPersonSetting));
+        this.thirdPersonSetting = this.add(new BooleanSetting("ThirdPerson", true)
+                .markVisibilityDependency().dependsOn(this.smoothCameraSetting));
+        this.thirdPersonHorizontalFactorSetting = this.add(new NumberSetting<>(
+                "ThirdPersonHorizontalFactor", 0.9F, 0.0F, 1.0F).dependsOn(this.thirdPersonSetting));
+        this.thirdPersonVerticalFactorSetting = this.add(new NumberSetting<>(
+                "ThirdPersonVerticalFactor", 0.93F, 0.0F, 1.0F).dependsOn(this.thirdPersonSetting));
         this.resetOnPerspectiveChangeSetting = this.add(
                 new BooleanSetting("ResetOnPerspectiveChange", true).dependsOn(this.smoothCameraSetting));
-        this.horizontalFactorSetting = this.add(
-                new NumberSetting<>("HorizontalFactor", 0.9F, 0.0F, 1.0F).dependsOn(this.smoothCameraSetting));
-        this.verticalFactorSetting = this.add(
-                new NumberSetting<>("VerticalFactor", 0.93F, 0.0F, 1.0F).dependsOn(this.smoothCameraSetting));
         this.crystalsSetting = this.add(new BooleanSetting("Crystals", false).markVisibilityDependency());
         this.floatFactorSetting = this.add(new NumberSetting<>("FloatFactor", 1.0F, 0.0F, 1.0F).dependsOn(this.crystalsSetting));
         this.rotationSpeedSetting = this.add(new NumberSetting<>("RotationSpeed", 1.0F, 0.0F, 6.0F).dependsOn(this.crystalsSetting));
@@ -174,6 +189,22 @@ public class AnimationsModule extends Module {
         };
     }
 
+    private float getHorizontalFactor(CameraType cameraType) {
+        return switch (cameraType) {
+            case FIRST_PERSON -> this.firstPersonHorizontalFactorSetting.getValue();
+            case THIRD_PERSON_FRONT -> this.secondPersonHorizontalFactorSetting.getValue();
+            case THIRD_PERSON_BACK -> this.thirdPersonHorizontalFactorSetting.getValue();
+        };
+    }
+
+    private float getVerticalFactor(CameraType cameraType) {
+        return switch (cameraType) {
+            case FIRST_PERSON -> this.firstPersonVerticalFactorSetting.getValue();
+            case THIRD_PERSON_FRONT -> this.secondPersonVerticalFactorSetting.getValue();
+            case THIRD_PERSON_BACK -> this.thirdPersonVerticalFactorSetting.getValue();
+        };
+    }
+
     // Runs before the other camera overrides (freecam, chorus control, ...) so they still win.
     @EventHandler(priority = 100)
     private void onCameraSetupEvent(CameraSetupEvent event) {
@@ -196,8 +227,8 @@ public class AnimationsModule extends Module {
         if (this.smoothCameraPosition == null || resetForPerspective) {
             this.smoothCameraPosition = targetPosition;
         } else {
-            float horizontalFactor = this.horizontalFactorSetting.getValue();
-            float verticalFactor = this.verticalFactorSetting.getValue();
+            float horizontalFactor = this.getHorizontalFactor(cameraType);
+            float verticalFactor = this.getVerticalFactor(cameraType);
             Vec3 previousPosition = this.smoothCameraPosition;
             this.smoothCameraPosition = new Vec3(
                     previousPosition.x * horizontalFactor + targetPosition.x * (1.0F - horizontalFactor),
