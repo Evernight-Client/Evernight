@@ -176,9 +176,9 @@ public class ShaderModule extends Module {
                 .dependsOn(targetsRegistered, itemsRegistered));
         this.animalsSetting = this.add(new BooleanSetting("Animals", false).dependsOn(targetsRegistered));
         this.hostilesSetting = this.add(new BooleanSetting("Hostiles", false).dependsOn(targetsRegistered));
-        Setting<Boolean> playersRegistered = this.add(new BooleanSetting("Players", false).dependsOn(targetsRegistered));
+        Setting<Boolean> playersRegistered = this.add(new BooleanSetting("Players", false).markVisibilityDependency().dependsOn(targetsRegistered));
         this.playersSetting = playersRegistered;
-        this.selfSetting = this.add(new BooleanSetting("Self", false).dependsOn(targetsRegistered, playersRegistered));
+        this.selfSetting = this.add(new BooleanSetting("Self", false).dependsOn(playersRegistered));
         this.expSetting = this.add(new BooleanSetting("Exp", false).dependsOn(targetsRegistered));
         this.pearlsSetting = this.add(new BooleanSetting("Pearls", false).dependsOn(targetsRegistered));
         this.minecartsSetting = this.add(new BooleanSetting("Minecarts", false).dependsOn(targetsRegistered));

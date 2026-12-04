@@ -110,9 +110,8 @@ public class BetterChatModule extends Module {
         Predicate<Object> bracketsColorVisibility = ignored -> this.timestampsSetting.isExpanded();
         this.bracketsColorSetting = this.add(new ColorSetting("BracketsColor", new Color(-8355712, true), bracketsColorVisibility));
         Predicate<Object> rainbowVisibility = ignored -> this.timestampsSetting.isExpanded();
-        this.rainbowSetting = this.add(new BooleanSetting("Rainbow", false, rainbowVisibility));
-        Predicate<Object> rainbowAmountVisibility = ignored -> this.timestampsSetting.isExpanded() && this.rainbowSetting.getValue();
-        this.rainbowAmountSetting = this.add(new NumberSetting<>("RainbowAmount", 10, 1, 100, rainbowAmountVisibility));
+        this.rainbowSetting = this.add(new BooleanSetting("Rainbow", false, rainbowVisibility).markVisibilityDependency());
+        this.rainbowAmountSetting = this.add(new NumberSetting<>("RainbowAmount", 10, 1, 100).dependsOn(this.rainbowSetting));
         Predicate<Object> leftBracketVisibility = ignored -> this.timestampsSetting.isExpanded();
         this.leftBracketSetting = this.add(new StringSetting("LeftBracket", "<", leftBracketVisibility));
         Predicate<Object> rightBracketVisibility = ignored -> this.timestampsSetting.isExpanded();
@@ -144,10 +143,10 @@ public class BetterChatModule extends Module {
         BooleanSetting highlight = new BooleanSetting("Highlight", false);
         highlight.markVisibilityDependency();
         this.highlightSetting = this.add(highlight);
-        this.selfHighlightSetting = this.add(new BooleanSetting("Self", true).dependsOn(this.highlightSetting));
+        this.selfHighlightSetting = this.add(new BooleanSetting("Self", true).markVisibilityDependency().dependsOn(this.highlightSetting));
+        this.colorSetting = this.add(new ColorSetting("Color", new Color(-43691, true)).dependsOn(this.selfHighlightSetting));
         this.friendsHighlightSetting = this.add(new BooleanSetting("Friends", false).dependsOn(this.highlightSetting));
         this.enemiesHighlightSetting = this.add(new BooleanSetting("Enemies", false).dependsOn(this.highlightSetting));
-        this.colorSetting = this.add(new ColorSetting("Color", new Color(-43691, true)).dependsOn(this.highlightSetting, this.selfHighlightSetting));
         this.longChatHistorySetting = this.add(new BooleanSetting("LongChatHistory", false));
         this.noResetSetting = this.add(new BooleanSetting("NoReset", false));
         this.bounceAnimation = new ClampedInterpolatedFloat(this.speedSetting::getValue, true);

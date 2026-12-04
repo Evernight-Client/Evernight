@@ -71,9 +71,9 @@ public class TrajectoriesModule extends Module {
         this.onlyOwnSetting = this.add(new BooleanSetting("OnlyOwn", true));
         this.predictSetting = this.add(new BooleanSetting("Predict", true));
         this.airborneSetting = this.add(new BooleanSetting("Airborne", false).markVisibilityDependency());
-        this.trailSetting = this.add(new BooleanSetting("Trail", true).dependsOn(this.airborneSetting));
+        this.trailSetting = this.add(new BooleanSetting("Trail", true).markVisibilityDependency().dependsOn(this.airborneSetting));
         this.trailLengthSetting = this.add(new NumberSetting<>("TrailLength", 100, 5, 400)
-                .dependsOn(this.airborneSetting, this.trailSetting));
+                .dependsOn(this.trailSetting));
         this.colorSetting = this.add(new ColorSetting("Color", new Color(-1312974337, true)));
         Setting<Boolean> targets = this.add(new BooleanSetting("Targets", false).markAsGroup().markVisibilityDependency());
         this.bowSetting = this.add(new BooleanSetting("Bow", true).dependsOn(targets));

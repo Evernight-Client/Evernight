@@ -101,10 +101,10 @@ public class ViewModelModule extends Module {
         this.swingSpeedSetting = this.add(new NumberSetting<Double>("Speed", 1.0, 0.1, 3.0).dependsOn(this.swingSetting));
         this.swingProgressSetting = this.add(new BooleanSetting("SwingProgress", false).markVisibilityDependency().dependsOn(this.swingSetting));
         this.staticSetting = this.add(new BooleanSetting("Static", true).dependsOn(this.swingSetting, this.swingProgressSetting));
-        this.mainHandSwingSetting = this.add(new BooleanSetting("MainHand", false).dependsOn(this.swingSetting, this.swingProgressSetting));
-        this.mainHandSwingProgressAmountSetting = this.add(new NumberSetting<>("SwingProgressAmount", 1.0F, 0.0F, 1.0F).dependsOn(this.swingSetting, this.swingProgressSetting, this.mainHandSwingSetting));
-        this.offHandSwingSetting = this.add(new BooleanSetting("OffHand", false).dependsOn(this.swingSetting, this.swingProgressSetting));
-        this.offHandSwingProgressAmountSetting = this.add(new NumberSetting<>("SwingProgressAmount", 1.0F, 0.0F, 1.0F).dependsOn(this.swingSetting, this.swingProgressSetting, this.offHandSwingSetting));
+        this.mainHandSwingSetting = this.add(new BooleanSetting("MainHand", false).markVisibilityDependency().dependsOn(this.swingSetting, this.swingProgressSetting));
+        this.mainHandSwingProgressAmountSetting = this.add(new NumberSetting<>("SwingProgressAmount", 1.0F, 0.0F, 1.0F).dependsOn(this.mainHandSwingSetting));
+        this.offHandSwingSetting = this.add(new BooleanSetting("OffHand", false).markVisibilityDependency().dependsOn(this.swingSetting, this.swingProgressSetting));
+        this.offHandSwingProgressAmountSetting = this.add(new NumberSetting<>("SwingProgressAmount", 1.0F, 0.0F, 1.0F).dependsOn(this.offHandSwingSetting));
         this.miscSetting = this.add(new BooleanSetting("Misc", false).markAsGroup().markVisibilityDependency());
         this.eatMultiplierSetting = this.add(new NumberSetting<>("EatMultiplier", 1.0F, 0.0F, 1.0F).dependsOn(this.miscSetting));
         this.noSwaySetting = this.add(new BooleanSetting("NoSway", false).dependsOn(this.miscSetting));

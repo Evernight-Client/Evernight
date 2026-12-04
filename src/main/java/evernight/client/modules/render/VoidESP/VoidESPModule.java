@@ -52,11 +52,8 @@ public class VoidESPModule extends Module {
         String heightKey = "Height";
         this.heightSetting = this.add(new NumberSetting<>(heightKey, 0, -1, 4).withUnit("m"));
         this.radiusSetting = this.add(new NumberSetting<>("Radius", 10, 1, 16).withUnit("m"));
-        this.fadeSetting = this.add(new BooleanSetting("Fade", true));
-        Predicate<Object> fadeRadiusVisibility = ignored -> {
-            return this.fadeSetting.getValue();
-        };
-        this.fadeRadiusSetting = this.add(new NumberSetting<>("FadeRadius", 7.0F, 1.0F, 16.0F, fadeRadiusVisibility).withUnit("m"));
+        this.fadeSetting = this.add(new BooleanSetting("Fade", true).markVisibilityDependency());
+        this.fadeRadiusSetting = this.add(new NumberSetting<>("FadeRadius", 7.0F, 1.0F, 16.0F).withUnit("m").dependsOn(this.fadeSetting));
         this.colorsSetting = this.add(new BooleanSetting("Colors", true).markAsGroup().markVisibilityDependency());
         Predicate<Object> fillVisibility = ignored -> {
             Setting<Boolean> colors = this.colorsSetting;

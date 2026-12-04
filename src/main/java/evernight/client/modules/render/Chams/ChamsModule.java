@@ -187,9 +187,9 @@ public class ChamsModule extends Module {
         this.extraLayerSetting = this.add(new BooleanSetting("ExtraLayer", false).dependsOn(targetsRegistered, popRegistered));
         this.easeSetting = this.add(new BooleanSetting("Ease", false).dependsOn(targetsRegistered, popRegistered));
         this.deathSetting = this.add(new BooleanSetting("Death", false).dependsOn(targetsRegistered, popRegistered));
-        Setting<Boolean> animateRegistered = this.add(new BooleanSetting("Animate", true).dependsOn(targetsRegistered, popRegistered));
+        Setting<Boolean> animateRegistered = this.add(new BooleanSetting("Animate", true).markVisibilityDependency().dependsOn(targetsRegistered, popRegistered));
         this.animateSetting = animateRegistered;
-        this.boostSetting = this.add(new BooleanSetting("Boost", false).dependsOn(targetsRegistered, popRegistered, animateRegistered));
+        this.boostSetting = this.add(new BooleanSetting("Boost", false).dependsOn(animateRegistered));
         this.timeSetting = this.add(new NumberSetting<>("Time", 1.0F, 0.0F, 5.0F).dependsOn(targetsRegistered, popRegistered));
         this.motionSetting = this.add(new NumberSetting<>("Motion", 0.0F, -8.0F, 8.0F).dependsOn(targetsRegistered, popRegistered));
         Setting<Boolean> rangesRegistered = this.add(new BooleanSetting("Ranges", false).markAsGroup().markVisibilityDependency());

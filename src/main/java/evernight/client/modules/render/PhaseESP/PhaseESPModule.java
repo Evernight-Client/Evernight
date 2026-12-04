@@ -45,7 +45,7 @@ public class PhaseESPModule extends Module {
     public PhaseESPModule() {
         super("PhaseESP", ModuleCategory.RENDER);
         this.crawlingSetting = this.add(new BooleanSetting("Crawling", false));
-        this.inBlocksSetting = this.add(new BooleanSetting("InBlocks", false));
+        this.inBlocksSetting = this.add(new BooleanSetting("InBlocks", false).markVisibilityDependency());
         this.insideSetting = this.add(new BooleanSetting("Inside", false).dependsOn(this.inBlocksSetting));
         this.safeSetting = this.add(new ColorSetting("Safe", new Color(540373280, true)));
         this.semiSafeSetting = this.add(new ColorSetting("SemiSafe", new Color(637525248, true)));

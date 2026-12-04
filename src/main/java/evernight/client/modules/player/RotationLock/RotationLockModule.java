@@ -57,9 +57,9 @@ public class RotationLockModule extends Module {
         this.modeSetting = this.add(new EnumSetting<>("Mode", RotationLockModule.ModeChoice.PLAIN));
         this.silentSetting = this.add(new BooleanSetting("Silent", false));
         this.yawSetting = this.add(new BooleanSetting("Yaw", true).markVisibilityDependency());
-        this.customYawSetting = this.add(new BooleanSetting("Custom", false).dependsOn(this.yawSetting));
+        this.customYawSetting = this.add(new BooleanSetting("Custom", false).markVisibilityDependency().dependsOn(this.yawSetting));
         this.yawValueSetting = this.add(new NumberSetting<>("Value", 0.0F, -180.0F, 180.0F).withUnit("°")
-                .dependsOn(this.yawSetting, this.customYawSetting));
+                .dependsOn(this.customYawSetting));
         this.pitchSetting = this.add(new BooleanSetting("Pitch", false).markVisibilityDependency());
         this.pitchValueSetting = this.add(new NumberSetting<>("Value", 0.0F, -90.0F, 90.0F).withUnit("°").dependsOn(this.pitchSetting));
         this.rangeSetting = this.add(new NumberSetting<>("Range", 8.0F, 4.0F, 64.0F).withUnit("m"));

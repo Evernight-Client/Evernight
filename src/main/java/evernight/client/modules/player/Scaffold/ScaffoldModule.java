@@ -123,8 +123,8 @@ public class ScaffoldModule extends Module {
         this.lineWidthSetting = this.add(new NumberSetting<>("LineWidth", 1.0F, 0.5F, 5.0F, ignored -> this.isRenderVisible()));
         this.fillSetting = this.add(new ColorSetting("Fill", new Color(146643455, true), ignored -> this.isRenderVisible()));
         this.outlineSetting = this.add(new ColorSetting("Outline", new Color(-4351489, true), ignored -> this.isRenderVisible()));
-        this.fadeSetting = this.add(new BooleanSetting("Fade", true, ignored -> this.isRenderVisible()));
-        this.fadeTimeSetting = this.add(new NumberSetting<>("FadeTime", 1.0F, 0.1F, 1.0F, ignored -> this.isRenderVisible() && this.fadeSetting.getValue()).withUnit("s"));
+        this.fadeSetting = this.add(new BooleanSetting("Fade", true, ignored -> this.isRenderVisible()).markVisibilityDependency());
+        this.fadeTimeSetting = this.add(new NumberSetting<>("FadeTime", 1.0F, 0.1F, 1.0F).withUnit("s").dependsOn(this.fadeSetting));
         this.targetTimeoutTimer = new ElapsedTimer();
         this.rotationTimeoutTimer = new ElapsedTimer();
         this.placementDelayTimer = new ElapsedTimer();

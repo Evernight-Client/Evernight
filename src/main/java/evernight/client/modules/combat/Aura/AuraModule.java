@@ -129,8 +129,8 @@ public final class AuraModule extends Module {
         Predicate<Object> pauseBaritoneVisibility = unused -> ClientContext.baritoneBridge.isAvailable();
         this.pauseBaritoneSetting = this.add(new BooleanSetting("PauseBaritone", true, pauseBaritoneVisibility));
         this.rotateSetting = this.add(new BooleanSetting("Rotate", true).markVisibilityDependency());
-        this.magnetSetting = this.add(new BooleanSetting("Magnet", false).dependsOn(this.rotateSetting));
-        this.offsetSetting = this.add(new NumberSetting<>("Offset", 180, -90, 180).withUnit("°").dependsOn(this.magnetSetting, this.rotateSetting));
+        this.magnetSetting = this.add(new BooleanSetting("Magnet", false).markVisibilityDependency().dependsOn(this.rotateSetting));
+        this.offsetSetting = this.add(new NumberSetting<>("Offset", 180, -90, 180).withUnit("°").dependsOn(this.magnetSetting));
         this.limitSetting = this.add(new NumberSetting<>("Limit", 1.0F, 0.0F, 1.0F).dependsOn(this.rotateSetting));
         this.renderSetting = this.add(new BooleanSetting("Render", true).markVisibilityDependency());
         this.typeSetting = this.add(new EnumSetting<>("Type", AuraTypeChoice.BOX).dependsOn(this.renderSetting));

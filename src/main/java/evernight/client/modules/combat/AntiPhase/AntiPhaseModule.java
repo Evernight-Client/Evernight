@@ -85,8 +85,8 @@ public class AntiPhaseModule extends Module {
         Predicate outlineVisibility = unused -> this.renderSetting.isExpanded();
         this.outlineSetting = this.add(new ColorSetting("Outline", new Color(1539152383, true), outlineVisibility));
         this.lineWidthSetting = this.add(new NumberSetting<>("LineWidth", 1.0F, 0.1F, 3.0F).dependsOn(this.renderSetting));
-        this.fadeSetting = this.add(new BooleanSetting("Fade", true).dependsOn(this.renderSetting));
-        this.fadeTimeSetting = this.add(new NumberSetting<>("FadeTime", 1.0F, 0.1F, 1.0F).withUnit("s").dependsOn(this.renderSetting, this.fadeSetting));
+        this.fadeSetting = this.add(new BooleanSetting("Fade", true).markVisibilityDependency().dependsOn(this.renderSetting));
+        this.fadeTimeSetting = this.add(new NumberSetting<>("FadeTime", 1.0F, 0.1F, 1.0F).withUnit("s").dependsOn(this.fadeSetting));
         this.placementTimer = new ElapsedTimer();
         this.pendingSwap = null;
         FeatureBoxRenderer rendererSnapshot = ClientContext.featureBoxRenderer;

@@ -224,8 +224,8 @@ public class ESPModule extends Module {
         this.othersSetting = this.add(new BooleanSetting("Others", false).markAsGroup().markVisibilityDependency());
         this.mobOwnerSetting = this.add(new BooleanSetting("MobOwner", false).dependsOn(this.othersSetting));
         this.lightSetting = this.add(new BooleanSetting("Light", false).dependsOn(this.othersSetting));
-        this.chorusSetting = this.add(new BooleanSetting("Chorus", false).dependsOn(this.othersSetting));
-        this.chorusTextSetting = this.add(new ColorSetting("ChorusText", new Color(-1, true)).dependsOn(this.othersSetting, this.chorusSetting));
+        this.chorusSetting = this.add(new BooleanSetting("Chorus", false).markVisibilityDependency().dependsOn(this.othersSetting));
+        this.chorusTextSetting = this.add(new ColorSetting("ChorusText", new Color(-1, true)).dependsOn(this.chorusSetting));
         this.lineWidthSetting = this.add(new NumberSetting<>("LineWidth", 1.0F, 0.0F, 4.0F, ignored -> this.entityModeSetting.getValue() == EntityMode.BOX).dependsOn(this.entitiesSetting));
         this.chorusPositions = Collections.synchronizedMap(new HashMap<>());
         this.visibleBlockEntities = new ObjectArrayList<>(64);

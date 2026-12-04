@@ -84,9 +84,8 @@ public class AntiCheatModule extends PermanentModule {
 
     public AntiCheatModule() {
         super("AntiCheat", ModuleCategory.CLIENT);
-        this.value2b2tSetting = this.add(new BooleanSetting("2b2t", false));
-        Predicate limiterVisibility = ignored -> this.value2b2tSetting.getValue();
-        this.limiterSetting = this.add(new BooleanSetting("Limiter", false, limiterVisibility));
+        this.value2b2tSetting = this.add(new BooleanSetting("2b2t", false).markVisibilityDependency());
+        this.limiterSetting = this.add(new BooleanSetting("Limiter", false).dependsOn(this.value2b2tSetting));
         this.noServerSlotSetting = this.add(new BooleanSetting("NoServerSlot", true));
         this.strictDirectionSetting = this.add(new EnumSetting<>("StrictDirection", AntiCheatStrictDirectionChoice.GRIM));
         this.miningModeSetting = this.add(new EnumSetting<>("Mining", AntiCheatMiningChoice.VANILLA));

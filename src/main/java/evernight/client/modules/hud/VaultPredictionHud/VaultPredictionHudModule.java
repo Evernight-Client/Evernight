@@ -41,9 +41,9 @@ public class VaultPredictionHudModule extends HudWidgetModule {
 
     public VaultPredictionHudModule() {
         super("VaultPredictionHud");
-        this.showCountSetting = this.add(new BooleanSetting("ShowCount", true));
-        this.showListSetting = this.add(new BooleanSetting("ShowList", true));
+        this.showCountSetting = this.add(new BooleanSetting("ShowCount", true).markVisibilityDependency());
         this.showLastSetting = this.add(new BooleanSetting("ShowLast", true).dependsOn(this.showCountSetting));
+        this.showListSetting = this.add(new BooleanSetting("ShowList", true));
         this.showIconSetting = this.add(new BooleanSetting("ShowIcon", true));
         this.setRenderer(new ResizableHudWidgetRenderer(this));
         this.getRenderer().setAnchor(HudAnchor.TOP_LEFT);

@@ -209,10 +209,10 @@ public class NameTagsModule extends Module {
         this.itemSetting = this.add(new BooleanSetting("Item", false).markAsGroup());
         this.armorSetting = this.add(new BooleanSetting("Armor", true).markVisibilityDependency().dependsOn(this.itemSetting));
         this.durabilitySetting = this.add(new EnumSetting<>("Durability", NameTagsModule.DurabilityChoice.SHOW).dependsOn(this.itemSetting, this.armorSetting));
-        this.itemsSetting = this.add(new BooleanSetting("Items", true).dependsOn(this.itemSetting));
-        this.showEatingSetting = this.add(new BooleanSetting("ShowEating", false).dependsOn(this.itemSetting, this.itemsSetting));
-        this.enchantsSetting = this.add(new BooleanSetting("Enchants", true).dependsOn(this.itemSetting));
-        this.hideMaxSetting = this.add(new BooleanSetting("HideMax", false).dependsOn(this.itemSetting, this.enchantsSetting));
+        this.itemsSetting = this.add(new BooleanSetting("Items", true).markVisibilityDependency().dependsOn(this.itemSetting));
+        this.showEatingSetting = this.add(new BooleanSetting("ShowEating", false).dependsOn(this.itemsSetting));
+        this.enchantsSetting = this.add(new BooleanSetting("Enchants", true).markVisibilityDependency().dependsOn(this.itemSetting));
+        this.hideMaxSetting = this.add(new BooleanSetting("HideMax", false).dependsOn(this.enchantsSetting));
         this.itemNameSetting = this.add(new BooleanSetting("Name", true).dependsOn(this.itemSetting));
         this.amountSetting = this.add(new BooleanSetting("Amount", true).dependsOn(this.itemSetting));
         this.targetsSetting = this.add(new BooleanSetting("Targets", true).markAsGroup());

@@ -139,8 +139,8 @@ public final class AutoMaceModule extends Module {
         this.renderSetting = this.add(new BooleanSetting("Render", false).markVisibilityDependency());
         this.colorSetting = this.add(new ColorSetting("Color", new Color(-4351489, true)).dependsOn(this.renderSetting));
         this.targetsSetting = this.add(new BooleanSetting("Targets", false).markAsGroup().markVisibilityDependency());
-        this.playersSetting = this.add(new BooleanSetting("Players", true).dependsOn(this.targetsSetting));
-        this.nakedsSetting = this.add(new BooleanSetting("Nakeds", false).dependsOn(this.targetsSetting, this.playersSetting));
+        this.playersSetting = this.add(new BooleanSetting("Players", true).markVisibilityDependency().dependsOn(this.targetsSetting));
+        this.nakedsSetting = this.add(new BooleanSetting("Nakeds", false).dependsOn(this.playersSetting));
         this.animalsSetting = this.add(new BooleanSetting("Animals", false).dependsOn(this.targetsSetting));
         this.hostilesSetting = this.add(new BooleanSetting("Hostiles", false).dependsOn(this.targetsSetting));
         this.neutralsSetting = this.add(new BooleanSetting("Neutrals", false).dependsOn(this.targetsSetting));

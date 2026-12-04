@@ -57,7 +57,7 @@ public class VelocityModule extends Module {
         Predicate<Object> inverseVisibility = ignored -> this.modeSetting.getValue() == ModeChoice.PLAIN;
         this.inverseSetting = this.add(new BooleanSetting("Inverse", false, inverseVisibility));
         Predicate<Object> reduceVisibility = ignored -> RotationManager.isMovementSyncEnabled() || this.modeSetting.getValue() == ModeChoice.WALLS;
-        this.reduceSetting = this.add(new BooleanSetting("Reduce", false, reduceVisibility));
+        this.reduceSetting = this.add(new BooleanSetting("Reduce", false, reduceVisibility).markVisibilityDependency());
         Predicate<Object> staticVisibility = ignored -> this.modeSetting.getValue() == ModeChoice.WALLS;
         this.staticSetting = this.add(new BooleanSetting("Static", false, staticVisibility).dependsOn(this.reduceSetting));
         this.sourcesSetting = this.add(new BooleanSetting("Sources", false).markAsGroup());

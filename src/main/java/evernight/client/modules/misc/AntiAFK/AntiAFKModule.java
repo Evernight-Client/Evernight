@@ -24,7 +24,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Predicate;
 import evernight.client.events.core.EventHandler;
 import evernight.client.events.core.EventStage;
 import evernight.client.events.input.InputPressEvent;
@@ -57,10 +56,9 @@ public class AntiAFKModule extends Module {
         Boolean rotateDefault = false;
         this.rotateSetting = this.add(new BooleanSetting("Rotate", rotateDefault));
         Boolean attackDefault = false;
-        this.attackSetting = this.add(new BooleanSetting("Attack", attackDefault));
-        Predicate<Object> onlySwingVisible = ignored -> this.attackSetting.getValue();
+        this.attackSetting = this.add(new BooleanSetting("Attack", attackDefault).markVisibilityDependency());
         Boolean onlySwingDefault = false;
-        this.onlySwingSetting = this.add(new BooleanSetting("OnlySwing", onlySwingDefault, onlySwingVisible));
+        this.onlySwingSetting = this.add(new BooleanSetting("OnlySwing", onlySwingDefault).dependsOn(this.attackSetting));
         this.idleTimer = new ElapsedTimer();
         this.actionTimer = new ElapsedTimer();
     }

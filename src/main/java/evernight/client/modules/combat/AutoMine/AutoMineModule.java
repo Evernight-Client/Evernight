@@ -28,7 +28,6 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import java.util.function.Predicate;
 
 public final class AutoMineModule extends Module {
     private static SpeedMineModule speedMine;
@@ -95,8 +94,8 @@ public final class AutoMineModule extends Module {
         this.onlyCrawlSetting = this.add(new BooleanSetting("OnlyCrawl", false).dependsOn(this.targetsSetting, this.selfSetting));
         this.tryCrawlSetting = this.add(new BooleanSetting("TryCrawl", false).dependsOn(this.targetsSetting, this.selfSetting));
         this.instantSetting = this.add(new BooleanSetting("Instant", false).dependsOn(this.targetsSetting, this.selfSetting));
-        this.downSetting = this.add(new BooleanSetting("Down", true).dependsOn(this.targetsSetting, this.selfSetting));
-        this.downPrioritySetting = this.add(new BooleanSetting("DownPriority", false).dependsOn(this.targetsSetting, this.selfSetting, this.downSetting));
+        this.downSetting = this.add(new BooleanSetting("Down", true).markVisibilityDependency().dependsOn(this.targetsSetting, this.selfSetting));
+        this.downPrioritySetting = this.add(new BooleanSetting("DownPriority", false).dependsOn(this.downSetting));
         this.pendingBreaks = new ArrayList<>();
         AutoMineEnderChestProvider enderChestProvider = new AutoMineEnderChestProvider(this);
         AutoMineBurrowProvider burrowProvider = new AutoMineBurrowProvider(this);

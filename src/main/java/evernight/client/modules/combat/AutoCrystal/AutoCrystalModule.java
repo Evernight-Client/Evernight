@@ -250,9 +250,9 @@ public class AutoCrystalModule extends Module {
         this.requireUpperAirSetting = this.add(new BooleanSetting("1.12", false).dependsOn(this.placeSetting));
         this.strictDirectionSetting = this.add(new BooleanSetting("StrictDirection", false).dependsOn(this.placeSetting));
         this.lowerHitBoxSetting = this.add(new BooleanSetting("LowerHitBox", false).dependsOn(this.placeSetting));
-        this.mineIgnoreSetting = this.add(new BooleanSetting("MineIgnore", true).dependsOn(this.placeSetting));
-        this.alwaysIgnoreMiningSetting = this.add(new BooleanSetting("Always", false).dependsOn(this.placeSetting, this.mineIgnoreSetting));
-        this.miningIgnoreThresholdSetting = this.add(new NumberSetting<>("Threshold", 1, 1, 5).dependsOn(this.placeSetting, this.mineIgnoreSetting));
+        this.mineIgnoreSetting = this.add(new BooleanSetting("MineIgnore", true).markVisibilityDependency().dependsOn(this.placeSetting));
+        this.alwaysIgnoreMiningSetting = this.add(new BooleanSetting("Always", false).dependsOn(this.mineIgnoreSetting));
+        this.miningIgnoreThresholdSetting = this.add(new NumberSetting<>("Threshold", 1, 1, 5).dependsOn(this.mineIgnoreSetting));
         this.breakSetting = this.add(new BooleanSetting("Break", true).markVisibilityDependency());
         this.breakDelaySetting = this.add(new NumberSetting<>("Delay", 0, 0, 1000).withUnit("ms").dependsOn(this.breakSetting));
         this.attackFactorSetting = this.add(new NumberSetting<>("Factor", 1, 1, 5).dependsOn(this.breakSetting));

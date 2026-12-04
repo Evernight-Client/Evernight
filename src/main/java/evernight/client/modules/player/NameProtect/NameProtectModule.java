@@ -27,7 +27,7 @@ public class NameProtectModule extends Module {
         super("NameProtect", ModuleCategory.PLAYER);
         this.nameSetting = this.add(new StringSetting("Name", "Me"));
         this.othersSetting = this.add(new BooleanSetting("Others", false));
-        this.skinSetting = this.add(new BooleanSetting("Skin", true));
+        this.skinSetting = this.add(new BooleanSetting("Skin", true).markVisibilityDependency());
         this.slimSetting = this.add(new BooleanSetting("Slim", false).dependsOn(this.skinSetting));
     }
 
