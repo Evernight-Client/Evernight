@@ -3,7 +3,7 @@ package evernight.client.managers.player;
 import com.mojang.authlib.GameProfile;
 import evernight.client.ClientAccess;
 import evernight.client.ClientContext;
-import evernight.client.events.bus.EventBus;
+import evernight.client.modules.misc.Fakeplayer.FakeplayerModule;
 import evernight.client.modules.misc.KillEffects.KillEffectsModule;
 import evernight.client.modules.player.Freecam.FreecamModule;
 import evernight.client.modules.player.SpeedMine.SpeedMineModule;
@@ -14,18 +14,17 @@ import evernight.client.utils.core.ElapsedTimer;
 import evernight.client.utils.core.ServerAddressUtils;
 import evernight.client.utils.chat.ChatUtils;
 import evernight.client.utils.combat.DamageUtils;
+import evernight.client.utils.combat.ItemAttributeUtils;
 import evernight.client.utils.entity.EntityUtils;
 import evernight.client.utils.inventory.EnchantmentUtils;
 import evernight.client.utils.network.InteractPacketUtils;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.ClientAsset.ResourceTexture;
-import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.protocol.common.ClientboundDisconnectPacket;
@@ -51,6 +50,8 @@ import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.DeathProtection;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.phys.AABB;
@@ -84,6 +85,7 @@ public final class FakeplayerManager implements ClientAccess {
     private static final SpeedMineModule SPEED_MINE = ClientContext.getModule(SpeedMineModule.class);
     private static final LogoutSpotsModule LOGOUT_SPOTS = ClientContext.getModule(LogoutSpotsModule.class);
     private static final KillEffectsModule KILL_EFFECTS = ClientContext.getModule(KillEffectsModule.class);
+    private static final FakeplayerModule FAKE_PLAYER_MODULE = ClientContext.getModule(FakeplayerModule.class);
     private final List<Frame> recordedFrames = new ArrayList<>();
     private final ElapsedTimer logoutSpotTimer = new ElapsedTimer();
     private SimulatedPlayer fakePlayer;
@@ -139,6 +141,20 @@ public final class FakeplayerManager implements ClientAccess {
 
     public String getPlayerName() {
         return this.name;
+    }
+
+    /**
+     * Whether the dummy simulates vanilla player physics (gravity, falling and block collision).
+     */
+    public static boolean isPhysicsEnabled() {
+        return FAKE_PLAYER_MODULE == null || FAKE_PLAYER_MODULE.getPhysicsSetting().getValue();
+    }
+
+    /**
+     * Whether the dummy takes part in entity collision: it can be pushed and pushes other entities.
+     */
+    public static boolean isCollisionEnabled() {
+        return FAKE_PLAYER_MODULE == null || FAKE_PLAYER_MODULE.getCollisionSetting().getValue();
     }
 
     public boolean isRecording() {
@@ -345,19 +361,27 @@ public final class FakeplayerManager implements ClientAccess {
         }
         event.cancel();
         SimulatedPlayer attackedPlayer = this.fakePlayer;
-        ClientAccess.evernightMinecraft.execute(() -> this.simulatePlayerAttack(attackedPlayer));
+        // The packet is sent before Player#attack, which resets the charge ticker afterwards. The
+        // deferred simulation would read an almost empty charge, so capture it here.
+        LocalPlayer attacker = ClientAccess.evernightMinecraft.player;
+        if (attacker == null) {
+            return;
+        }
+        float attackStrength = attacker.getAttackStrengthScale(0.5F);
+        ClientAccess.evernightMinecraft.execute(() -> this.simulatePlayerAttack(attackedPlayer, attackStrength));
     }
 
     /**
-     * Applies the local player's melee damage to the dummy.
+     * Applies the local player's melee hit to the dummy.
      *
-     * <p>The damage is rebuilt from the same values vanilla uses in {@code Player#attack}: the
-     * attack-damage attribute, the attack-strength scale, the held item bonus, Sharpness and the
-     * critical multiplier. {@link SimulatedPlayer#simulateHurt} then runs the armor, protection,
-     * resistance and absorption pipeline and plays the hurt sound, because a client-only entity
-     * never receives the server damage event that normally does that.
+     * <p>The values are the ones vanilla {@code Player#attack} uses. The weapon's attack damage is
+     * rebuilt from the attribute base value and the item's own modifiers (the vanilla formula per
+     * {@code ItemAttributeUtils}), so the hit scales with the held weapon, Strength and Weakness
+     * instead of always using the bare-hand damage. {@link SimulatedPlayer#simulateHurt} then runs
+     * the armor, resistance and absorption pipeline, and the hit spawns the same damage-indicator
+     * and crit particles the server would broadcast.
      */
-    private void simulatePlayerAttack(SimulatedPlayer target) {
+    private void simulatePlayerAttack(SimulatedPlayer target, float attackStrength) {
         LocalPlayer attacker = ClientAccess.evernightMinecraft.player;
         ClientLevel level = ClientAccess.evernightMinecraft.level;
         if (attacker == null || level == null || this.fakePlayer != target) {
@@ -366,9 +390,8 @@ public final class FakeplayerManager implements ClientAccess {
         ItemStack weapon = attacker.getWeaponItem();
         DamageSource damageSource = weapon.getDamageSource(attacker,
                 () -> level.damageSources().playerAttack(attacker));
-        float attackStrength = attacker.getAttackStrengthScale(0.5F);
-        float attackDamage = (float) attacker.getAttributeValue(Attributes.ATTACK_DAMAGE);
-        float damage = attackDamage * (0.2F + attackStrength * attackStrength * 0.8F);
+        float damage = (float) (getAttackDamage(attacker, weapon)
+                * (0.2F + attackStrength * attackStrength * 0.8F));
         damage += weapon.getItem().getAttackDamageBonus(target, damage, damageSource);
         int sharpnessLevel = EnchantmentUtils.getLevel(Enchantments.SHARPNESS, weapon);
         float enchantmentDamage = sharpnessLevel > 0
@@ -377,8 +400,61 @@ public final class FakeplayerManager implements ClientAccess {
         if (critical) {
             damage *= 1.5F;
         }
+        float healthBeforeHit = target.getHealth();
         if (target.simulateHurt(damageSource, damage + enchantmentDamage)) {
+            spawnDamageIndicator(target, healthBeforeHit - target.getHealth());
             playAttackSound(attackStrength, critical);
+            if (critical) {
+                ClientAccess.evernightMinecraft.particleEngine.createTrackingEmitter(target, ParticleTypes.CRIT);
+            }
+            if (enchantmentDamage > 0.0F) {
+                ClientAccess.evernightMinecraft.particleEngine.createTrackingEmitter(target,
+                        ParticleTypes.ENCHANTED_HIT);
+            }
+        }
+    }
+
+    /**
+     * Rebuilds the player's attack damage from the attribute base value plus the held item's
+     * modifiers, the same workaround the aura cooldown uses for the attack speed attribute.
+     */
+    private static double getAttackDamage(LocalPlayer attacker, ItemStack weapon) {
+        double damage = attacker.getAttributeBaseValue(Attributes.ATTACK_DAMAGE);
+        ItemAttributeModifiers weaponModifiers = weapon.get(DataComponents.ATTRIBUTE_MODIFIERS);
+        if (weaponModifiers != null) {
+            damage = ItemAttributeUtils.applyModifiers(Attributes.ATTACK_DAMAGE, damage, weaponModifiers);
+        }
+        MobEffectInstance strength = attacker.getEffect(MobEffects.STRENGTH);
+        if (strength != null) {
+            damage += 3.0D * (strength.getAmplifier() + 1);
+        }
+        MobEffectInstance weakness = attacker.getEffect(MobEffects.WEAKNESS);
+        if (weakness != null) {
+            damage -= 4.0D * (weakness.getAmplifier() + 1);
+        }
+        return Math.max(damage, 0.0D);
+    }
+
+    /**
+     * Spawns the vanilla damage-indicator hearts a server would send for a melee hit.
+     */
+    private static void spawnDamageIndicator(SimulatedPlayer target, float damageDealt) {
+        ClientLevel level = ClientAccess.evernightMinecraft.level;
+        if (level == null || damageDealt <= 2.0F) {
+            return;
+        }
+        int count = (int) (damageDealt * 0.5F);
+        double x = target.getX();
+        double y = target.getY(0.5D);
+        double z = target.getZ();
+        for (int i = 0; i < count; i++) {
+            double offsetX = level.random.nextGaussian() * 0.1D;
+            double offsetZ = level.random.nextGaussian() * 0.1D;
+            double velocityX = level.random.nextGaussian() * 0.2D;
+            double velocityY = level.random.nextGaussian() * 0.2D;
+            double velocityZ = level.random.nextGaussian() * 0.2D;
+            level.addParticle(ParticleTypes.DAMAGE_INDICATOR, x + offsetX, y, z + offsetZ,
+                    velocityX, velocityY, velocityZ);
         }
     }
 
@@ -537,6 +613,41 @@ public final class FakeplayerManager implements ClientAccess {
                 capturedInventory.setItem(40, replacementTotem);
             }
             super.tick();
+            this.tickRegenerationEffect();
+        }
+
+        /**
+         * Runs the vanilla player movement for the dummy.
+         *
+         * <p>{@link RemotePlayer#aiStep} only interpolates network positions, so the living-entity
+         * {@code travel} step is never reached for a client-only player. Calling it here gives the
+         * dummy the same gravity, block collision, friction and knockback movement a real player
+         * has, while interpolation and pushing stay in the super call.
+         */
+        @Override
+        public void aiStep() {
+            super.aiStep();
+            if (!this.killed && FakeplayerManager.isPhysicsEnabled()) {
+                this.travel(new Vec3(this.xxa, this.yya, this.zza));
+            }
+        }
+
+        /**
+         * Applies the Regeneration effect the vanilla totem grants.
+         *
+         * <p>Status effects only run their healing logic on a {@code ServerLevel}, so the client
+         * dummy has to tick the effect itself. The cadence and amount match
+         * {@code RegenerationMobEffect}: one health per {@code 50 >> amplifier} ticks.
+         */
+        private void tickRegenerationEffect() {
+            MobEffectInstance regeneration = this.getEffect(MobEffects.REGENERATION);
+            if (regeneration == null || this.getHealth() >= this.getMaxHealth()) {
+                return;
+            }
+            int interval = 50 >> regeneration.getAmplifier();
+            if (interval <= 0 || this.tickCount % interval == 0) {
+                this.heal(1.0F);
+            }
         }
 
         /**
@@ -625,7 +736,7 @@ public final class FakeplayerManager implements ClientAccess {
 
         @Override
         public boolean isPushable() {
-            return false;
+            return FakeplayerManager.isCollisionEnabled() && super.isPushable();
         }
 
         @Override
@@ -646,31 +757,30 @@ public final class FakeplayerManager implements ClientAccess {
         @Override
         public void setHealth(float health) {
             super.setHealth(health);
-            if (this.getHealth() <= 0.0F && !this.killed) {
-                super.setHealth(9.0F);
-                this.removeAllEffects();
-                this.setAbsorptionAmount(4.0F);
-                Holder regeneration = MobEffects.REGENERATION;
-                MobEffectInstance regenerationEffect = new MobEffectInstance(regeneration, 900, 1);
-                this.addEffect(regenerationEffect);
-                Holder fireResistance = MobEffects.FIRE_RESISTANCE;
-                MobEffectInstance fireResistanceEffect = new MobEffectInstance(fireResistance, 800, 0);
-                this.addEffect(fireResistanceEffect);
-                ParticleEngine particles = ClientAccess.evernightMinecraft.particleEngine;
-                SimpleParticleType totemParticles = ParticleTypes.TOTEM_OF_UNDYING;
-                particles.createTrackingEmitter(this, totemParticles, 30);
-                ClientLevel capturedSoundLevel = ClientAccess.evernightMinecraft.level;
-                LocalPlayer capturedSoundPlayer = ClientAccess.evernightMinecraft.player;
-                BlockPos capturedSoundPosition = this.blockPosition();
-                SoundEvent totemSound = SoundEvents.TOTEM_USE;
-                SoundSource playerSoundCategory = SoundSource.PLAYERS;
-                capturedSoundLevel.playSound(capturedSoundPlayer, capturedSoundPosition, totemSound,
-                        playerSoundCategory, 1.0F, 1.0F);
-                EventBus capturedEventBus = ClientAccess.eventBus;
-                PacketEvent.Receive totemEvent = new PacketEvent.Receive(
-                        new ClientboundEntityEventPacket(this, (byte) 35));
-                capturedEventBus.post(totemEvent);
+            if (this.getHealth() > 0.0F || this.killed) {
+                return;
             }
+            // Mirror the vanilla totem: one health plus the DeathProtection component effects.
+            super.setHealth(1.0F);
+            this.applyTotemProtection();
+        }
+
+        private void applyTotemProtection() {
+            ItemStack totem = new ItemStack(Items.TOTEM_OF_UNDYING);
+            DeathProtection deathProtection = totem.get(DataComponents.DEATH_PROTECTION);
+            if (deathProtection != null) {
+                deathProtection.applyEffects(totem, this);
+            }
+            ClientLevel level = ClientAccess.evernightMinecraft.level;
+            if (level == null) {
+                return;
+            }
+            ClientAccess.evernightMinecraft.particleEngine.createTrackingEmitter(this,
+                    ParticleTypes.TOTEM_OF_UNDYING, 30);
+            level.playLocalSound(this.getX(), this.getY(), this.getZ(), SoundEvents.TOTEM_USE,
+                    this.getSoundSource(), 1.0F, 1.0F, false);
+            ClientAccess.eventBus.post(new PacketEvent.Receive(
+                    new ClientboundEntityEventPacket(this, (byte) 35)));
         }
 
         @Override
@@ -679,7 +789,10 @@ public final class FakeplayerManager implements ClientAccess {
         }
 
         @Override
-        protected void doPush(Entity ignoredEntity) {
+        protected void doPush(Entity entity) {
+            if (FakeplayerManager.isCollisionEnabled()) {
+                super.doPush(entity);
+            }
         }
 
         @Override

@@ -5,6 +5,7 @@ import evernight.client.ClientContext;
 import evernight.client.managers.world.ServerStateManager;
 import evernight.client.utils.entity.PlayerState;
 import evernight.client.utils.entity.PlayerStateUtils;
+import evernight.client.utils.combat.ItemAttributeUtils;
 import evernight.client.utils.inventory.InventoryUtils;
 import evernight.client.utils.math.MathConstants;
 import net.minecraft.client.player.LocalPlayer;

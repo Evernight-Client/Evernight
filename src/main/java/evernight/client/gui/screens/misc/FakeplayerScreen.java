@@ -4,6 +4,7 @@ import evernight.client.ClientContext;
 import evernight.client.gui.core.CloseState;
 import evernight.client.gui.components.base.ActionButtonComponent;
 import evernight.client.gui.components.base.LabelComponent;
+import evernight.client.gui.components.setting.BooleanSettingComponent;
 import evernight.client.gui.components.setting.StringSettingComponent;
 import evernight.client.gui.panels.Panel;
 import evernight.client.managers.player.FakeplayerManager;
@@ -33,6 +34,10 @@ public final class FakeplayerScreen extends ClientScreen {
         this.nameComponent = new StringSettingComponent(this.controlPanel, CloseState.ALWAYS_OPEN,
                 module.getNameSetting());
         this.controlPanel.registerChild(this.nameComponent);
+        this.controlPanel.registerChild(new BooleanSettingComponent(this.controlPanel, CloseState.ALWAYS_OPEN,
+                module.getPhysicsSetting()));
+        this.controlPanel.registerChild(new BooleanSettingComponent(this.controlPanel, CloseState.ALWAYS_OPEN,
+                module.getCollisionSetting()));
         this.controlPanel.registerChild(new ActionButtonComponent(this.controlPanel,
                 this::featureLabel, this::toggleFeature));
         this.controlPanel.registerChild(new ActionButtonComponent(this.controlPanel,
