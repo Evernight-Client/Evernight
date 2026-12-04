@@ -584,7 +584,7 @@ public final class AutoSandModule extends Module {
     }
 
     private boolean baritoneAutoTool() {
-        return !this.isLinkEnabled(this.linkAutoToolSetting) || autoToolModule == null;
+        return !this.linkAutoToolSetting.getValue() || autoToolModule == null;
     }
 
     private boolean applyBooleanLink(boolean owned, boolean wanted, Module module) {

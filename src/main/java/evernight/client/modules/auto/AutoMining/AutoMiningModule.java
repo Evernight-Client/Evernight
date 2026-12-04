@@ -69,8 +69,8 @@ import evernight.client.modules.player.Nuker.NukerModule;
  *
  * <p>Tool selection is not done here: the AutoTool module is enabled alongside (setting
  * {@code LinkAutoTool}) and owns the hand, including its ore enchantment choice (fortune or silk touch)
- * and the "silk touch for ender chests" rule. While AutoTool is linked Baritone's own auto tool stays
- * off so the two never fight over the hotbar; when it is not linked Baritone takes the hand back.
+ * and the "silk touch for ender chests" rule. Baritone's own auto tool stays off so the two never fight
+ * over the hotbar.
  */
 public final class AutoMiningModule extends Module {
     private static InventoryCleanerModule inventoryCleanerModule;
@@ -124,7 +124,6 @@ public final class AutoMiningModule extends Module {
     private boolean autoEatLinked;
     private AuraWeaponChoice previousAuraWeaponMode;
     private String appliedYRange;
-    private boolean pendingProfileRefresh;
     private Item storageTarget = Items.DIAMOND;
     private BlockPos placedPos;
     private BlockPos pendingTablePos;
@@ -160,10 +159,6 @@ public final class AutoMiningModule extends Module {
         this.modeSetting.setChangeCallback(this::onModeChanged);
         this.minYSetting.setChangeCallback(this::onYRangeChanged);
         this.maxYSetting.setChangeCallback(this::onYRangeChanged);
-        this.avoidSetting.setChangeCallback(this::onAvoidChanged);
-        this.avoidMobsSetting.setChangeCallback(this::onAvoidChanged);
-        this.avoidBlocksSetting.setChangeCallback(this::onAvoidChanged);
-        this.avoidDeepDarkSetting.setChangeCallback(this::onAvoidChanged);
         this.linkSetting.setChangeCallback(this::onLinkSettingChanged);
         this.linkInventoryCleanerSetting.setChangeCallback(this::onLinkSettingChanged);
         this.linkAuraSetting.setChangeCallback(this::onLinkSettingChanged);
@@ -211,7 +206,12 @@ public final class AutoMiningModule extends Module {
         }
         this.warnAboutConflicts();
 
-        this.applyMiningProfile();
+        ClientContext.baritoneBridge.applyMiningProfile(
+                this.isAvoidMobsEnabled(),
+                this.isAvoidBlocksEnabled(),
+                false,
+                this.minYSetting.getValue(),
+                this.maxYSetting.getValue());
         this.resetState();
         this.updateStorageTarget();
         this.applyLinkSettings();
@@ -268,7 +268,6 @@ public final class AutoMiningModule extends Module {
         this.craftingAvailable = true;
         this.noShulkerPrompted = false;
         this.appliedYRange = null;
-        this.pendingProfileRefresh = false;
         this.placedPos = null;
         this.pendingTablePos = null;
         this.escapeTarget = null;
@@ -331,15 +330,13 @@ public final class AutoMiningModule extends Module {
     }
 
     /**
-     * Applies the {@code Link} master switch and its options while the miner runs. Baritone's own auto
-     * tool follows the AutoTool option, so the profile is refreshed along with the linked modules.
+     * Applies the {@code Link} master switch and its options while the miner runs.
      */
     private void onLinkSettingChanged() {
         if (!this.isToggled() || this.isWorldUnavailable()) {
             return;
         }
         this.applyLinkSettings();
-        this.refreshMiningProfile();
     }
 
     private void unlinkModules() {
@@ -470,21 +467,6 @@ public final class AutoMiningModule extends Module {
         }
     }
 
-    /**
-     * Pushes the mining profile to Baritone. The {@code Avoid} master switch gates every avoidance
-     * option below it: when it is off the miner asks Baritone to avoid nothing, no matter how the
-     * individual options are set. Baritone's own auto tool is only enabled while AutoTool is not
-     * linked, so the miner still swaps tools when the {@code Link} master switch is off.
-     */
-    private void applyMiningProfile() {
-        ClientContext.baritoneBridge.applyMiningProfile(
-                this.isAvoidMobsEnabled(),
-                this.isAvoidBlocksEnabled(),
-                this.baritoneAutoTool(),
-                this.minYSetting.getValue(),
-                this.maxYSetting.getValue());
-    }
-
     private boolean isAvoidMobsEnabled() {
         return this.avoidSetting.getValue() && this.avoidMobsSetting.getValue();
     }
@@ -502,38 +484,6 @@ public final class AutoMiningModule extends Module {
      */
     private boolean isLinkEnabled(Setting<Boolean> linkSetting) {
         return this.linkSetting.getValue() && linkSetting.getValue();
-    }
-
-    private boolean baritoneAutoTool() {
-        return !this.isLinkEnabled(this.linkAutoToolSetting) || autoToolModule == null;
-    }
-
-    /**
-     * Re-applies the mining profile so switch changes reach the running mine process. The profile is
-     * restored first because Baritone only remembers the original values once; without the restore a
-     * newly disabled option could not reset what the previous profile had set.
-     *
-     * <p>While the pickaxe repair mines quartz in its own Y band the refresh is deferred, so the switch
-     * change cannot reset that band; {@link #finishRepair()} picks it up again.
-     */
-    private void refreshMiningProfile() {
-        if (this.state == AutoMiningState.REPAIRING_PICKAXE) {
-            this.pendingProfileRefresh = true;
-            return;
-        }
-        ClientContext.baritoneBridge.restoreMiningProfile();
-        this.applyMiningProfile();
-    }
-
-    /**
-     * Re-applies the mining profile so the {@code Avoid} switch and its options reach the running mine
-     * process.
-     */
-    private void onAvoidChanged() {
-        if (!this.isToggled() || this.isWorldUnavailable()) {
-            return;
-        }
-        this.refreshMiningProfile();
     }
 
     /**
@@ -624,10 +574,6 @@ public final class AutoMiningModule extends Module {
         this.quartzCraftFailures = 0;
         this.notify("PickaxeRepaired");
         this.state = AutoMiningState.MINING;
-        if (this.pendingProfileRefresh) {
-            this.pendingProfileRefresh = false;
-            this.refreshMiningProfile();
-        }
         this.startMining();
     }
 
