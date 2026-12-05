@@ -143,7 +143,9 @@ def targetJavaVersion = 21
 tasks.withType(JavaCompile).configureEach {
     options.release = targetJavaVersion
     options.encoding = 'UTF-8'
-    options.compilerArgs += ['-proc:none', '-Xlint:deprecation', '-Xlint:unchecked', '-Xlint:rawtypes', '-Xlint:cast', '-Xlint:varargs', '-Xlint:try']
+    // Treat javac warnings as build failures. The excluded categories are either irrelevant here
+    // (module, processing) or too noisy for Minecraft code (serial, this-escape, fallthrough, dep-ann).
+    options.compilerArgs += ['-proc:none', '-Xlint:all,-serial,-processing,-this-escape,-module,-fallthrough,-dep-ann', '-Werror', '-Xmaxwarns', '1000']
     options.fork = true
     options.forkOptions.memoryMaximumSize = providers.environmentVariable('CI').isPresent() ? '384m' : '4g'
 }

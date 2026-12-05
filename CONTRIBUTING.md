@@ -31,6 +31,8 @@ gradlew.bat releaseTest
 
 `build` 会自动运行单元测试；`releaseTest` 是显式发版入口。GitHub Actions 的 `build` 同样跑单元测试。
 
+javac 以 `-Xlint:all`（排除 `serial`、`processing`、`this-escape`、`module`、`fallthrough`、`dep-ann`）加 `-Werror` 运行，新增的编译警告会直接让构建失败；确有必要的抑制请写在最小作用域并加英文注释说明原因。
+
 发版流程：
 
 1. 本地运行 `gradlew.bat releaseTest` 并确认通过；
