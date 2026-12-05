@@ -776,7 +776,9 @@ public final class FakeplayerManager implements ClientAccess {
             if (hurtSound == null || level == null) {
                 return;
             }
-            float pitch = (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1.0F;
+            float firstJitter = this.random.nextFloat();
+            float secondJitter = this.random.nextFloat();
+            float pitch = (firstJitter - secondJitter) * 0.2F + 1.0F;
             level.playLocalSound(this, hurtSound, SoundSource.PLAYERS, this.getSoundVolume(), pitch);
         }
 

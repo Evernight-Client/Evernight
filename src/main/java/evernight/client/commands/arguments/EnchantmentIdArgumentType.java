@@ -44,7 +44,9 @@ public class EnchantmentIdArgumentType implements ArgumentType<String>, ClientAc
             );
             return unknownEnchantmentType.create(enchantmentId);
         };
-        enchantment.orElseThrow(exceptionSupplier);
+        if (enchantment.isEmpty()) {
+            throw exceptionSupplier.get();
+        }
         return enchantmentId;
     }
 
