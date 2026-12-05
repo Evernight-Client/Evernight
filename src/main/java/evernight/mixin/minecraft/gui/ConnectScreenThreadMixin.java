@@ -1,9 +1,10 @@
 package evernight.mixin.minecraft.gui;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
 
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -19,10 +20,19 @@ import java.util.Optional;
  * the call blocks for seconds while the TCP connection is already open, so proxies with a short login
  * timeout close the socket before the client sends anything.
  *
- * <p>The redirect replaces the resolved address with one backed by
+ * <p>The wrapper replaces the resolved address with one backed by
  * {@link InetAddress#getByAddress(String, byte[])}, which stores the host literal without any name
- * service call. The redirect targets {@code Optional#get} instead of {@code getHostName} so it does
- * not compete with ViaFabricPlus' own redirect on the same invocation.
+ * service call.
+ *
+ * <p>This targets {@code Optional#get} in {@code ConnectScreen$1#run} with {@link WrapOperation}
+ * rather than {@code @Redirect}, because ViaFabricPlus' {@code base.integration.MixinConnectScreen_1}
+ * also wraps that very same invocation with a {@code @WrapOperation}. MixinExtras chains wrap
+ * operations: they are applied after the regular injection phase and every additional wrapper
+ * receives the previous result through its {@link Operation}. A {@code @Redirect} is instead a
+ * one-winner-per-instruction injector, so sharing this invocation with another redirector (or with a
+ * loader version whose MixinExtras applies wraps inline) makes the outcome depend on the mixin
+ * application order - one side is silently skipped or the transform fails. Both handlers here are
+ * pass-through and idempotent, so the chain order does not matter.
  */
 @Mixin(targets = "net.minecraft.client.gui.screens.ConnectScreen$1")
 public class ConnectScreenThreadMixin {
@@ -50,9 +60,9 @@ public class ConnectScreenThreadMixin {
         }
     }
 
-    @Redirect(method = "run", at = @At(value = "INVOKE", target = "Ljava/util/Optional;get()Ljava/lang/Object;"))
-    private Object cacheResolvedHostName(Optional<?> resolvedAddress) {
-        Object value = resolvedAddress.get();
+    @WrapOperation(method = "run", at = @At(value = "INVOKE", target = "Ljava/util/Optional;get()Ljava/lang/Object;"))
+    private Object cacheResolvedHostName(Optional<?> resolvedAddress, Operation<Object> original) {
+        Object value = original.call(resolvedAddress);
         if (value instanceof InetSocketAddress address) {
             return withoutReverseLookup(address);
         }
