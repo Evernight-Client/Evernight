@@ -162,6 +162,7 @@ gradlew.bat build   # 任何改动完成后都完整构建（产出 build/libs/e
 - 公开签名（`EvernightAddon`、`AddonContext`、`AddonMetadata`、`AddonInfo`）按语义化版本维护，破坏性改动提升次版本号；插件用 `depends.evernight` 声明兼容范围。
 - 可以使用本体公开类（`ClientAccess`、`ClientContext`、事件、设置、渲染工具）；不要反射改私有状态，本体重构不保证二进制兼容。
 - 需要 mixin 时在插件自己的 `fabric.mod.json` 声明自己的 mixin 配置，本体的清单不代管插件。
+- 核对 Minecraft 侧 API（`1.21.11` + 官方映射 `mojmap`）用 `mcp__minecraft-dev__get_minecraft_source` / `search_minecraft_code`；写 mixin 先用 `analyze_mixin` 校验注入点；Fabric 侧惯用法查 `mcp__fabric-docs__search_docs`（已 pin `1.21.11`）。本体公开类的签名以本 skill 与 `references/api.md` 为准，不要用 MCP 猜本体 API。
 - 本体以 `GPL-3.0-only` 发布；链接其公开 API 的插件按 GPL-3.0 处理，不得重新分发本体代码或构建产物。
 
 ## 10. 提交前检查

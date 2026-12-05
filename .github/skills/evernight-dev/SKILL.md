@@ -19,6 +19,7 @@ description: Evernight（Minecraft 1.21.11 Fabric 客户端）内部开发速查
 | 现成工具（找方块/槽位/距离/矩阵） | `references/utils.md` | `client/utils/**` |
 | 事件、转向、指令、通知 | `references/runtime.md` | `@EventHandler`、`RotationManager`、`Command`、`ChatUtils` |
 | 语言表 | `references/i18n.md` | `Translations`、`LanguageTable` |
+| 查原版源码/注入点、Fabric 文档、校验 mixin/AT/AW | `references/mcp.md` | `mcp__minecraft-dev__*`、`mcp__fabric-docs__*`、`mcp__baritone-docs__*` |
 
 ## 2. 四条规矩
 
@@ -144,6 +145,18 @@ public abstract class AvatarMixin {
 - 运行时判断一律用 `ClientContext.baritoneBridge.isAvailable()`；`@Pseudo` mixin 的 `evernight.mixins.<模组>.json` 只负责可选注入，不能替代上面的字段隔离。
 
 细节与崩溃堆栈见 `references/module-settings.md` §6.1。
+
+### 3.9 先查 MCP，再写原版/mixin 代码
+
+版本口径固定 `1.21.11` + 官方映射（`mojmap`，项目用 `loom.officialMojangMappings()`）。写 mixin 或引用原版成员前先确认真实签名，不要凭记忆：
+
+- 看类与方法源码：`mcp__minecraft-dev__get_minecraft_source`（`mapping: mojmap`）
+- 搜成员：`mcp__minecraft-dev__search_minecraft_code`（大范围搜索先 `index_minecraft_version` 再 `search_indexed`）
+- 改完 mixin：`mcp__minecraft-dev__analyze_mixin` 校验注入点，再 `gradlew.bat build`
+- Fabric 惯用法：`mcp__fabric-docs__search_docs` → `get_doc`（已 pin `1.21.11`）
+- 注册表 ID：`get_registry_data`；可选模组 jar：`analyze_mod_jar` / `decompile_mod_jar`
+
+参数、边界与组合流程见 `references/mcp.md`。本机没挂 MCP 时按仓库源码判断，不要假装调用过。
 
 ## 4. 校验与提交
 
