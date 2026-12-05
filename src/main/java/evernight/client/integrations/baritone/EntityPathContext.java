@@ -22,14 +22,13 @@ import java.util.concurrent.CompletableFuture;
  *
  * <p>Baritone distributions differ in how they ship the nether pathfinder. Older builds and Meteor's
  * fork embed {@code dev.babbaj.pathfinder} inside their own jar, so {@link NativeEntityPathContext}
- * can call it directly. Newer builds dropped that library and carry a built-in Java pathfinder
- * instead; there {@link ElytraEntityPathContext} asks Baritone's stable {@code IElytraProcess} API for
- * a path. {@link EntityPathContexts} picks the backend from the classes actually on the classpath, so
- * neither a mod id nor a Baritone version has to be guessed.
+ * can call it directly. Newer builds dropped that library and ship a pure Java port instead;
+ * {@link JavaEntityPathContext} drives that port, which keeps the native library's chunk packing and
+ * path result semantics. {@link EntityPathContexts} picks the backend from the classes actually on the
+ * classpath, so neither a mod id nor a Baritone version has to be guessed.
  *
  * <p>Only stable {@code baritone.api} types and Minecraft types are referenced here; the optional
- * native library is isolated in {@link NativeEntityPathContext}, which is never loaded when it is
- * absent.
+ * pathfinders are isolated in the implementations, which are never loaded when they are absent.
  */
 public interface EntityPathContext {
     ClientLevel level();
@@ -68,12 +67,6 @@ public interface EntityPathContext {
      * @param to   absolute destination
      */
     CompletableFuture<Route> findPath(BlockPos from, BlockPos to);
-
-    /**
-     * Drives backends whose calculation advances on the client thread. Must be called every tick while
-     * a calculation is pending.
-     */
-    void tick();
 
     void cancel();
 

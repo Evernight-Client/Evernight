@@ -162,10 +162,6 @@ final class NativeEntityPathContext implements EntityPathContext {
     }
 
     @Override
-    public void tick() {
-    }
-
-    @Override
     public void cancel() {
         if (this.isValid()) {
             try {

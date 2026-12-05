@@ -230,9 +230,8 @@ final class EntityControlPathfinder implements ClientAccess, AbstractGameEventLi
     @Override
     public boolean isActive() {
         if (this.calculation != null) {
-            // Keep control until onTick consumes or cancels the pending calculation. Dropping it while
-            // a calculation is running would hand control back to Baritone's elytra process, which
-            // would then start flying the player.
+            // Stay in control until onTick consumes or cancels the pending calculation, so a goal that
+            // disappears mid-calculation is cleaned up instead of leaving the search running.
             return true;
         }
         return this.isEligible();
@@ -285,7 +284,6 @@ final class EntityControlPathfinder implements ClientAccess, AbstractGameEventLi
                     ChatUtils.MessagePriority.HIGH);
             return this.finish();
         }
-        pathContext.tick();
         AABB bounds = relativeBounds(vehicle);
         if (this.calculation != null && this.calculation.isDone()) {
             EntityPathContext.Route result = this.calculation.getNow(null);
@@ -441,8 +439,10 @@ final class EntityControlPathfinder implements ClientAccess, AbstractGameEventLi
         }
         if (this.context == null) {
             EntityPathContext created = EntityPathContexts.create(evernightMinecraft.level, height);
-            if (!created.isValid()) {
-                created.close();
+            if (created == null || !created.isValid()) {
+                if (created != null) {
+                    created.close();
+                }
                 return null;
             }
             this.context = created;

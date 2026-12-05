@@ -6,14 +6,17 @@ import net.minecraft.client.multiplayer.ClientLevel;
  * Selects the nether pathfinder backend for the entity path control.
  *
  * <p>The native library is preferred when the installed Baritone embeds it, because that is the
- * long-standing, fully featured backend. Newer Baritone builds no longer embed it; there the stable
- * {@code IElytraProcess} API is used instead, which reaches whichever pathfinder that build ships.
+ * long-standing backend. Newer Baritone builds no longer embed it and ship a pure Java port instead;
+ * there {@link JavaEntityPathContext} drives the port directly, which keeps the full native feature
+ * set. A build that provides neither is reported as unsupported.
  */
 public final class EntityPathContexts {
     private static final boolean NATIVE_PATHFINDER_PRESENT =
             isClassPresent("dev.babbaj.pathfinder.NetherPathfinder") && isClassPresent("dev.babbaj.pathfinder.Octree");
-    private static final boolean SUPPORTED = NATIVE_PATHFINDER_PRESENT
-            ? isNativeSupported() : BaritoneBridge.isBaritoneLoaded();
+    private static final boolean BUILTIN_PATHFINDER_PRESENT =
+            isClassPresent("baritone.process.elytra.pathfinder.NetherPathfinder") && isClassPresent("baritone.process.elytra.pathfinder.Chunk");
+    private static final boolean SUPPORTED = NATIVE_PATHFINDER_PRESENT ? isNativeSupported()
+            : BUILTIN_PATHFINDER_PRESENT && BaritoneBridge.isBaritoneLoaded();
 
     private EntityPathContexts() {
     }
@@ -22,11 +25,18 @@ public final class EntityPathContexts {
         return SUPPORTED;
     }
 
+    /**
+     * @return the backend for the installed Baritone, or {@code null} when neither pathfinder is
+     * available
+     */
     public static EntityPathContext create(ClientLevel level, int height) {
         if (NATIVE_PATHFINDER_PRESENT) {
             return new NativeEntityPathContext(level, height);
         }
-        return new ElytraEntityPathContext(level, height);
+        if (BUILTIN_PATHFINDER_PRESENT) {
+            return new JavaEntityPathContext(level, height);
+        }
+        return null;
     }
 
     private static boolean isNativeSupported() {
