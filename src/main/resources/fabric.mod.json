@@ -33,10 +33,10 @@
     ]
   },
   "depends": {
-    "fabricloader": "*",
+    "fabricloader": ">=0.17.3",
     "minecraft": "1.21.11",
     "java": ">=21",
-    "fabric-api": "*"
+    "fabric-api": ">=0.139.4+1.21.11"
   },
   "suggests": {
     "baritone": "1.21.11",

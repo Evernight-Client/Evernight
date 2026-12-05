@@ -4,14 +4,17 @@
 
 ## 开发环境
 
-| 组件 | 版本 |
-| --- | --- |
-| JDK | 25（构建；字节码目标 Java 21） |
-| Minecraft | 1.21.11 |
-| Fabric Loader | 0.20.1 |
-| Fabric API | 0.141.6+1.21.11 |
+| 组件 | 本仓库版本 | 最低支持 |
+| --- | --- | --- |
+| JDK | 25（构建；字节码目标 Java 21） | Java 21（运行产物） |
+| Gradle | 9.9.2（wrapper 固定） | 9.9.2（wrapper 固定） |
+| Minecraft | 1.21.11 | 1.21.11 |
+| Fabric Loader | 0.20.1 | >=0.17.3 |
+| Fabric API | 0.141.6+1.21.11 | >=0.139.4+1.21.11 |
 
-Loom 1.19.3 要求 Gradle 跑在 JDK 25 上；`options.release = 21` 保证产物仍是 Java 21 字节码。`runClient` 的 Java 工具链固定为 21 且 `auto-download=false`，本机需同时安装 JDK 21。运行 `gradlew.bat runClient`（Linux/macOS 为 `./gradlew runClient`）启动开发客户端，运行目录是 `run/`。
+“最低支持”取自 `src/main/resources/fabric.mod.json` 的 `depends` 声明；低于该版本的组合未做兼容性验证。Fabric Loader 下限实际由 Fabric API 声明的 `fabricloader >=0.17.3` 决定（项目 mixin 的 `compatibilityLevel` 为 `JAVA_21`，只需 Mixin 0.8.5+，即 Loader >=0.15.0）。
+
+Loom 1.19.3 要求 Gradle 跑在 JDK 25 上，Gradle 版本由 wrapper 固定为 9.9.2；`options.release = 21` 保证产物仍是 Java 21 字节码。`runClient` 的 Java 工具链固定为 21 且 `auto-download=false`，本机需同时安装 JDK 21。运行 `gradlew.bat runClient`（Linux/macOS 为 `./gradlew runClient`）启动开发客户端，运行目录是 `run/`。
 
 ## 构建与校验
 

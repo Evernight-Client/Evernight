@@ -8,7 +8,7 @@
 
 Evernight 把战斗、移动、渲染、玩家、自动、杂项、漏洞利用、HUD 与客户端功能收进同一套模块框架：模块共用设置、按键、预设、配置与通知体系，界面、指令与语言表遵循同一套命名约定。插件（Addon）可独立编译，通过 `evernight-addon` 入口挂接同一套框架。
 
-> 运行环境：Minecraft 1.21.11 · Fabric Loader · Fabric API · Java 21+
+> 运行环境：Minecraft 1.21.11 · Fabric Loader ≥0.17.3 · Fabric API ≥0.139.4+1.21.11 · Java 21+
 
 > 官方 QQ 群：949374129
 
@@ -41,7 +41,9 @@ Evernight 把战斗、移动、渲染、玩家、自动、杂项、漏洞利用�
 
 ## 从源码构建
 
-需要 JDK 25 运行 Gradle（Loom 1.19.3 要求；产物字节码目标 Java 21）；`runClient` 的工具链固定为 Java 21 且不自动下载，所以本机还需安装 JDK 21。
+需要 JDK 25 运行 Gradle（Loom 1.19.3 要求；产物字节码目标 Java 21），Gradle 版本由 wrapper 固定为 9.9.2；`runClient` 的工具链固定为 Java 21 且不自动下载，所以本机还需安装 JDK 21。
+
+运行所需最低版本与 `fabric.mod.json` 的 `depends` 一致：Fabric Loader `>=0.17.3`、Fabric API `>=0.139.4+1.21.11`；Minecraft 固定 1.21.11，Java 21+。
 
 ```bash
 ./gradlew build        # Linux / macOS
@@ -62,7 +64,7 @@ gradlew.bat build      # Windows
   <a href="https://github.com/deepseek-ai/deepseek-harness"><img src="https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white" alt="powered by dsh" height="20"></a>
 </p>
 
-##上游
+## 上游
 
 https://git.spectrum.best/SpectrumDevs/open-zio
 （当前项目是它的修改重构版）
