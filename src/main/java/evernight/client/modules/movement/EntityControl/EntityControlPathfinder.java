@@ -14,6 +14,8 @@ import baritone.api.process.PathingCommand;
 import baritone.api.process.PathingCommandType;
 import baritone.api.utils.interfaces.IGoalRenderPos;
 import evernight.client.ClientAccess;
+import evernight.client.integrations.baritone.EntityPathContext;
+import evernight.client.integrations.baritone.EntityPathContexts;
 import evernight.client.render.text.Translations;
 import evernight.client.utils.chat.ChatUtils;
 import net.minecraft.core.BlockPos;
@@ -35,8 +37,8 @@ final class EntityControlPathfinder implements ClientAccess, AbstractGameEventLi
     private final EntityControlModule module;
     private final IBaritone baritone;
     private final Set<BlockPos> blockedPositions = new HashSet<>();
-    private EntityControlPathContext context;
-    private CompletableFuture<EntityControlPathContext.Route> calculation;
+    private EntityPathContext context;
+    private CompletableFuture<EntityPathContext.Route> calculation;
     private Goal goal;
     private List<Vec3> route = List.of();
     private boolean pathFinished;
@@ -112,11 +114,11 @@ final class EntityControlPathfinder implements ClientAccess, AbstractGameEventLi
         return null;
     }
 
-    private static List<Vec3> routePoints(List<EntityControlPathContext.Node> nodes, AABB bounds) {
+    private static List<Vec3> routePoints(List<EntityPathContext.Node> nodes, AABB bounds) {
         Vec3 offset = bounds.getCenter();
         List<Vec3> points = new ArrayList<>();
         AABB previous = null;
-        for (EntityControlPathContext.Node node : nodes) {
+        for (EntityPathContext.Node node : nodes) {
             AABB box = node.bounds();
             if (previous != null) {
                 addPortal(points, previous, box, bounds);
@@ -174,7 +176,7 @@ final class EntityControlPathfinder implements ClientAccess, AbstractGameEventLi
     }
 
     private static boolean isHazard(AABB bounds) {
-        return evernightMinecraft.level.getBlockStates(bounds).anyMatch(EntityControlPathContext::isHazard);
+        return evernightMinecraft.level.getBlockStates(bounds).anyMatch(EntityPathContext::isHazard);
     }
 
     private static boolean isBelowNetherRoof(Entity vehicle) {
@@ -227,12 +229,22 @@ final class EntityControlPathfinder implements ClientAccess, AbstractGameEventLi
 
     @Override
     public boolean isActive() {
+        if (this.calculation != null) {
+            // Keep control until onTick consumes or cancels the pending calculation. Dropping it while
+            // a calculation is running would hand control back to Baritone's elytra process, which
+            // would then start flying the player.
+            return true;
+        }
+        return this.isEligible();
+    }
+
+    private boolean isEligible() {
         Entity vehicle = this.getVehicle();
         Goal activeGoal = this.getGoal();
         if (vehicle == null || activeGoal == null || target(activeGoal, vehicle.position()) == null) {
             return false;
         }
-        if (!EntityControlPathContext.isSupported()) {
+        if (!EntityPathContexts.isSupported()) {
             this.warnUnsupported(Translations.ui("modules.EntityControl.ElytraPathfinderUnsupported"));
             return false;
         }
@@ -245,12 +257,17 @@ final class EntityControlPathfinder implements ClientAccess, AbstractGameEventLi
 
     @Override
     public PathingCommand onTick(boolean calculationFailed, boolean safeToCancel) {
+        if (!this.isEligible()) {
+            this.abandonCalculation();
+            return new PathingCommand(null, PathingCommandType.CANCEL_AND_SET_GOAL);
+        }
         Entity vehicle = this.getVehicle();
         Goal activeGoal = this.getGoal();
         Vec3 position = vehicle == null ? null : vehicle.position();
         Vec3 destination = position == null || activeGoal == null ? null : target(activeGoal, position);
         if (destination == null) {
-            return new PathingCommand(null, PathingCommandType.DEFER);
+            this.abandonCalculation();
+            return new PathingCommand(null, PathingCommandType.CANCEL_AND_SET_GOAL);
         }
         if (!activeGoal.equals(this.goal)) {
             this.reset();
@@ -262,15 +279,16 @@ final class EntityControlPathfinder implements ClientAccess, AbstractGameEventLi
             this.message(Translations.ui("modules.EntityControl.Done"));
             return this.finish();
         }
-        EntityControlPathContext pathContext = this.getContext(vehicle);
+        EntityPathContext pathContext = this.getContext(vehicle);
         if (pathContext == null) {
             this.warning(Translations.ui("modules.EntityControl.PathfinderStartFailed"),
                     ChatUtils.MessagePriority.HIGH);
             return this.finish();
         }
+        pathContext.tick();
         AABB bounds = relativeBounds(vehicle);
         if (this.calculation != null && this.calculation.isDone()) {
-            EntityControlPathContext.Route result = this.calculation.getNow(null);
+            EntityPathContext.Route result = this.calculation.getNow(null);
             this.calculation = null;
             if (result == null || result.nodes().isEmpty()) {
                 if (!this.warnedNoRoute) {
@@ -341,7 +359,7 @@ final class EntityControlPathfinder implements ClientAccess, AbstractGameEventLi
 
     @Override
     public void onChunkEvent(ChunkEvent event) {
-        if (this.context != null && this.context.level == evernightMinecraft.level && event.isPostPopulate()) {
+        if (this.context != null && this.context.level() == evernightMinecraft.level && event.isPostPopulate()) {
             this.context.loadChunk(event.getX(), event.getZ());
             this.blocksChanged = true;
         }
@@ -349,7 +367,7 @@ final class EntityControlPathfinder implements ClientAccess, AbstractGameEventLi
 
     @Override
     public void onBlockChange(BlockChangeEvent event) {
-        if (this.context != null && this.context.level == evernightMinecraft.level) {
+        if (this.context != null && this.context.level() == evernightMinecraft.level) {
             this.context.onBlockChange(event);
             this.blocksChanged = true;
         }
@@ -395,6 +413,13 @@ final class EntityControlPathfinder implements ClientAccess, AbstractGameEventLi
         this.repeatedRepaths = 0;
     }
 
+    private void abandonCalculation() {
+        if (this.calculation != null && this.context != null) {
+            this.context.cancel();
+        }
+        this.calculation = null;
+    }
+
     void close() {
         this.reset();
         if (this.context != null) {
@@ -407,15 +432,15 @@ final class EntityControlPathfinder implements ClientAccess, AbstractGameEventLi
         this.motion = Vec3.ZERO;
     }
 
-    private EntityControlPathContext getContext(Entity vehicle) {
+    private EntityPathContext getContext(Entity vehicle) {
         int height = isBelowNetherRoof(vehicle) ? 128 : Math.min(evernightMinecraft.level.getHeight(), 128);
-        if (this.context != null && (this.context.level != evernightMinecraft.level || this.context.height != height)) {
+        if (this.context != null && (this.context.level() != evernightMinecraft.level || this.context.height() != height)) {
             this.context.close();
             this.context = null;
             this.calculation = null;
         }
         if (this.context == null) {
-            EntityControlPathContext created = new EntityControlPathContext(evernightMinecraft.level, height);
+            EntityPathContext created = EntityPathContexts.create(evernightMinecraft.level, height);
             if (!created.isValid()) {
                 created.close();
                 return null;
@@ -427,7 +452,7 @@ final class EntityControlPathfinder implements ClientAccess, AbstractGameEventLi
         return this.context;
     }
 
-    private void markObstruction(EntityControlPathContext pathContext, Vec3 position, AABB bounds, Vec3 next) {
+    private void markObstruction(EntityPathContext pathContext, Vec3 position, AABB bounds, Vec3 next) {
         this.repeatedRepaths = this.lastRepathPosition != null && position.distanceTo(this.lastRepathPosition) < 8.0D
                 ? this.repeatedRepaths + 1 : 1;
         this.lastRepathPosition = position;

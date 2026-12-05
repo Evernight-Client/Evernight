@@ -1,4 +1,4 @@
-package evernight.client.modules.movement.EntityControl;
+package evernight.client.integrations.baritone;
 
 import baritone.api.event.events.BlockChangeEvent;
 import baritone.api.utils.BetterBlockPos;
@@ -7,28 +7,28 @@ import dev.babbaj.pathfinder.Octree;
 import dev.babbaj.pathfinder.PathSegment;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 
 import java.lang.ref.SoftReference;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-final class EntityControlPathContext {
-    final ClientLevel level;
-    final int height;
+/**
+ * Pathfinder used when the installed Baritone embeds the native {@code dev.babbaj.pathfinder}.
+ *
+ * <p>The world is packed chunk by chunk into the native context, and block changes and chunk loads are
+ * forwarded from Baritone's events so a calculation always sees the current world.
+ */
+final class NativeEntityPathContext implements EntityPathContext {
+    private final ClientLevel level;
+    private final int height;
     private final int minY;
     private final long pointer;
     private final ExecutorService executor = Executors.newSingleThreadExecutor(task -> {
@@ -39,7 +39,7 @@ final class EntityControlPathContext {
     private long lastCullMillis = System.currentTimeMillis();
     private boolean closed;
 
-    EntityControlPathContext(ClientLevel level, int height) {
+    NativeEntityPathContext(ClientLevel level, int height) {
         this.level = level;
         this.height = height;
         this.minY = level.getMinY();
@@ -53,7 +53,7 @@ final class EntityControlPathContext {
     }
 
     // shortcut: the bundled Baritone uses the Nether-only native API, adapt this boundary when its distribution changes.
-    static boolean isSupported() {
+    static boolean isSystemSupported() {
         try {
             return NetherPathfinder.isThisSystemSupported();
         } catch (Throwable failure) {
@@ -61,16 +61,23 @@ final class EntityControlPathContext {
         }
     }
 
-    static boolean isHazard(BlockState state) {
-        return !state.getFluidState().isEmpty() || state.is(BlockTags.FIRE) || state.is(BlockTags.CAMPFIRES)
-                || state.is(Blocks.MAGMA_BLOCK) || state.is(Blocks.COBWEB) || state.is(Blocks.POWDER_SNOW) || state.is(Blocks.SWEET_BERRY_BUSH);
+    @Override
+    public ClientLevel level() {
+        return this.level;
     }
 
-    boolean isValid() {
+    @Override
+    public int height() {
+        return this.height;
+    }
+
+    @Override
+    public boolean isValid() {
         return this.pointer != 0L;
     }
 
-    void loadChunks(ChunkPos center) {
+    @Override
+    public void loadChunks(ChunkPos center) {
         for (int x = center.x - 40; x <= center.x + 40; x++) {
             for (int z = center.z - 40; z <= center.z + 40; z++) {
                 this.loadChunk(x, z);
@@ -78,7 +85,8 @@ final class EntityControlPathContext {
         }
     }
 
-    void loadChunk(int x, int z) {
+    @Override
+    public void loadChunk(int x, int z) {
         LevelChunk chunk = this.level.getChunkSource().getChunk(x, z, ChunkStatus.FULL, false);
         if (chunk != null) {
             SoftReference<LevelChunk> reference = new SoftReference<>(chunk);
@@ -91,14 +99,15 @@ final class EntityControlPathContext {
         }
     }
 
-    void onBlockChange(BlockChangeEvent event) {
+    @Override
+    public void onBlockChange(BlockChangeEvent event) {
         var changes = event.getBlocks();
         this.executor.execute(() -> {
             for (var change : changes) {
                 BlockPos position = change.first();
-                BlockState state = change.second();
-                this.setBlock(position, !state.isAir());
-                if (isHazard(state)) {
+                boolean solid = !change.second().isAir();
+                this.setBlock(position, solid);
+                if (EntityPathContext.isHazard(change.second())) {
                     for (int y = 1; y <= 2; y++) {
                         this.setBlock(position.above(y), true);
                     }
@@ -107,7 +116,8 @@ final class EntityControlPathContext {
         });
     }
 
-    void markBlocked(BlockPos center, int radius) {
+    @Override
+    public void markBlocked(BlockPos center, int radius) {
         this.executor.execute(() -> {
             for (BlockPos position : BlockPos.betweenClosed(center.offset(-radius, -radius, -radius), center.offset(radius, radius, radius))) {
                 this.setBlock(position, true);
@@ -115,7 +125,8 @@ final class EntityControlPathContext {
         });
     }
 
-    void cullChunks(ChunkPos center) {
+    @Override
+    public void cullChunks(ChunkPos center) {
         if (System.currentTimeMillis() - this.lastCullMillis >= 180000L) {
             this.lastCullMillis = System.currentTimeMillis();
             this.executor.execute(() -> {
@@ -127,7 +138,8 @@ final class EntityControlPathContext {
         }
     }
 
-    CompletableFuture<Route> findPath(BlockPos from, BlockPos to) {
+    @Override
+    public CompletableFuture<EntityPathContext.Route> findPath(BlockPos from, BlockPos to) {
         int fromY = Mth.clamp(from.getY() - this.minY, 0, this.height - 1);
         int toY = Mth.clamp(to.getY() - this.minY, 0, this.height - 1);
         return CompletableFuture.supplyAsync(() -> {
@@ -140,27 +152,21 @@ final class EntityControlPathContext {
             if (path == null) {
                 return null;
             }
-            List<Node> nodes = new ArrayList<>(path.packed.length);
-            HashMap<BlockPos, Integer> visited = new HashMap<>();
+            List<BlockPos> positions = new ArrayList<>(path.packed.length);
             for (long packed : path.packed) {
                 BetterBlockPos position = BetterBlockPos.deserializeFromLong(packed);
-                int size = Mth.clamp(2 * Integer.lowestOneBit(position.getX() | position.getY() | position.getZ()), 2, 16);
-                Node node = new Node(new BlockPos(position.getX(), position.getY() + this.minY, position.getZ()), size);
-                Integer previous = visited.get(node.position());
-                if (previous != null) {
-                    while (nodes.size() > previous + 1) {
-                        visited.remove(nodes.removeLast().position());
-                    }
-                } else {
-                    visited.put(node.position(), nodes.size());
-                    nodes.add(node);
-                }
+                positions.add(new BlockPos(position.getX(), position.getY() + this.minY, position.getZ()));
             }
-            return new Route(nodes, path.finished);
+            return EntityPathContext.buildRoute(positions, path.finished);
         }, this.executor).exceptionally(failure -> null);
     }
 
-    void cancel() {
+    @Override
+    public void tick() {
+    }
+
+    @Override
+    public void cancel() {
         if (this.isValid()) {
             try {
                 NetherPathfinder.cancel(this.pointer);
@@ -169,7 +175,8 @@ final class EntityControlPathContext {
         }
     }
 
-    void close() {
+    @Override
+    public void close() {
         if (this.closed) {
             return;
         }
@@ -218,10 +225,9 @@ final class EntityControlPathContext {
                 for (int y = 0; y < 16; y++) {
                     for (int z = 0; z < 16; z++) {
                         for (int x = 0; x < 16; x++) {
-                            BlockState state = blocks.getBlockState(x, y, z);
-                            if (!state.isAir()) {
+                            if (!blocks.getBlockState(x, y, z).isAir()) {
                                 Octree.setBlock(nativeChunk, x, sectionY + y, z, true);
-                                if (isHazard(state)) {
+                                if (EntityPathContext.isHazard(blocks.getBlockState(x, y, z))) {
                                     for (int above = 1; above <= 2 && sectionY + y + above < 128; above++) {
                                         Octree.setBlock(nativeChunk, x, sectionY + y + above, z, true);
                                     }
@@ -233,14 +239,5 @@ final class EntityControlPathContext {
             }
         } catch (Throwable failure) {
         }
-    }
-
-    record Node(BlockPos position, int size) {
-        AABB bounds() {
-            return AABB.ofSize(Vec3.atLowerCornerOf(this.position), this.size, this.size, this.size);
-        }
-    }
-
-    record Route(List<Node> nodes, boolean finished) {
     }
 }
