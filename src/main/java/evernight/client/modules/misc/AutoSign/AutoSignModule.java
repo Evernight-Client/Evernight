@@ -15,7 +15,6 @@ import evernight.client.settings.types.NumberSetting;
 import evernight.client.settings.core.Setting;
 import evernight.client.settings.types.StringSetting;
 import evernight.client.utils.network.PacketSender;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
 import net.minecraft.client.gui.screens.inventory.SignEditScreen;

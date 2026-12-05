@@ -214,9 +214,9 @@ public class AutoTrapModule extends PlacementModule {
     }
 
     protected boolean hasLogoutAbovePosition(BlockPos blockPos) {
-        Iterator entities = ClientAccess.evernightMinecraft.level.entitiesForRendering().iterator();
+        Iterator<Entity> entities = ClientAccess.evernightMinecraft.level.entitiesForRendering().iterator();
         while (entities.hasNext()) {
-            Entity entity = (Entity) entities.next();
+            Entity entity = entities.next();
             if (entity instanceof EndCrystalState logoutEntity && !logoutEntity.isClientAttacked()) {
                 if (entity.blockPosition().equals(blockPos.above())) {
                     return true;
@@ -334,14 +334,14 @@ public class AutoTrapModule extends PlacementModule {
         return supportCandidate.orElse(null);
     }
 
-    protected List collectTargetOffsets(BlockPos targetPos, int baseYOffset, float targetHeight) {
+    protected List<Vec3> collectTargetOffsets(BlockPos targetPos, int baseYOffset, float targetHeight) {
         ArrayList<Vec3> offsets = new ArrayList<>();
         offsets.add(Vec3.atLowerCornerOf(targetPos));
         if (this.isHeadOnly()) {
             offsets.add(new Vec3(0.0, getHeadOnlyOffsetY(baseYOffset, targetHeight), 0.0));
-            Iterator headOffsetIterator = this.collectBaseOffsets(baseYOffset, targetHeight).iterator();
+            Iterator<Vec3> headOffsetIterator = this.collectBaseOffsets(baseYOffset, targetHeight).iterator();
             if (headOffsetIterator.hasNext()) {
-                Vec3 headOffset = (Vec3) headOffsetIterator.next();
+                Vec3 headOffset = headOffsetIterator.next();
                 Setting<Boolean> airPlaceSettingRef = this.placementAirPlaceSetting;
                 if (!airPlaceSettingRef.getValue()) {
                     BlockPos headRelativePos = BlockPos.containing(headOffset);
@@ -366,9 +366,9 @@ public class AutoTrapModule extends PlacementModule {
                 offsets.add(new Vec3(0.0, getHeadOffsetY(baseYOffset, targetHeight), 0.0));
             }
         }
-        Iterator sideOffsets = this.collectBaseOffsets(baseYOffset, targetHeight).iterator();
+        Iterator<Vec3> sideOffsets = this.collectBaseOffsets(baseYOffset, targetHeight).iterator();
         while (sideOffsets.hasNext()) {
-            Vec3 sideOffset = (Vec3) sideOffsets.next();
+            Vec3 sideOffset = sideOffsets.next();
             if (!(sideOffset.y() > targetHeight)) {
                 if (!this.faceSetting.getValue()) {
                     if (sideOffset.y() > baseYOffset) {
@@ -392,7 +392,7 @@ public class AutoTrapModule extends PlacementModule {
         return offsets;
     }
 
-    protected List collectBaseOffsets(int baseYOffset, float targetHeight) {
+    protected List<Vec3> collectBaseOffsets(int baseYOffset, float targetHeight) {
         Vec3[] offsets = new Vec3[9];
         offsets[0] = new Vec3(0.0, getBaseHeadOffsetY(baseYOffset, targetHeight), 0.0);
         offsets[1] = new Vec3(1.0D, baseYOffset, 0.0);
@@ -415,9 +415,9 @@ public class AutoTrapModule extends PlacementModule {
         int originHash = origin.hashCode();
         visitedHashes.add(originHash);
         float targetHeight = this.targetPlayer.getBbHeight();
-        Iterator offsetIterator = this.collectTargetOffsets(origin, baseYOffset, targetHeight).iterator();
+        Iterator<Vec3> offsetIterator = this.collectTargetOffsets(origin, baseYOffset, targetHeight).iterator();
         while (offsetIterator.hasNext()) {
-            Vec3 offset = (Vec3) offsetIterator.next();
+            Vec3 offset = offsetIterator.next();
             int offsetXValue = (int) offset.x;
             int offsetYValue = (int) offset.y;
             int offsetZ = (int) offset.z;
@@ -499,7 +499,7 @@ public class AutoTrapModule extends PlacementModule {
     }
 
     @Override
-    protected void sortPlacementPositions(List positions) {
+    protected void sortPlacementPositions(List<BlockPos> positions) {
         if (RotationManager.isMovementSyncEnabled() && this.targetPlayer != null) {
             float targetYaw = this.targetPlayer.getYRot();
             if (this.targetPlayer.isFallFlying()) {
@@ -563,7 +563,7 @@ public class AutoTrapModule extends PlacementModule {
     }
 
     @Override
-    protected void placePositions(List positions) {
+    protected void placePositions(List<BlockPos> positions) {
         if (positions.isEmpty()) {
             if (this.shouldDisableWhenComplete()) {
                 this.disable();
@@ -583,7 +583,7 @@ public class AutoTrapModule extends PlacementModule {
     }
 
     @Override
-    public List getPlacementPositions() {
+    public List<BlockPos> getPlacementPositions() {
         if (this.miningSupportMode) {
             return this.miningSupport.collectMiningPositions();
         }

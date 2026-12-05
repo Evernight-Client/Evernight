@@ -29,7 +29,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.ClickEvent.SuggestCommand;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.equine.AbstractChestedHorse;
 import net.minecraft.world.entity.vehicle.minecart.MinecartChest;
@@ -47,8 +46,6 @@ import java.util.Date;
 import java.util.Iterator;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Predicate;
-import java.util.function.UnaryOperator;
 
 public class StashFinderModule extends Module {
     public final Setting<Boolean> logSetting;
@@ -162,9 +159,9 @@ public class StashFinderModule extends Module {
 
     private boolean hasChestEntity(ChunkPos chunk) {
         ClientLevel level = ClientAccess.evernightMinecraft.level;
-        Iterator entities = level.entitiesForRendering().iterator();
+        Iterator<Entity> entities = level.entitiesForRendering().iterator();
         while (entities.hasNext()) {
-            Entity entity = (Entity) entities.next();
+            Entity entity = entities.next();
             if (entity instanceof AbstractChestedHorse horse && horse.hasChest() && horse.chunkPosition().equals(chunk)) {
                 return true;
             }
@@ -182,9 +179,9 @@ public class StashFinderModule extends Module {
         LevelChunk chunk = event.getChunk();
         ChunkPos chunkPosition = chunk.getPos();
         int chestCount = 0;
-        Iterator blockEntities = chunk.getBlockEntities().values().iterator();
+        Iterator<BlockEntity> blockEntities = chunk.getBlockEntities().values().iterator();
         while (blockEntities.hasNext()) {
-            BlockEntity blockEntity = (BlockEntity) blockEntities.next();
+            BlockEntity blockEntity = blockEntities.next();
             Setting<Boolean> ignoreNaturalOption = this.ignoreNaturalSetting;
             Boolean ignoreNatural = ignoreNaturalOption.getValue();
             if (ignoreNatural) {
@@ -276,7 +273,7 @@ public class StashFinderModule extends Module {
     }
 
     protected boolean registerStash(StashEntry stash, String description) {
-        Optional existingStash = ClientContext.stashRegistry.findFirst(candidate -> {
+        Optional<StashEntry> existingStash = ClientContext.stashRegistry.findFirst(candidate -> {
                     double candidateCoordinate = candidate.getX();
                     if (candidateCoordinate == stash.getX()) {
                         candidateCoordinate = candidate.getZ();
@@ -353,9 +350,9 @@ public class StashFinderModule extends Module {
         int overlappingCount = 0;
         ArrayList<MinecartChest> seenMinecarts = new ArrayList<>();
         ClientLevel level = ClientAccess.evernightMinecraft.level;
-        Iterator entities = level.entitiesForRendering().iterator();
+        Iterator<Entity> entities = level.entitiesForRendering().iterator();
         while (entities.hasNext()) {
-            Entity entity = (Entity) entities.next();
+            Entity entity = entities.next();
             if (entity instanceof MinecartChest minecart && minecart.chunkPosition().equals(chunk)) {
                 Iterator<MinecartChest> previousMinecarts = seenMinecarts.iterator();
                 while (previousMinecarts.hasNext()) {

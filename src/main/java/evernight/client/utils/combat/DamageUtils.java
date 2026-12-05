@@ -22,10 +22,11 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.BlocksAttacks;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.level.Explosion;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
@@ -48,7 +49,7 @@ public final class DamageUtils implements ClientAccess {
     }
 
     public static float getCrystalDamage(Vec3 explosionPosition, LivingEntity target, AABB bounds) {
-        List ignoredPositions = Collections.emptyList();
+        List<BlockPos> ignoredPositions = Collections.emptyList();
         return getExplosionDamage(explosionPosition, target, bounds, 6.0D, true, ignoredPositions, null);
     }
 
@@ -58,19 +59,19 @@ public final class DamageUtils implements ClientAccess {
     }
 
     public static float getBedDamage(Vec3 explosionPosition, LivingEntity target, AABB bounds) {
-        List ignoredPositions = Collections.emptyList();
+        List<BlockPos> ignoredPositions = Collections.emptyList();
         return getExplosionDamage(explosionPosition, target, bounds, 5.0D, true, ignoredPositions, null);
     }
 
     public static float getExplosionDamage(
             Vec3 explosionPosition, LivingEntity target, AABB bounds, double power, boolean ignoreLowResistance, BlockPos ignoredPosition, BlockPos solidPosition
     ) {
-        List ignoredPositions = Collections.singletonList(ignoredPosition);
+        List<BlockPos> ignoredPositions = Collections.singletonList(ignoredPosition);
         return getExplosionDamage(explosionPosition, target, bounds, power, ignoreLowResistance, ignoredPositions, solidPosition);
     }
 
     public static float getExplosionDamage(
-            Vec3 explosionPosition, LivingEntity target, AABB bounds, double power, boolean ignoreLowResistance, Collection ignoredPositions, BlockPos solidPosition
+            Vec3 explosionPosition, LivingEntity target, AABB bounds, double power, boolean ignoreLowResistance, Collection<?> ignoredPositions, BlockPos solidPosition
     ) {
         if (ClientAccess.evernightMinecraft.player == target) {
             if (ClientAccess.evernightMinecraft.player.isCreative()) {
@@ -97,13 +98,13 @@ public final class DamageUtils implements ClientAccess {
     }
 
     public static float getExposure(
-            Vec3 explosionPosition, Entity target, Collection ignoredPositions, boolean ignoreLowResistance) {
+            Vec3 explosionPosition, Entity target, Collection<?> ignoredPositions, boolean ignoreLowResistance) {
         AABB bounds = target.getBoundingBox();
         return getExposure(explosionPosition, target, bounds, ignoredPositions, null, ignoreLowResistance);
     }
 
     public static float getExposure(
-            Vec3 explosionPosition, Entity target, AABB bounds, Collection ignoredPositions, BlockPos solidPosition, boolean ignoreLowResistance
+            Vec3 explosionPosition, Entity target, AABB bounds, Collection<?> ignoredPositions, BlockPos solidPosition, boolean ignoreLowResistance
     ) {
         Vec3 samplePosition = new Vec3(0.0, 0.0, 0.0);
         double stepX = 1.0D / ((bounds.maxX - bounds.minX) * 2.0D + 1.0D);
@@ -180,20 +181,20 @@ public final class DamageUtils implements ClientAccess {
         if (target instanceof Player player) {
             int assumedArmorUnits = 1;
             List<ItemStack> armorStacks = EquipmentUtils.getArmorStacks(player);
-            Iterator armorItems = armorStacks.iterator();
+            Iterator<ItemStack> armorItems = armorStacks.iterator();
             while (armorItems.hasNext()) {
-                ItemStack armorItem = (ItemStack) armorItems.next();
+                ItemStack armorItem = armorItems.next();
                 if (!armorItem.isEmpty()) {
-                    TagKey headArmorTag = ItemTags.HEAD_ARMOR;
+                    TagKey<Item> headArmorTag = ItemTags.HEAD_ARMOR;
                     if (armorItem.is(headArmorTag)) {
                         assumedArmorUnits--;
                     }
-                    Map enchantments = EnchantmentUtils.getLevels(armorItem);
-                    ResourceKey blastProtectionKey = Enchantments.BLAST_PROTECTION;
-                    int blastContributionWord = ((Integer) enchantments.getOrDefault(blastProtectionKey, 0));
+                    Map<ResourceKey<Enchantment>, Integer> enchantments = EnchantmentUtils.getLevels(armorItem);
+                    ResourceKey<Enchantment> blastProtectionKey = Enchantments.BLAST_PROTECTION;
+                    int blastContributionWord = enchantments.getOrDefault(blastProtectionKey, 0);
                     blastContributionWord *= 2;
-                    ResourceKey protectionKey = Enchantments.PROTECTION;
-                    Integer protectionLevel = (Integer) enchantments.getOrDefault(protectionKey, 0);
+                    ResourceKey<Enchantment> protectionKey = Enchantments.PROTECTION;
+                    Integer protectionLevel = enchantments.getOrDefault(protectionKey, 0);
                     protectionScore += blastContributionWord + protectionLevel;
                     assumedArmorUnits++;
                 }

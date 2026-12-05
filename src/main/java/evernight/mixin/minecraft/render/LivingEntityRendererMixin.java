@@ -18,6 +18,7 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.entity.state.WardenRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer.CrumblingOverlay;
@@ -43,7 +44,7 @@ public abstract class LivingEntityRendererMixin implements ClientAccess {
     private static final AnimationsModule animationsModule = ClientContext.getModule(AnimationsModule.class);
     private static final NoRenderModule noRenderModule = ClientContext.getModule(NoRenderModule.class);
     @Shadow
-    protected EntityModel model;
+    protected EntityModel<?> model;
 
     @ModifyExpressionValue(method = "getOverlayCoords", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/texture/OverlayTexture;v(Z)I"))
     private static int suppressHurtOverlay(int originalOverlay) {
@@ -56,7 +57,7 @@ public abstract class LivingEntityRendererMixin implements ClientAccess {
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitModel(Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/rendertype/RenderType;IIILnet/minecraft/client/renderer/texture/TextureAtlasSprite;ILnet/minecraft/client/renderer/feature/ModelFeatureRenderer$CrumblingOverlay;)V"
             ), require = 0)
-    private boolean handleLivingModelSubmission(SubmitNodeCollector collector, Model model,
+    private boolean handleLivingModelSubmission(SubmitNodeCollector collector, Model<?> model,
                                                 Object originalModelState, PoseStack poses, RenderType renderType, int packedLight, int packedOverlay,
                                                 int color, TextureAtlasSprite sprite, int originalOutlineColor, CrumblingOverlay crumblingOverlay,
                                                 @Local(argsOnly = true) LivingEntityRenderState renderState) {
@@ -72,7 +73,10 @@ public abstract class LivingEntityRendererMixin implements ClientAccess {
             ClientAccess.eventBus.post(event);
             color = ColorUtils.packArgb(event.getRed(), event.getGreen(), event.getBlue(), event.getAlpha());
             if (!event.isCancelled()) {
-                collector.submitModel(model, renderState, poses, renderType, event.getLightCoords(),
+                // submitModel only reads the model, so widening the captured model to the render state type is sound.
+                @SuppressWarnings("unchecked")
+                Model<? super LivingEntityRenderState> submitModel = (Model<? super LivingEntityRenderState>) model;
+                collector.submitModel(submitModel, renderState, poses, renderType, event.getLightCoords(),
                         packedOverlay, color, null, renderState.outlineColor,
                         null);
             }
@@ -83,7 +87,7 @@ public abstract class LivingEntityRendererMixin implements ClientAccess {
     }
 
     @ModifyExpressionValue(method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V", at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;layers:Ljava/util/List;"))
-    private List filterShineRenderLayers(List originalLayers) {
+    private List<RenderLayer<?, ?>> filterShineRenderLayers(List<RenderLayer<?, ?>> originalLayers) {
         return ChamsModule.renderingShineModels ? Collections.emptyList() : originalLayers;
     }
 

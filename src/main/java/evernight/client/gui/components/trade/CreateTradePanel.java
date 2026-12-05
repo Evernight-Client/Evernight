@@ -5,7 +5,6 @@ import evernight.client.gui.core.CloseState;
 import evernight.client.gui.panels.Panel;
 import evernight.client.gui.screens.trade.TradeEditorScreen;
 import evernight.client.gui.screens.trade.TradeManagerScreen;
-import evernight.client.render.text.Translations;
 import evernight.client.settings.types.StringSetting;
 import evernight.client.gui.components.base.ActionButtonComponent;
 import evernight.client.gui.components.setting.StringSettingComponent;

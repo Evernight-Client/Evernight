@@ -19,6 +19,7 @@ import net.minecraft.client.Options;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.Holder;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.biome.Biome.Precipitation;
@@ -104,16 +105,16 @@ public class AmbienceModule extends Module {
             this.previousBrightness = this.brightnessSetting.getValue();
             if (!this.isWorldUnavailable()) {
                 LocalPlayer playerToCheck = ClientAccess.evernightMinecraft.player;
-                Holder effectToCheck = MobEffects.NIGHT_VISION;
+                Holder<MobEffect> effectToCheck = MobEffects.NIGHT_VISION;
                 if (playerToCheck.hasEffect(effectToCheck)) {
                     LocalPlayer playerForEffect = ClientAccess.evernightMinecraft.player;
-                    Holder effectToGet = MobEffects.NIGHT_VISION;
+                    Holder<MobEffect> effectToGet = MobEffects.NIGHT_VISION;
                     MobEffectInstance nightVisionEffect = playerForEffect.getEffect(effectToGet);
                     int effectAmplifier = nightVisionEffect.getAmplifier();
                     int expectedAmplifier = 68;
                     if (effectAmplifier == expectedAmplifier) {
                         LocalPlayer playerForRemoval = ClientAccess.evernightMinecraft.player;
-                        Holder effectToRemove = MobEffects.NIGHT_VISION;
+                        Holder<MobEffect> effectToRemove = MobEffects.NIGHT_VISION;
                         playerForRemoval.removeEffect(effectToRemove);
                     }
                 }
@@ -172,7 +173,7 @@ public class AmbienceModule extends Module {
         this.motionBlurController.reset();
         if (!this.isWorldUnavailable()) {
             LocalPlayer effectPlayer = ClientAccess.evernightMinecraft.player;
-            Holder nightVision = MobEffects.NIGHT_VISION;
+            Holder<MobEffect> nightVision = MobEffects.NIGHT_VISION;
             effectPlayer.removeEffect(nightVision);
         }
         if (this.serverTimeSnapshot != null && ClientAccess.evernightMinecraft.level != null) {
@@ -237,7 +238,7 @@ public class AmbienceModule extends Module {
             Setting<BrightnessChoice> potionBrightnessOption = this.brightnessSetting;
             if (potionBrightnessOption.getValue() == AmbienceModule.BrightnessChoice.POTION) {
                 LocalPlayer playerToCheck = ClientAccess.evernightMinecraft.player;
-                Holder effectToCheck = MobEffects.NIGHT_VISION;
+                Holder<MobEffect> effectToCheck = MobEffects.NIGHT_VISION;
                 if (!playerToCheck.hasEffect(effectToCheck)) {
                     LocalPlayer effectPlayerCapture = ClientAccess.evernightMinecraft.player;
                     MobEffectInstance nightVisionEffect = new MobEffectInstance(
@@ -265,7 +266,7 @@ public class AmbienceModule extends Module {
         this.motionBlurController.render(this);
     }
 
-    public Object withWeatherOverrideSuppressed(Supplier supplier) {
+    public Object withWeatherOverrideSuppressed(Supplier<?> supplier) {
         this.weatherOverrideSuppressed = true;
         Object result = supplier.get();
         this.weatherOverrideSuppressed = false;

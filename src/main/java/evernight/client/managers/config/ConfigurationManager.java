@@ -20,7 +20,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
-import evernight.client.config.legacy.ClientDataDirectory;
 import evernight.client.managers.registry.ConfigurableRegistry;
 import evernight.client.managers.registry.PresetRegistry;
 

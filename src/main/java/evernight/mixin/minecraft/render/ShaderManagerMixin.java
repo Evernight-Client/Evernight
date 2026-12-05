@@ -16,7 +16,7 @@ import java.util.Map;
 @Mixin(ShaderManager.class)
 public class ShaderManagerMixin {
     @Unique
-    private static void addBuiltinShaderFiles(Map resources, String shaderBasePath) {
+    private static void addBuiltinShaderFiles(Map<Identifier, Resource> resources, String shaderBasePath) {
         String[] extensions = {"fsh", "vsh", "json"};
         for (String extension : extensions) {
             InputStream resourceStream = EvernightClient.class.getResourceAsStream(
@@ -33,7 +33,7 @@ public class ShaderManagerMixin {
     }
 
     @Unique
-    private static void putBuiltinShaderResource(Map resources, String shaderPath) {
+    private static void putBuiltinShaderResource(Map<Identifier, Resource> resources, String shaderPath) {
         Resource resource = new Resource(new BuiltinResourcePack(), () -> EvernightClient.class.getResourceAsStream("/assets/minecraft/" + shaderPath));
         resources.put(Identifier.fromNamespaceAndPath("minecraft", shaderPath), resource);
     }
@@ -42,7 +42,7 @@ public class ShaderManagerMixin {
             method = "prepare(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)Lnet/minecraft/client/renderer/ShaderManager$Configs;",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/server/packs/resources/ResourceManager;listResources(Ljava/lang/String;Ljava/util/function/Predicate;)Ljava/util/Map;")
     )
-    private Map includeBuiltinShaderResources(Map resources) {
+    private Map<Identifier, Resource> includeBuiltinShaderResources(Map<Identifier, Resource> resources) {
         if (resources.keySet().stream().noneMatch(resourceId -> resourceId.toString().contains("evernight_lightmap"))) {
             addBuiltinShaderFiles(resources, "shaders/core/evernight_lightmap");
         }

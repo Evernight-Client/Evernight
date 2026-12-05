@@ -50,7 +50,7 @@ public abstract class ChatComponentMixin implements ClientAccess, VisibleChatLin
     private static boolean skip;
     @Shadow
     @Final
-    public List trimmedMessages;
+    public List<Line> trimmedMessages;
     @Unique
     private MessageSignature pendingMessageSignature;
 
@@ -136,7 +136,7 @@ public abstract class ChatComponentMixin implements ClientAccess, VisibleChatLin
     }
 
     @WrapWithCondition(method = "addMessageToDisplayQueue", at = @At(value = "INVOKE", target = "Ljava/util/List;addFirst(Ljava/lang/Object;)V", ordinal = 0))
-    private boolean attachSignatureAndPostChatLineEvent(List lines, Object entry) {
+    private boolean attachSignatureAndPostChatLineEvent(List<Line> lines, Object entry) {
         ((ChatLineAccess) entry).setSignature(this.pendingMessageSignature);
         Line line = (Line) entry;
         ChatMessageEvent event = new ChatMessageEvent(line);
@@ -222,7 +222,7 @@ public abstract class ChatComponentMixin implements ClientAccess, VisibleChatLin
     }
 
     @Override
-    public List getVisible() {
+    public List<Line> getVisible() {
         return this.trimmedMessages;
     }
 }

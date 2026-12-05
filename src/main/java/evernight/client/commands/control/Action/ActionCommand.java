@@ -35,6 +35,7 @@ import evernight.client.commands.arguments.EnumArgumentType;
 import evernight.client.commands.arguments.RegistryEntryArgument;
 import evernight.client.commands.player.Inventory.InventoryCommand;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public class ActionCommand extends Command {
     private final Map<SwapMode, List<SwapHistoryEntry>> swapHistory = new HashMap<>();
@@ -55,21 +56,21 @@ public class ActionCommand extends Command {
         Equippable equippable = stackForComponent.get(equippableType);
         if (equippable != null) {
             LocalPlayer playerForType = ClientAccess.evernightMinecraft.player;
-            EntityType playerType = playerForType.getType();
+            EntityType<?> playerType = playerForType.getType();
             return equippable.canBeEquippedBy(playerType);
         }
         return false;
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder root) {
-        RequiredArgumentBuilder swapModeArgumentBuilder = Command.argument("swap", new EnumArgumentType(ActionCommand.SwapMode.class));
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> root) {
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> swapModeArgumentBuilder = Command.argument("swap", new EnumArgumentType<>(ActionCommand.SwapMode.class));
         DefaultedRegistry<Item> itemRegistry = BuiltInRegistries.ITEM;
-        BiPredicate<CommandContext, Item> itemFilter = this::acceptsSwapItem;
+        BiPredicate<CommandContext<?>, Object> itemFilter = (filterContext, filterEntry) -> this.acceptsSwapItem(filterContext, Item.class.cast(filterEntry));
         IntFunction<Item[]> itemArrayFactory = Item[]::new;
-        ArgumentType itemType = RegistryEntryArgument.aliased(itemRegistry, itemFilter, itemArrayFactory);
-        ArgumentBuilder itemArgument = Command.argument("item", itemType).executes(
-                (com.mojang.brigadier.Command<Object>) context -> {
+        ArgumentType<?> itemType = RegistryEntryArgument.aliased(itemRegistry, itemFilter, itemArrayFactory);
+        ArgumentBuilder<SharedSuggestionProvider, ?> itemArgument = Command.argument("item", itemType).executes(
+                (com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
                     Item[] items = context.getArgument("item", Item[].class);
                     ActionCommand.SwapMode swapMode = context.getArgument("swap", SwapMode.class);
                     ActionSwapStrategy strategyForLookup = swapMode.getStrategy();
@@ -86,9 +87,9 @@ public class ActionCommand extends Command {
                     return 1;
                 }
         );
-        swapModeArgumentBuilder = (RequiredArgumentBuilder) swapModeArgumentBuilder.then(itemArgument);
-        ArgumentBuilder backArgument = Command.literal("back").executes(
-                (com.mojang.brigadier.Command<Object>) context -> {
+        swapModeArgumentBuilder = swapModeArgumentBuilder.then(itemArgument);
+        ArgumentBuilder<SharedSuggestionProvider, ?> backArgument = Command.literal("back").executes(
+                (com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
                     ActionCommand.SwapMode swapMode = context.getArgument("swap", SwapMode.class);
                     List<SwapHistoryEntry> history = this.swapHistory.get(swapMode);
                     if (history.isEmpty()) {
@@ -103,10 +104,10 @@ public class ActionCommand extends Command {
                     return 1;
                 }
         );
-        ArgumentBuilder swapWithBack = swapModeArgumentBuilder.then(backArgument);
+        ArgumentBuilder<SharedSuggestionProvider, ?> swapWithBack = swapModeArgumentBuilder.then(backArgument);
         root.then(swapWithBack);
-        ArgumentBuilder attackArgument = Command.literal("attack").executes(
-                (com.mojang.brigadier.Command<Object>) context -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> attackArgument = Command.literal("attack").executes(
+                (com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
                     if (this.actionBlocked) {
                         return 1;
                     }
@@ -120,8 +121,8 @@ public class ActionCommand extends Command {
                 }
         );
         root.then(attackArgument);
-        ArgumentBuilder interactArgument = Command.literal("interact").executes(
-                (com.mojang.brigadier.Command<Object>) context -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> interactArgument = Command.literal("interact").executes(
+                (com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
                     if (this.actionBlocked) {
                         return 1;
                     }
@@ -135,13 +136,13 @@ public class ActionCommand extends Command {
                 }
         );
         root.then(interactArgument);
-        ArgumentBuilder jumpArgument = Command.literal("jump").executes((com.mojang.brigadier.Command<Object>) context -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> jumpArgument = Command.literal("jump").executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
             InputOverrideManager inputOverrides = ClientContext.inputOverrides;
             inputOverrides.requestJump(true);
             return 1;
         });
         root.then(jumpArgument);
-        ArgumentBuilder takeoffArgument = Command.literal("takeoff").executes((com.mojang.brigadier.Command<Object>) context -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> takeoffArgument = Command.literal("takeoff").executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
             if (!this.actionBlocked) {
                 if (PlayerStateUtils.isLocalWearingElytra()) {
                     LocalPlayer playerForGroundCheck = ClientAccess.evernightMinecraft.player;
@@ -159,8 +160,8 @@ public class ActionCommand extends Command {
         this.addSubcommand(inventoryCommand, root);
     }
 
-    private boolean acceptsSwapItem(CommandContext context, Item item) {
-        ActionCommand.SwapMode mode = (ActionCommand.SwapMode) context.getArgument("swap", ActionCommand.SwapMode.class);
+    private boolean acceptsSwapItem(CommandContext<?> context, Item item) {
+        ActionCommand.SwapMode mode = context.getArgument("swap", ActionCommand.SwapMode.class);
         return mode.acceptsItem(item);
     }
 

@@ -11,7 +11,7 @@ import net.minecraft.network.chat.MessageSignature;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 import evernight.client.commands.misc.TwoB2tApi.TwoB2tApiCommand;
-import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public class QueueCommand extends TwoB2tApiCommand {
     public QueueCommand() {
@@ -19,8 +19,8 @@ public class QueueCommand extends TwoB2tApiCommand {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder commandBuilder) {
-        com.mojang.brigadier.Command<Object> executor = ignoredContext -> {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> commandBuilder) {
+        com.mojang.brigadier.Command<SharedSuggestionProvider> executor = ignoredContext -> {
             Component fetchingMessage = Component.nullToEmpty(Translations.ui("commands.Queue.Fetching"));
             MessageSignature fetchingSignature = ChatUtils.objectSignature(this);
             ChatUtils.printChat(fetchingMessage, fetchingSignature);

@@ -20,10 +20,10 @@ import java.util.*;
 
 public final class PotionUtils {
     public static final Potion MISSING_POTION;
-    private static final Map EFFECTS_BY_COLOR;
+    private static final Map<Integer, Holder<MobEffect>> EFFECTS_BY_COLOR;
 
     static {
-        EFFECTS_BY_COLOR = new HashMap();
+        EFFECTS_BY_COLOR = new HashMap<>();
         MISSING_POTION = new Potion("empty");
         BuiltInRegistries.MOB_EFFECT.listElements().forEach(PotionUtils::registerEffectColor);
     }
@@ -37,22 +37,22 @@ public final class PotionUtils {
         if (contents == null) {
             return MISSING_POTION;
         }
-        Holder potionHolder = contents.potion().orElse(null);
-        return potionHolder == null ? MISSING_POTION : (Potion) potionHolder.value();
+        Holder<Potion> potionHolder = contents.potion().orElse(null);
+        return potionHolder == null ? MISSING_POTION : potionHolder.value();
     }
 
-    public static Set getEffectsByParticleColor(LivingEntity entity) {
-        EntityDataAccessor swirlAccessor = LivingEntityAccessor.evernight$potion_swirls();
-        HashSet effects = new HashSet();
-        Iterator particles = ((List) entity.getEntityData().get(swirlAccessor)).iterator();
+    public static Set<Holder<MobEffect>> getEffectsByParticleColor(LivingEntity entity) {
+        EntityDataAccessor<List<ParticleOptions>> swirlAccessor = LivingEntityAccessor.evernight$potion_swirls();
+        HashSet<Holder<MobEffect>> effects = new HashSet<>();
+        Iterator<ParticleOptions> particles = entity.getEntityData().get(swirlAccessor).iterator();
         while (particles.hasNext()) {
-            if (((ParticleOptions) particles.next()) instanceof ColorParticleOption colorParticle) {
+            if (particles.next() instanceof ColorParticleOption colorParticle) {
                 float alpha = 1.0F;
                 float red = colorParticle.getRed();
                 float green = colorParticle.getGreen();
                 float blue = colorParticle.getBlue();
                 int color = ARGB.colorFromFloat(alpha, red, green, blue);
-                Holder effect = (Holder) EFFECTS_BY_COLOR.get(color);
+                Holder<MobEffect> effect = EFFECTS_BY_COLOR.get(color);
                 if (effect != null) {
                     effects.add(effect);
                 }
@@ -62,7 +62,7 @@ public final class PotionUtils {
     }
 
     private static void registerEffectColor(Reference<MobEffect> reference) {
-        Map colorLookup = EFFECTS_BY_COLOR;
+        Map<Integer, Holder<MobEffect>> colorLookup = EFFECTS_BY_COLOR;
         int effectColor = reference.value().getColor();
         int color = ARGB.color(255, effectColor);
         colorLookup.put(color, reference);

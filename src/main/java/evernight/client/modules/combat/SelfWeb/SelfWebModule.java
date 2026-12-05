@@ -32,7 +32,6 @@ import net.minecraft.world.phys.AABB;
 import java.util.Comparator;
 import java.util.Optional;
 import java.util.function.Predicate;
-import java.util.function.ToDoubleFunction;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
@@ -50,7 +49,7 @@ public class SelfWebModule extends Module {
         this.autoDisableSetting = this.add(new BooleanSetting("AutoDisable", true));
         this.onlyHoleSetting = this.add(new BooleanSetting("OnlyHole", false));
         this.smartSetting = this.add(new BooleanSetting("Smart", false).markVisibilityDependency());
-        Predicate enemyRangeVisibility = unused -> this.smartSetting.isExpanded();
+        Predicate<Object> enemyRangeVisibility = unused -> this.smartSetting.isExpanded();
         this.enemyRangeSetting = this.add(new NumberSetting<>("EnemyRange", 3.0F, 1.0F, 6.0F, enemyRangeVisibility).withUnit("m"));
         this.aggressiveSetting = this.add(new BooleanSetting("Aggressive", false).dependsOn(this.smartSetting));
     }

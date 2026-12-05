@@ -14,22 +14,23 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Set;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class AlloffCommand extends Command {
-    private final Set previouslyEnabledModules = new HashSet();
+    private final Set<Module> previouslyEnabledModules = new HashSet<>();
 
     public AlloffCommand() {
         super("alloff");
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder commandBuilder) {
-        com.mojang.brigadier.Command<Object> disableCommand = context -> {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> commandBuilder) {
+        com.mojang.brigadier.Command<SharedSuggestionProvider> disableCommand = context -> {
             this.previouslyEnabledModules.clear();
             ModuleRegistry registry = ClientContext.moduleRegistry;
-            Iterator modules = registry.getRegistry().iterator();
+            Iterator<Module> modules = registry.getRegistry().iterator();
             while (modules.hasNext()) {
-                Module module = (Module) modules.next();
+                Module module = modules.next();
                 if (!(module instanceof HudWidgetModule) && module.isToggled()) {
                     module.toggle();
                     this.previouslyEnabledModules.add(module);
@@ -42,12 +43,12 @@ public final class AlloffCommand extends Command {
         };
         commandBuilder.executes(disableCommand);
         String[] aliasArray = {"restore", "backup"};
-        ArgumentBuilder restoreBuilder = Command.aliasedLiteral(aliasArray);
-        com.mojang.brigadier.Command<Object> restoreCommand = context -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> restoreBuilder = Command.aliasedLiteral(aliasArray);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> restoreCommand = context -> {
             ModuleRegistry registry = ClientContext.moduleRegistry;
-            Iterator modules = registry.getRegistry().iterator();
+            Iterator<Module> modules = registry.getRegistry().iterator();
             while (modules.hasNext()) {
-                Module module = (Module) modules.next();
+                Module module = modules.next();
                 if (!(module instanceof HudWidgetModule)) {
                     boolean wasEnabled = this.previouslyEnabledModules.contains(module);
                     module.setToggled(wasEnabled);
@@ -58,7 +59,7 @@ public final class AlloffCommand extends Command {
                     ChatUtils.DEFAULT_SIGNATURE));
             return 1;
         };
-        ArgumentBuilder restoreBranch = restoreBuilder.executes(restoreCommand);
+        ArgumentBuilder<SharedSuggestionProvider, ?> restoreBranch = restoreBuilder.executes(restoreCommand);
         commandBuilder.then(restoreBranch);
     }
 }

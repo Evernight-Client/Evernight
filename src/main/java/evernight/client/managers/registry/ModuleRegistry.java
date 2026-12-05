@@ -3,7 +3,6 @@ package evernight.client.managers.registry;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import evernight.client.ClientAccess;
-import evernight.client.ClientContext;
 import evernight.client.events.core.EventHandler;
 import evernight.client.events.input.InputPressEvent;
 import evernight.client.events.render.WorldRenderEvent;
@@ -19,7 +18,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
-import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import evernight.client.config.legacy.LegacyConfigMigrations;
 import evernight.client.modules.client.AntiCheat.AntiCheatModule;
@@ -648,7 +646,7 @@ public final class ModuleRegistry extends Registry<Module> implements ClientAcce
 
     public boolean unregisterModule(Module module) {
         Object2ObjectOpenHashMap<Class<?>, Module> cache = this.modulesByClass;
-        Class moduleClass = module.getClass();
+        Class<?> moduleClass = module.getClass();
         cache.remove(moduleClass, module);
         return super.unregisterEntry(module);
     }
@@ -753,7 +751,7 @@ public final class ModuleRegistry extends Registry<Module> implements ClientAcce
 
     public boolean registerModule(Module module) {
         Object2ObjectOpenHashMap<Class<?>, Module> cache = this.modulesByClass;
-        Class moduleClass = module.getClass();
+        Class<?> moduleClass = module.getClass();
         cache.put(moduleClass, module);
         return super.registerEntry(module);
     }

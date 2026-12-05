@@ -28,11 +28,11 @@ public final class PacketRateLimiter {
         this.windows = List.of(this.global, this.interacts);
     }
 
-    private static boolean isInteractPacket(Packet packet) {
+    private static boolean isInteractPacket(Packet<?> packet) {
         return packet instanceof ServerboundInteractPacket || packet instanceof ServerboundPlayerActionPacket;
     }
 
-    private static boolean isGlobalPacket(Packet packet) {
+    private static boolean isGlobalPacket(Packet<?> packet) {
         return packet instanceof ServerboundInteractPacket || packet instanceof ServerboundUseItemPacket
                 || packet instanceof ServerboundUseItemOnPacket || packet instanceof ServerboundPlayerActionPacket
                 || packet instanceof ServerboundPongPacket;
@@ -59,7 +59,7 @@ public final class PacketRateLimiter {
         return this.countRecentPackets(window) >= window.limit();
     }
 
-    public boolean shouldCancelPacket(Packet packet) {
+    public boolean shouldCancelPacket(Packet<?> packet) {
         if (packet instanceof ServerboundMovePlayerPacket || packet instanceof ServerboundKeepAlivePacket
                 || packet instanceof ServerboundAcceptTeleportationPacket
                 || packet instanceof ServerboundContainerClosePacket) {
@@ -92,11 +92,11 @@ public final class PacketRateLimiter {
         }
     }
 
-    private int limitForPacket(PacketWindow window, Packet packet) {
+    private int limitForPacket(PacketWindow window, Packet<?> packet) {
         return this.isImportantPacket(packet) ? window.importantLimit() : window.limit();
     }
 
-    private boolean isImportantPacket(Packet packet) {
+    private boolean isImportantPacket(Packet<?> packet) {
         if (packet instanceof ServerboundPlayerActionPacket actionPacket) {
             if (actionPacket.getAction() == Action.ABORT_DESTROY_BLOCK
                     || actionPacket.getAction() == Action.START_DESTROY_BLOCK) {
@@ -112,9 +112,9 @@ public final class PacketRateLimiter {
         return packet instanceof ImportantPacket importantPacket && importantPacket.evernight$isImportant();
     }
 
-    record PacketWindow(String name, int limit, int importantLimit, Predicate<Packet> predicate,
+    record PacketWindow(String name, int limit, int importantLimit, Predicate<Packet<?>> predicate,
                         Deque<Long> timestamps) {
-        static PacketWindow create(String name, int limit, int importantLimit, Predicate<Packet> predicate) {
+        static PacketWindow create(String name, int limit, int importantLimit, Predicate<Packet<?>> predicate) {
             return new PacketWindow(name, limit, importantLimit, predicate, new ArrayDeque<>());
         }
 

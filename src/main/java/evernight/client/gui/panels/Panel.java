@@ -157,7 +157,7 @@ public class Panel implements RegistryContainer<GuiElement>, GuiElement, NamedEn
         return this.height;
     }
 
-    public ArrayList getChildren() {
+    public ArrayList<GuiElement> getChildren() {
         return this.children;
     }
 

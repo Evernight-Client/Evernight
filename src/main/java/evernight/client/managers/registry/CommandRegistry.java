@@ -32,61 +32,13 @@ import net.minecraft.commands.SharedSuggestionProvider;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.Optional;
-import java.util.function.Function;
-import java.util.function.Predicate;
-import evernight.client.commands.control.Action.ActionCommand;
-import evernight.client.commands.control.Alias.AliasCommand;
-import evernight.client.commands.control.Alloff.AlloffCommand;
-import evernight.client.commands.control.Autopreset.AutopresetCommand;
-import evernight.client.commands.control.Bind.BindCommand;
-import evernight.client.commands.control.Color.ColorCommand;
-import evernight.client.commands.control.Defaults.DefaultsCommand;
-import evernight.client.commands.control.Drawn.DrawnCommand;
-import evernight.client.commands.control.Folder.FolderCommand;
-import evernight.client.commands.control.Glint.GlintCommand;
-import evernight.client.commands.control.Highlight.HighlightCommand;
-import evernight.client.commands.control.Macro.MacroCommand;
-import evernight.client.commands.control.Panic.PanicCommand;
-import evernight.client.commands.control.Prefix.PrefixCommand;
-import evernight.client.commands.control.Preset.PresetCommand;
-import evernight.client.commands.control.Reload.ReloadCommand;
-import evernight.client.commands.control.Toggle.ToggleCommand;
-import evernight.client.commands.control.Webhook.WebhookCommand;
-import evernight.client.commands.misc.Disconnect.DisconnectCommand;
-import evernight.client.commands.misc.Fakeplayer.FakeplayerCommand;
-import evernight.client.commands.misc.Help.HelpCommand;
-import evernight.client.commands.misc.Playtime.PlaytimeCommand;
-import evernight.client.commands.misc.Queue.QueueCommand;
-import evernight.client.commands.misc.Session.SessionCommand;
-import evernight.client.commands.misc.Wait.WaitCommand;
-import evernight.client.commands.movement.Angle.AngleCommand;
-import evernight.client.commands.movement.Clip.ClipCommand;
-import evernight.client.commands.movement.Fireworks.FireworksCommand;
-import evernight.client.commands.movement.Pitch.PitchCommand;
-import evernight.client.commands.movement.Yaw.YawCommand;
-import evernight.client.commands.player.Autopot.AutopotCommand;
-import evernight.client.commands.player.Cheststealer.CheststealerCommand;
-import evernight.client.commands.player.Kit.KitCommand;
-import evernight.client.commands.player.Trade.TradeCommand;
-import evernight.client.commands.social.Chatfilter.ChatfilterCommand;
-import evernight.client.commands.social.Global.GlobalCommand;
-import evernight.client.commands.social.Namehistory.NamehistoryCommand;
-import evernight.client.commands.social.Plugins.PluginsCommand;
-import evernight.client.commands.social.Print.PrintCommand;
-import evernight.client.commands.social.Say.SayCommand;
-import evernight.client.commands.social.Seen.SeenCommand;
-import evernight.client.commands.world.Coords.CoordsCommand;
-import evernight.client.commands.world.Nbt.NbtCommand;
-import evernight.client.commands.world.Waypoints.WaypointsCommand;
 import evernight.client.managers.command.CommandAliasBuilder;
 import evernight.client.managers.command.ModuleAliasBuilder;
-import evernight.client.macro.Macro;
-import evernight.client.utils.inventory.Kit;
 
 public final class CommandRegistry extends Registry<Command> implements ClientAccess, JsonConfigurable {
     public static final SharedSuggestionProvider suggestionSource = new ClientSuggestionProvider(
             null, ClientAccess.evernightMinecraft, ignored -> true);
-    public static final CommandDispatcher commandDispatcher = new CommandDispatcher();
+    public static final CommandDispatcher<SharedSuggestionProvider> commandDispatcher = new CommandDispatcher<SharedSuggestionProvider>();
     private static final SettingsModule settingsModule = ClientContext.getModule(SettingsModule.class);
     private static String commandPrefix = ";";
 
@@ -155,9 +107,9 @@ public final class CommandRegistry extends Registry<Command> implements ClientAc
             return;
         }
         try {
-            CommandDispatcher executionDispatcher = commandDispatcher;
+            CommandDispatcher<SharedSuggestionProvider> executionDispatcher = commandDispatcher;
             SharedSuggestionProvider source = suggestionSource;
-            ParseResults parsed = commandDispatcher.parse(input, source);
+            ParseResults<SharedSuggestionProvider> parsed = commandDispatcher.parse(input, source);
             executionDispatcher.execute(parsed);
         } catch (CommandSyntaxException ignoredFailure) {
         }
@@ -234,13 +186,13 @@ public final class CommandRegistry extends Registry<Command> implements ClientAc
         minecraft.setScreen(chatScreen);
     }
 
-    private Optional<LiteralArgumentBuilder> createMatchingModuleCommand(Command command) {
+    private Optional<LiteralArgumentBuilder<SharedSuggestionProvider>> createMatchingModuleCommand(Command command) {
         return ClientContext.moduleRegistry.findFirst(module -> {
             String moduleName = module.getName();
             String commandName = command.getName();
             return moduleName.equalsIgnoreCase(commandName);
         }).map(module -> {
-            LiteralArgumentBuilder moduleBuilder = LiteralArgumentBuilder.literal("module");
+            LiteralArgumentBuilder<SharedSuggestionProvider> moduleBuilder = LiteralArgumentBuilder.literal("module");
             ModuleCommand moduleCommand = new ModuleCommand(module);
             moduleCommand.exec(moduleBuilder);
             return moduleBuilder;
@@ -249,16 +201,16 @@ public final class CommandRegistry extends Registry<Command> implements ClientAc
 
     public boolean registerCommand(Command command) {
         String commandName = command.getName();
-        LiteralArgumentBuilder builder = LiteralArgumentBuilder.literal(commandName);
+        LiteralArgumentBuilder<SharedSuggestionProvider> builder = LiteralArgumentBuilder.literal(commandName);
         command.exec(builder);
-        Optional<LiteralArgumentBuilder> moduleCommand = this.createMatchingModuleCommand(command);
+        Optional<LiteralArgumentBuilder<SharedSuggestionProvider>> moduleCommand = this.createMatchingModuleCommand(command);
         moduleCommand.ifPresent(builder::then);
-        LiteralCommandNode canonicalNode = commandDispatcher.register(builder);
+        LiteralCommandNode<SharedSuggestionProvider> canonicalNode = commandDispatcher.register(builder);
         for (String alias : command.getAliases()) {
             CommandAliasBuilder aliasBuilder = new CommandAliasBuilder(alias);
-            Iterator children = canonicalNode.getChildren().iterator();
+            Iterator<CommandNode<SharedSuggestionProvider>> children = canonicalNode.getChildren().iterator();
             while (children.hasNext()) {
-                CommandNode child = (CommandNode) children.next();
+                CommandNode<SharedSuggestionProvider> child = children.next();
                 aliasBuilder.then(child);
             }
             aliasBuilder.executes(canonicalNode.getCommand());

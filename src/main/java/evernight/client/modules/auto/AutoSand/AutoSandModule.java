@@ -39,7 +39,6 @@ import net.minecraft.world.level.block.Blocks;
 
 import java.util.Set;
 import java.util.function.Predicate;
-import evernight.client.modules.combat.AutoMine.AutoMineModule;
 import evernight.client.modules.auto.AutoEat.AutoEatModule;
 import evernight.client.modules.auto.AutoMining.AutoMiningModule;
 import evernight.client.modules.player.AutoTool.AutoToolModule;

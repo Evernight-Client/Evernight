@@ -13,7 +13,11 @@ import net.minecraft.client.gui.ActiveTextCollector.Parameters;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.GuiGraphics.HoveredTextEffects;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -75,7 +79,7 @@ public abstract class GuiGraphicsMixin {
                     target = "Lnet/minecraft/client/gui/GuiGraphics;setTooltipForNextFrameInternal(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;Z)V",
                     shift = Shift.BEFORE), cancellable = true)
     private void captureTooltipComponents(
-            Font font, List text, Optional image, int tooltipX, int tooltipY, Identifier background, CallbackInfo callback, @Local(ordinal = 1) List components
+            Font font, List<Component> text, Optional<TooltipComponent> image, int tooltipX, int tooltipY, Identifier background, CallbackInfo callback, @Local(ordinal = 1) List<ClientTooltipComponent> components
     ) {
         if (TooltipComponentCapture.isCaptureEnabled()) {
             TooltipComponentCapture.setCapturedComponents(components);
@@ -85,7 +89,7 @@ public abstract class GuiGraphicsMixin {
 
     @Inject(method = "textRenderer(Lnet/minecraft/client/gui/GuiGraphics$HoveredTextEffects;Ljava/util/function/Consumer;)Lnet/minecraft/client/gui/ActiveTextCollector;", at = @At("HEAD"), cancellable = true)
     private void overrideChatTextCollector(
-            HoveredTextEffects hoverEffects, Consumer submission, CallbackInfoReturnable<ActiveTextCollector> callback
+            HoveredTextEffects hoverEffects, Consumer<Style> submission, CallbackInfoReturnable<ActiveTextCollector> callback
     ) {
         if (FontActiveTextCollector.customChatTextEnabled) {
             FontActiveTextCollector collector = new FontActiveTextCollector(this.createDefaultTextParameters(1.0F), (GuiGraphics) (Object) this, hoverEffects, submission);

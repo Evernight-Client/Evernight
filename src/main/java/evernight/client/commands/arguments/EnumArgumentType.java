@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
+import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import evernight.client.render.text.Translations;
 import evernight.client.settings.core.NamedEntry;
@@ -16,20 +17,20 @@ import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
-public class EnumArgumentType implements ArgumentType {
-    private final Class enumClass;
+public class EnumArgumentType<T extends Enum<T>> implements ArgumentType<T> {
+    private final Class<T> enumClass;
     private final String argumentLabel;
 
-    public EnumArgumentType(Class enumClass) {
+    public EnumArgumentType(Class<T> enumClass) {
         this(enumClass, "Enum");
     }
 
-    public EnumArgumentType(Class enumClass, String argumentLabel) {
+    public EnumArgumentType(Class<T> enumClass, String argumentLabel) {
         this.enumClass = enumClass;
         this.argumentLabel = argumentLabel;
     }
 
-    private String getEnumName(Enum value) {
+    private String getEnumName(T value) {
         if (value instanceof NamedEntry namedEntry) {
             return namedEntry.getName();
         }
@@ -37,10 +38,10 @@ public class EnumArgumentType implements ArgumentType {
     }
 
     @Override
-    public Enum parse(StringReader reader) throws CommandSyntaxException {
+    public T parse(StringReader reader) throws CommandSyntaxException {
         String requestedName = reader.readString();
-        Class enumType = this.enumClass;
-        for (Enum enumConstant : (Enum[]) enumType.getEnumConstants()) {
+        T[] enumConstants = this.enumClass.getEnumConstants();
+        for (T enumConstant : enumConstants) {
             String candidateName = this.getEnumName(enumConstant);
             if (candidateName.equalsIgnoreCase(requestedName)) {
                 return enumConstant;
@@ -57,9 +58,8 @@ public class EnumArgumentType implements ArgumentType {
     }
 
     @Override
-    public CompletableFuture listSuggestions(CommandContext context, SuggestionsBuilder builder) {
-        Class enumType = this.enumClass;
-        Enum[] enumConstants = (Enum[]) enumType.getEnumConstants();
+    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+        T[] enumConstants = this.enumClass.getEnumConstants();
         Stream<String> enumNames = Arrays.stream(enumConstants).map(this::getEnumName);
         return SharedSuggestionProvider.suggest(enumNames, builder);
     }

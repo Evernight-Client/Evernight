@@ -151,8 +151,8 @@ public abstract class LevelRendererMixin implements ClientAccess, LevelRendererF
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/RenderBuffers;bufferSource()Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;", shift = Shift.BEFORE)
     )
     private void postBeforeBufferSourceEvent(GpuBufferSlice inputBuffer, LevelRenderState renderState,
-                                             ProfilerFiller profiler, Matrix4f inputMatrix, ResourceHandle firstTarget, ResourceHandle secondTarget,
-                                             boolean renderFlag, ResourceHandle thirdTarget, ResourceHandle fourthTarget, CallbackInfo callback,
+                                             ProfilerFiller profiler, Matrix4f inputMatrix, ResourceHandle<RenderTarget> firstTarget, ResourceHandle<RenderTarget> secondTarget,
+                                             boolean renderFlag, ResourceHandle<RenderTarget> thirdTarget, ResourceHandle<RenderTarget> fourthTarget, CallbackInfo callback,
                                              @Local PoseStack poses) {
         WorldRenderEvent.BeforeBufferSource event = WorldRenderEvent.BeforeBufferSource.create(
                 poses, RenderUtils.getPartialTick());
@@ -172,9 +172,9 @@ public abstract class LevelRendererMixin implements ClientAccess, LevelRendererF
                     shift = Shift.BEFORE)
     )
     private void postBeforeTranslucentTerrainEvent(GpuBufferSlice inputBuffer, LevelRenderState renderState,
-                                                   ProfilerFiller profiler, Matrix4f inputMatrix, ResourceHandle firstTarget,
-                                                   ResourceHandle secondTarget, boolean renderFlag, ResourceHandle thirdTarget,
-                                                   ResourceHandle fourthTarget, CallbackInfo callback,
+                                                   ProfilerFiller profiler, Matrix4f inputMatrix, ResourceHandle<RenderTarget> firstTarget,
+                                                   ResourceHandle<RenderTarget> secondTarget, boolean renderFlag, ResourceHandle<RenderTarget> thirdTarget,
+                                                   ResourceHandle<RenderTarget> fourthTarget, CallbackInfo callback,
                                                    @Local PoseStack poses) {
         WorldRenderEvent.BeforeTranslucentTerrain event = WorldRenderEvent.BeforeTranslucentTerrain.create(
                 poses, RenderUtils.getPartialTick());

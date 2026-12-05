@@ -279,7 +279,7 @@ public class IndicatorModule extends HudWidgetModule {
             float remaining = this.durationTicks <= 0 ? 0.0F
                     : Mth.clamp((float) (duration / 20 * 20) / this.durationTicks, 0.0F, 1.0F);
             this.animation.setTarget(remaining, 500L);
-            float progress = this.animation.getValue(sample -> (float) (1.0D - Math.pow(1.0F - (Float) sample, 3.0D)));
+            float progress = this.animation.getValue(sample -> (float) (1.0D - Math.pow(1.0F - sample, 3.0D)));
             return new DisplayData(Translations.value(this.name), (int) Math.ceil(duration / 20.0F) + "s", progress);
         }
     }

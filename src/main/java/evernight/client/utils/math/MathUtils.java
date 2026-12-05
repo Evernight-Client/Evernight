@@ -96,8 +96,8 @@ public final class MathUtils implements ClientAccess {
     public static double getDistanceScale(Vec3 origin, Vec3 targetPosition, double scale) {
         double distance = origin.distanceTo(targetPosition);
         Options clientOptions = ClientAccess.evernightMinecraft.options;
-        OptionInstance fovOption = clientOptions.fov();
-        double scaleWorkValue = ((Integer) fovOption.get()).intValue();
+        OptionInstance<Integer> fovOption = clientOptions.fov();
+        double scaleWorkValue = fovOption.get().intValue();
         double fovScale = scaleWorkValue / 110.0D;
         double cappedScale = Math.min(1.0D, scale);
         if (fovScale < 1.0D) {

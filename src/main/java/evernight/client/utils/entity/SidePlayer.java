@@ -189,14 +189,14 @@ public class SidePlayer extends RemotePlayer {
         this.setPose(selectedPose);
         boolean sneaking = input.readBoolean();
         this.setShiftKeyDown(sneaking);
-        DefaultedRegistry mainHandRegistry = BuiltInRegistries.ITEM;
+        DefaultedRegistry<Item> mainHandRegistry = BuiltInRegistries.ITEM;
         String mainHandIdentifier = input.readUTF();
         Identifier mainHandItemId = Identifier.parse(mainHandIdentifier);
-        Item readMainHandItem = (Item) mainHandRegistry.getValue(mainHandItemId);
-        DefaultedRegistry offHandRegistry = BuiltInRegistries.ITEM;
+        Item readMainHandItem = mainHandRegistry.getValue(mainHandItemId);
+        DefaultedRegistry<Item> offHandRegistry = BuiltInRegistries.ITEM;
         String offHandIdentifier = input.readUTF();
         Identifier offHandItemId = Identifier.parse(offHandIdentifier);
-        Item readOffHandItem = (Item) offHandRegistry.getValue(offHandItemId);
+        Item readOffHandItem = offHandRegistry.getValue(offHandItemId);
         InteractionHand mainHand = InteractionHand.MAIN_HAND;
         ItemStack mainHandStack = readMainHandItem.getDefaultInstance();
         this.setItemInHand(mainHand, mainHandStack);
@@ -211,28 +211,28 @@ public class SidePlayer extends RemotePlayer {
             throw new IllegalStateException();
         }
         for (int armorIndex = 0; armorIndex < armorCount; armorIndex++) {
-            DefaultedRegistry armorRegistry = BuiltInRegistries.ITEM;
+            DefaultedRegistry<Item> armorRegistry = BuiltInRegistries.ITEM;
             String armorIdentifier = input.readUTF();
             Identifier armorItemId = Identifier.parse(armorIdentifier);
-            Item armorItem = (Item) armorRegistry.getValue(armorItemId);
+            Item armorItem = armorRegistry.getValue(armorItemId);
             ItemStack armorStack = armorItem.getDefaultInstance();
             int armorSlot = -1;
-            TagKey headArmorTag = ItemTags.HEAD_ARMOR;
+            TagKey<Item> headArmorTag = ItemTags.HEAD_ARMOR;
             ItemStack headArmorStack = armorStack;
             if (headArmorStack.is(headArmorTag)) {
                 ArmorSlot helmetSlot = ArmorSlot.HELMET;
                 armorSlot = helmetSlot.getInventoryIndex();
             } else {
-                TagKey chestArmorTag = ItemTags.CHEST_ARMOR;
+                TagKey<Item> chestArmorTag = ItemTags.CHEST_ARMOR;
                 ItemStack chestArmorStack = armorStack;
                 if (!chestArmorStack.is(chestArmorTag) && armorItem != Items.ELYTRA) {
-                    TagKey legArmorTag = ItemTags.LEG_ARMOR;
+                    TagKey<Item> legArmorTag = ItemTags.LEG_ARMOR;
                     ItemStack legArmorStack = armorStack;
                     if (legArmorStack.is(legArmorTag)) {
                         ArmorSlot leggingsSlot = ArmorSlot.LEGGINGS;
                         armorSlot = leggingsSlot.getInventoryIndex();
                     } else {
-                        TagKey footArmorTag = ItemTags.FOOT_ARMOR;
+                        TagKey<Item> footArmorTag = ItemTags.FOOT_ARMOR;
                         ItemStack footArmorStack = armorStack;
                         if (footArmorStack.is(footArmorTag)) {
                             ArmorSlot bootsSlot = ArmorSlot.BOOTS;

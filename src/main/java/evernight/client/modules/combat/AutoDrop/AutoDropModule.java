@@ -78,9 +78,9 @@ public class AutoDropModule extends PlacementModule {
     private DropTargetPlan selectDropTarget() {
         double nearestDistance = 1.7976931348623157e+308D;
         DropTargetPlan selectedTarget = null;
-        Iterator players = ClientAccess.evernightMinecraft.level.players().iterator();
+        Iterator<AbstractClientPlayer> players = ClientAccess.evernightMinecraft.level.players().iterator();
         while (players.hasNext()) {
-            AbstractClientPlayer candidate = (AbstractClientPlayer) players.next();
+            AbstractClientPlayer candidate = players.next();
             if (candidate.isAlive() && ClientAccess.evernightMinecraft.player != candidate) {
                 if (!ClientContext.socialRegistry.isFriendPlayer(candidate)) {
                     if (this.ignoreNakedsSetting.getValue()) {
@@ -157,9 +157,9 @@ public class AutoDropModule extends PlacementModule {
     }
 
     private boolean isPlayerInCobweb(Player player) {
-        Iterator intersectingPositions = PlayerStateUtils.getOccupiedBlockPositions(player).iterator();
+        Iterator<BlockPos> intersectingPositions = PlayerStateUtils.getOccupiedBlockPositions(player).iterator();
         while (intersectingPositions.hasNext()) {
-            if (WorldUtils.getBlock(((BlockPos) intersectingPositions.next())) == Blocks.COBWEB) {
+            if (WorldUtils.getBlock(intersectingPositions.next()) == Blocks.COBWEB) {
                 return true;
             }
         }
@@ -173,10 +173,10 @@ public class AutoDropModule extends PlacementModule {
     }
 
     @Override
-    public List getPlacementPositions() {
+    public List<BlockPos> getPlacementPositions() {
         Predicate<ItemStack> gravityStackPredicate = this::isAllowedGravityStack;
         int gravitySlot = InventoryUtils.findHotbarSlot(gravityStackPredicate);
-        ArrayList positions = new ArrayList();
+        ArrayList<BlockPos> positions = new ArrayList<>();
         this.placingGravityBlock = false;
         DropTargetPlan targetPlan = this.selectDropTarget();
         if (targetPlan == null) {
@@ -223,7 +223,7 @@ public class AutoDropModule extends PlacementModule {
     }
 
     private Direction findCageDirection(BlockPos dropPosition) {
-        List placeableDirections = BlockInteractionUtils.getStrictDirections(dropPosition);
+        List<Direction> placeableDirections = BlockInteractionUtils.getStrictDirections(dropPosition);
         int nearestSupportDepth = 1337;
         Direction selectedDirection = null;
         for (Direction direction : Direction.values()) {

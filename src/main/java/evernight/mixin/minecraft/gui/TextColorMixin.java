@@ -13,22 +13,22 @@ import java.util.function.Supplier;
 @Mixin(TextColor.class)
 public class TextColorMixin implements TextColorSupplierAccess {
     @Unique
-    private Supplier colorSupplier = null;
+    private Supplier<Integer> colorSupplier = null;
 
     @Inject(method = "getValue", at = @At("HEAD"), cancellable = true)
     private void applySuppliedTextColor(CallbackInfoReturnable<Integer> callback) {
         if (this.colorSupplier != null) {
-            callback.setReturnValue((Integer) this.colorSupplier.get());
+            callback.setReturnValue(this.colorSupplier.get());
         }
     }
 
     @Override
-    public Supplier getSupplier() {
+    public Supplier<Integer> getSupplier() {
         return this.colorSupplier;
     }
 
     @Override
-    public void setSupplier(Supplier supplier) {
+    public void setSupplier(Supplier<Integer> supplier) {
         this.colorSupplier = supplier;
     }
 }

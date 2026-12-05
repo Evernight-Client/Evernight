@@ -22,7 +22,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Position;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.util.Mth;
@@ -517,7 +516,7 @@ public final class RotationManager implements ClientAccess {
         }
         if (event.getPacket() instanceof ServerboundMovePlayerPacket movementPacket) {
             event.cancel();
-            Packet packet = event.getPacket();
+            Packet<?> packet = event.getPacket();
             PacketSender.sendDirect(packet);
             if (movementPacket.hasRotation()) {
                 float packetYaw = movementPacket.getYRot(0.0F);
@@ -528,7 +527,7 @@ public final class RotationManager implements ClientAccess {
             return;
         }
         Queue<Runnable> queue = this.deferredActions;
-        Packet packet = event.getPacket();
+        Packet<?> packet = event.getPacket();
         queue.add(() -> PacketSender.send(packet));
         event.cancel();
     }

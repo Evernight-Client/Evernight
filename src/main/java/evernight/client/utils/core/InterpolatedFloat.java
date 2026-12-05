@@ -10,14 +10,14 @@ public class InterpolatedFloat {
     public float targetValue;
     public float previousValue;
     protected boolean easingEnabled;
-    protected Supplier speedSupplier;
+    protected Supplier<Float> speedSupplier;
 
     public InterpolatedFloat(float speed, boolean easingEnabled) {
         this.speedSupplier = () -> speed;
         this.easingEnabled = easingEnabled;
     }
 
-    public InterpolatedFloat(Supplier speedSupplier, boolean easingEnabled) {
+    public InterpolatedFloat(Supplier<Float> speedSupplier, boolean easingEnabled) {
         this.speedSupplier = speedSupplier;
         this.easingEnabled = easingEnabled;
     }
@@ -50,7 +50,7 @@ public class InterpolatedFloat {
         FrameTiming frameTiming = ClientContext.frameTiming;
         float frameArgument = 0.5F;
         float frameFactor = frameTiming.getFrameFactor(frameArgument);
-        Float speedValue = (Float) this.speedSupplier.get();
+        Float speedValue = this.speedSupplier.get();
         float interpolationFactor = frameFactor * speedValue;
         if (this.easingEnabled) {
             float factorOffset = interpolationFactor - 1.0F;
@@ -77,11 +77,11 @@ public class InterpolatedFloat {
         this.easingEnabled = easingEnabled;
     }
 
-    public Supplier getSpeedSupplier() {
+    public Supplier<Float> getSpeedSupplier() {
         return this.speedSupplier;
     }
 
-    public void setSpeedSupplier(Supplier speedSupplier) {
+    public void setSpeedSupplier(Supplier<Float> speedSupplier) {
         this.speedSupplier = speedSupplier;
     }
 }

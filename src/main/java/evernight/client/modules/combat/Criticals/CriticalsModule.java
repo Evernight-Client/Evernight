@@ -31,7 +31,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-import java.util.function.Predicate;
 import evernight.client.modules.combat.Aura.AuraModule;
 
 public class CriticalsModule extends Module {
@@ -172,7 +171,7 @@ public class CriticalsModule extends Module {
                 if (!event.isCancelled()) {
                     this.performCritical();
                 }
-                BlockableEventLoop executor = ClientAccess.evernightMinecraft;
+                BlockableEventLoop<Runnable> executor = ClientAccess.evernightMinecraft;
                 Runnable criticalEffect = () -> {
                     ClientAccess.evernightMinecraft.player.crit(target);
                 };

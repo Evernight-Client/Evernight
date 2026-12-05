@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.Shadow;
 @Mixin(PalettedContainer.class)
 public class PalettedContainerMixin implements PalettedContainerAccess {
     @Shadow
-    private volatile Data data;
+    private volatile Data<?> data;
 
     @Override
     public PalettedContainerDataAccess evernight$data() {

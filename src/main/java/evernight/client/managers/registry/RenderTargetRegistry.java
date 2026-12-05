@@ -25,7 +25,7 @@ public final class RenderTargetRegistry implements ClientAccess {
         return target;
     }
 
-    public static Supplier createLazyRenderTarget(String name) {
+    public static Supplier<RenderTarget> createLazyRenderTarget(String name) {
         RenderTarget[] cachedTarget = new RenderTarget[1];
         return () -> {
             if (cachedTarget[0] == null) {

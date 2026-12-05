@@ -44,7 +44,7 @@ public class InventoryCleanerModule extends Module {
 
     public InventoryCleanerModule() {
         super("InventoryCleaner", ModuleCategory.PLAYER);
-        DefaultedRegistry itemRegistry = BuiltInRegistries.ITEM;
+        DefaultedRegistry<Item> itemRegistry = BuiltInRegistries.ITEM;
         Item[] defaultItems = new Item[0];
         this.itemsSetting = this.add(new RegistrySetSetting<>("Items", itemRegistry, defaultItems));
         this.selectionSetting = this.add(new EnumSetting<>("Selection", ListFilterMode.WHITELIST));

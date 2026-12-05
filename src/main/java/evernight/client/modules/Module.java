@@ -287,8 +287,8 @@ public class Module extends NamedFeature implements Toggleable, ClientAccess, Re
         return moduleAlias + infoSuffix;
     }
 
-    public void modifyKeybind(Function modifier) {
-        this.keybind = (Keybind) modifier.apply(this.keybind);
+    public void modifyKeybind(Function<Keybind, Keybind> modifier) {
+        this.keybind = modifier.apply(this.keybind);
     }
 
     /**

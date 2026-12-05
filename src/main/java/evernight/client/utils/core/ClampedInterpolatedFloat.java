@@ -10,7 +10,7 @@ public class ClampedInterpolatedFloat extends InterpolatedFloat {
         super(speed, easingEnabled);
     }
 
-    public ClampedInterpolatedFloat(Supplier speedSupplier, boolean easingEnabled) {
+    public ClampedInterpolatedFloat(Supplier<Float> speedSupplier, boolean easingEnabled) {
         super(speedSupplier, easingEnabled);
     }
 
@@ -42,7 +42,7 @@ public class ClampedInterpolatedFloat extends InterpolatedFloat {
         FrameTiming frameTiming = ClientContext.frameTiming;
         float interpolationInput = 0.5F;
         float timingFactor = frameTiming.getFrameFactor(interpolationInput);
-        Float suppliedSpeed = (Float) this.speedSupplier.get();
+        Float suppliedSpeed = this.speedSupplier.get();
         float interpolationFactor = timingFactor * suppliedSpeed;
         if (this.easingEnabled) {
             float shiftedFactor = interpolationFactor - 1.0F;

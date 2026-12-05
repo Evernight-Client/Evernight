@@ -19,6 +19,7 @@ import java.util.Iterator;
 import evernight.client.commands.arguments.ModuleArgumentType;
 import evernight.client.commands.arguments.ModuleCategoryArgumentType;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class DrawnCommand extends Command {
     public DrawnCommand() {
@@ -26,11 +27,11 @@ public final class DrawnCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder root) {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> root) {
         String moduleNodeName = "module";
-        ArgumentType moduleNodeType = new ModuleArgumentType();
-        ArgumentBuilder moduleToggleBuilder = Command.argument(moduleNodeName, moduleNodeType);
-        com.mojang.brigadier.Command moduleToggleCallback = (com.mojang.brigadier.Command<Object>) context -> {
+        ArgumentType<?> moduleNodeType = new ModuleArgumentType();
+        ArgumentBuilder<SharedSuggestionProvider, ?> moduleToggleBuilder = Command.argument(moduleNodeName, moduleNodeType);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> moduleToggleCallback = context -> {
             Module module = context.getArgument("module", Module.class);
             boolean nextDrawn = !module.isDrawn();
             module.setDrawn(nextDrawn);
@@ -43,19 +44,19 @@ public final class DrawnCommand extends Command {
             ChatUtils.printChat(moduleConfirmationMessage, moduleConfirmationSignature);
             return 1;
         };
-        ArgumentBuilder moduleToggleBranch = moduleToggleBuilder.executes(moduleToggleCallback);
+        ArgumentBuilder<SharedSuggestionProvider, ?> moduleToggleBranch = moduleToggleBuilder.executes(moduleToggleCallback);
         root.then(moduleToggleBranch);
-        LiteralArgumentBuilder allLiteral = Command.literal("all");
+        LiteralArgumentBuilder<SharedSuggestionProvider> allLiteral = Command.literal("all");
         String allStateNodeName = "state";
-        ArgumentType allStateNodeType = BoolArgumentType.bool();
-        ArgumentBuilder allStateActionBuilder = Command.argument(allStateNodeName, allStateNodeType);
-        com.mojang.brigadier.Command allStateActionCallback = (com.mojang.brigadier.Command<Object>) context -> {
+        ArgumentType<?> allStateNodeType = BoolArgumentType.bool();
+        ArgumentBuilder<SharedSuggestionProvider, ?> allStateActionBuilder = Command.argument(allStateNodeName, allStateNodeType);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> allStateActionCallback = context -> {
             Boolean boxedState = context.getArgument("state", Boolean.class);
             boolean drawn = boxedState;
             ModuleRegistry registry = ClientContext.moduleRegistry;
-            Iterator modules = registry.getRegistry().iterator();
+            Iterator<Module> modules = registry.getRegistry().iterator();
             while (modules.hasNext()) {
-                Module module = (Module) modules.next();
+                Module module = modules.next();
                 module.setDrawn(drawn);
             }
             String stateText = Translations.ui(drawn ? "commands.Drawn.StateShown" : "commands.Drawn.StateHidden");
@@ -66,23 +67,23 @@ public final class DrawnCommand extends Command {
             ChatUtils.printChat(allConfirmationMessage, allConfirmationSignature);
             return 1;
         };
-        ArgumentBuilder allStateBranch = allStateActionBuilder.executes(allStateActionCallback);
-        ArgumentBuilder allBranch = allLiteral.then(allStateBranch);
+        ArgumentBuilder<SharedSuggestionProvider, ?> allStateBranch = allStateActionBuilder.executes(allStateActionCallback);
+        ArgumentBuilder<SharedSuggestionProvider, ?> allBranch = allLiteral.then(allStateBranch);
         root.then(allBranch);
         String categoryNodeName = "category";
-        ArgumentType categoryNodeType = new ModuleCategoryArgumentType();
-        RequiredArgumentBuilder categoryArgument = Command.argument(categoryNodeName, categoryNodeType);
+        ArgumentType<?> categoryNodeType = new ModuleCategoryArgumentType();
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> categoryArgument = Command.argument(categoryNodeName, categoryNodeType);
         String categoryStateNodeName = "state";
-        ArgumentType categoryStateNodeType = BoolArgumentType.bool();
-        ArgumentBuilder categoryStateActionBuilder = Command.argument(categoryStateNodeName, categoryStateNodeType);
-        com.mojang.brigadier.Command categoryStateActionCallback = (com.mojang.brigadier.Command<Object>) context -> {
+        ArgumentType<?> categoryStateNodeType = BoolArgumentType.bool();
+        ArgumentBuilder<SharedSuggestionProvider, ?> categoryStateActionBuilder = Command.argument(categoryStateNodeName, categoryStateNodeType);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> categoryStateActionCallback = context -> {
             ModuleCategory category = context.getArgument("category", ModuleCategory.class);
             Boolean boxedState = context.getArgument("state", Boolean.class);
             boolean drawn = boxedState;
             ModuleRegistry registry = ClientContext.moduleRegistry;
-            Iterator modules = registry.getRegistry().iterator();
+            Iterator<Module> modules = registry.getRegistry().iterator();
             while (modules.hasNext()) {
-                Module module = (Module) modules.next();
+                Module module = modules.next();
                 if (category == module.getCategory()) {
                     module.setDrawn(drawn);
                 }
@@ -97,8 +98,8 @@ public final class DrawnCommand extends Command {
             ChatUtils.printChat(categoryConfirmationMessage, categoryConfirmationSignature);
             return 1;
         };
-        ArgumentBuilder categoryStateBranch = categoryStateActionBuilder.executes(categoryStateActionCallback);
-        ArgumentBuilder categoryBranch = categoryArgument.then(categoryStateBranch);
+        ArgumentBuilder<SharedSuggestionProvider, ?> categoryStateBranch = categoryStateActionBuilder.executes(categoryStateActionCallback);
+        ArgumentBuilder<SharedSuggestionProvider, ?> categoryBranch = categoryArgument.then(categoryStateBranch);
         root.then(categoryBranch);
     }
 }

@@ -9,7 +9,7 @@ import evernight.client.modules.Module;
 import evernight.client.modules.render.LogoutSpots.LogoutSpotsModule;
 
 import java.util.ArrayList;
-import java.util.Iterator;
+import java.util.List;
 import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.function.Predicate;
@@ -21,27 +21,21 @@ public final class ModulePresetFilter {
     }
 
     public void retainScalarSettings(JsonObject modulesJson) {
-        Iterator moduleValues = modulesJson.asMap().values().iterator();
-        while (moduleValues.hasNext()) {
-            JsonElement moduleElement = (JsonElement) moduleValues.next();
+        for (JsonElement moduleElement : modulesJson.asMap().values()) {
             if (moduleElement instanceof JsonObject moduleJson) {
                 moduleJson.remove("key");
                 if (moduleJson.has("settings")) {
                     JsonElement settingsElement = moduleJson.get("settings");
                     if (settingsElement.isJsonObject()) {
-                        ArrayList nestedSettingKeys = new ArrayList();
+                        List<String> nestedSettingKeys = new ArrayList<>();
                         JsonObject settingsJson = settingsElement.getAsJsonObject();
-                        Iterator settingEntries = settingsJson.asMap().entrySet().iterator();
-                        while (settingEntries.hasNext()) {
-                            Entry settingEntry = (Entry) settingEntries.next();
-                            JsonElement settingValue = (JsonElement) settingEntry.getValue();
+                        for (Entry<String, JsonElement> settingEntry : settingsJson.asMap().entrySet()) {
+                            JsonElement settingValue = settingEntry.getValue();
                             if (settingValue.isJsonObject()) {
                                 nestedSettingKeys.add(settingEntry.getKey());
                             }
                         }
-                        settingEntries = nestedSettingKeys.iterator();
-                        while (settingEntries.hasNext()) {
-                            String removalKey = (String) settingEntries.next();
+                        for (String removalKey : nestedSettingKeys) {
                             JsonObject removalSettingsJson = settingsElement.getAsJsonObject();
                             removalSettingsJson.remove(removalKey);
                         }
@@ -51,16 +45,14 @@ public final class ModulePresetFilter {
         }
     }
 
-    public void retainModuleSettings(JsonObject modulesJson, Predicate includedModules) {
-        Iterator moduleNames = modulesJson.asMap().keySet().iterator();
-        while (moduleNames.hasNext()) {
-            String moduleName = (String) moduleNames.next();
+    public void retainModuleSettings(JsonObject modulesJson, Predicate<Module> includedModules) {
+        for (String moduleName : modulesJson.asMap().keySet()) {
             if (modulesJson.get(moduleName) instanceof JsonObject moduleJson) {
-                AbstractRegistry modules = ClientContext.moduleRegistry;
+                AbstractRegistry<Module> modules = ClientContext.moduleRegistry;
                 Predicate<Module> modulePredicate = module -> {
                     return module.getConfigName().equals(LegacyConfigMigrations.canonicalModuleName(moduleName));
                 };
-                Optional matchingModule = modules.findFirst(modulePredicate);
+                Optional<Module> matchingModule = modules.findFirst(modulePredicate);
                 if (!matchingModule.isEmpty()) {
                     boolean includeModule = includedModules.test(matchingModule.get());
                     if (!includeModule || matchingModule.orElse(null) instanceof LogoutSpotsModule) {
@@ -70,23 +62,19 @@ public final class ModulePresetFilter {
                     if (moduleJson.has("settings")) {
                         JsonElement settingsElement = moduleJson.get("settings");
                         if (settingsElement.isJsonObject()) {
-                            ArrayList filteredSettingKeys = new ArrayList();
+                            List<String> filteredSettingKeys = new ArrayList<>();
                             JsonObject settingsJson = settingsElement.getAsJsonObject();
-                            Iterator settingEntries = settingsJson.asMap().entrySet().iterator();
-                            while (settingEntries.hasNext()) {
-                                Entry settingEntry = (Entry) settingEntries.next();
+                            for (Entry<String, JsonElement> settingEntry : settingsJson.asMap().entrySet()) {
                                 if (includeModule) {
                                     break;
                                 }
-                                String settingName = (String) settingEntry.getKey();
-                                JsonElement settingValue = (JsonElement) settingEntry.getValue();
+                                String settingName = settingEntry.getKey();
+                                JsonElement settingValue = settingEntry.getValue();
                                 if (!this.isVisualSetting(settingName, settingValue)) {
-                                    filteredSettingKeys.add(settingEntry.getKey());
+                                    filteredSettingKeys.add(settingName);
                                 }
                             }
-                            settingEntries = filteredSettingKeys.iterator();
-                            while (settingEntries.hasNext()) {
-                                String removalKey = (String) settingEntries.next();
+                            for (String removalKey : filteredSettingKeys) {
                                 JsonObject removalSettingsJson = settingsElement.getAsJsonObject();
                                 removalSettingsJson.remove(removalKey);
                             }
@@ -98,9 +86,7 @@ public final class ModulePresetFilter {
     }
 
     public void retainKeyBindings(JsonObject modulesJson) {
-        Iterator moduleValues = modulesJson.asMap().values().iterator();
-        while (moduleValues.hasNext()) {
-            JsonElement moduleElement = (JsonElement) moduleValues.next();
+        for (JsonElement moduleElement : modulesJson.asMap().values()) {
             if (moduleElement instanceof JsonObject moduleJson) {
                 moduleJson.remove("enabled");
                 moduleJson.remove("settings");

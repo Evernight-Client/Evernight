@@ -11,15 +11,14 @@ public final class EnumJsonConverter<E extends Enum<E>> {
         this.enumClass = enumClass;
     }
 
-    public static int findSelectableIndex(Enum value) {
+    public static int findSelectableIndex(Enum<?> value) {
         int index = 0;
+        Object[] constants = value.getDeclaringClass().getEnumConstants();
         while (true) {
-            Class classForLength = value.getDeclaringClass();
-            if (index >= classForLength.getEnumConstants().length) {
+            if (index >= constants.length) {
                 return -1;
             }
-            Class classForRead = value.getDeclaringClass();
-            Enum candidate = ((Enum[]) classForRead.getEnumConstants())[index];
+            Enum<?> candidate = (Enum<?>) constants[index];
             String candidateName = candidate.name();
             String valueName = value.name();
             if (candidateName.equalsIgnoreCase(valueName)) {
@@ -29,25 +28,18 @@ public final class EnumJsonConverter<E extends Enum<E>> {
         }
     }
 
-    public static Enum nextValue(Enum value) {
+    public static Enum<?> nextValue(Enum<?> value) {
         int currentIndex = findSelectableIndex(value);
-        int index = 0;
-        while (true) {
-            Class classForLength = value.getDeclaringClass();
-            if (index >= classForLength.getEnumConstants().length) {
-                Class classForFallback = value.getDeclaringClass();
-                return (Enum) classForFallback.getEnumConstants()[0];
-            }
-            Class classForRead = value.getDeclaringClass();
-            Enum candidate = (Enum) classForRead.getEnumConstants()[index];
+        Object[] constants = value.getDeclaringClass().getEnumConstants();
+        for (int index = 0; index < constants.length; index++) {
             if (index > currentIndex) {
-                return candidate;
+                return (Enum<?>) constants[index];
             }
-            index++;
         }
+        return (Enum<?>) constants[0];
     }
 
-    public static String getName(Enum value) {
+    public static String getName(Enum<?> value) {
         if (value instanceof NamedEntry namedValue) {
             return namedValue.getName();
         } else {
@@ -55,7 +47,7 @@ public final class EnumJsonConverter<E extends Enum<E>> {
         }
     }
 
-    public JsonElement toJson(Enum value) {
+    public JsonElement toJson(Enum<?> value) {
         if (value instanceof NamedEntry namedValue) {
             return new JsonPrimitive(namedValue.getName());
         } else {

@@ -32,6 +32,7 @@ import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Input;
@@ -191,13 +192,13 @@ public class ScaffoldModule extends Module {
 
     private float getJumpStrength() {
         LocalPlayer player = ClientAccess.evernightMinecraft.player;
-        Holder jumpAttribute = Attributes.JUMP_STRENGTH;
+        Holder<Attribute> jumpAttribute = Attributes.JUMP_STRENGTH;
         return (float) player.getAttribute(jumpAttribute).getBaseValue();
     }
 
     private void setJumpStrength(float strength) {
         LocalPlayer player = ClientAccess.evernightMinecraft.player;
-        Holder jumpAttribute = Attributes.JUMP_STRENGTH;
+        Holder<Attribute> jumpAttribute = Attributes.JUMP_STRENGTH;
         AttributeInstance attribute = player.getAttribute(jumpAttribute);
         double baseValue = strength;
         attribute.setBaseValue(baseValue);
@@ -517,7 +518,7 @@ public class ScaffoldModule extends Module {
             return 0;
         }
         ListFilterMode filterMode = this.selectionSetting.getValue();
-        Collection selectedBlocks = this.blocksSetting.getValue();
+        Collection<Block> selectedBlocks = this.blocksSetting.getValue();
         if (!ListFilterMode.matches(filterMode, block, selectedBlocks)) return 0;
         BlockState blockState = block.defaultBlockState();
         ClientLevel blockLevel = ClientAccess.evernightMinecraft.level;

@@ -12,7 +12,6 @@ import net.minecraft.world.level.block.Block;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.function.Function;
-import java.util.stream.Stream;
 
 public class ItemRegistryGroupMatcher implements RegistryGroupMatcher {
     private static NamedRegistryEntry asItemEntry(NamedRegistryEntry entry) {
@@ -29,19 +28,18 @@ public class ItemRegistryGroupMatcher implements RegistryGroupMatcher {
     }
 
     @Override
-    public Collection getGroupNames() {
-        Registry blockRegistry = BuiltInRegistries.BLOCK;
+    public Collection<String> getGroupNames() {
+        Registry<Block> blockRegistry = BuiltInRegistries.BLOCK;
         return RegistryGroupMatcher.forRegistry(blockRegistry).getGroupNames();
     }
 
     @Override
-    public Collection getGroupEntries(String groupName) {
-        Registry blockRegistry = BuiltInRegistries.BLOCK;
-        Collection blockEntries = RegistryGroupMatcher.forRegistry(blockRegistry).getGroupEntries(groupName);
+    public Collection<NamedRegistryEntry> getGroupEntries(String groupName) {
+        Registry<Block> blockRegistry = BuiltInRegistries.BLOCK;
+        Collection<NamedRegistryEntry> blockEntries = RegistryGroupMatcher.forRegistry(blockRegistry).getGroupEntries(groupName);
         if (!blockEntries.isEmpty()) {
-            Stream blockStream = blockEntries.stream();
             Function<NamedRegistryEntry, NamedRegistryEntry> toItemEntry = ItemRegistryGroupMatcher::asItemEntry;
-            return blockStream.map(toItemEntry).toList();
+            return blockEntries.stream().map(toItemEntry).toList();
         }
         return Collections.emptyList();
     }

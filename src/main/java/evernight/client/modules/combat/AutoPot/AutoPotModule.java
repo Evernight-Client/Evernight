@@ -28,6 +28,7 @@ import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult.Success;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownSplashPotion;
@@ -81,8 +82,7 @@ public class AutoPotModule extends Module {
         Holder<Potion> strongHealingPotionHolder = Potions.STRONG_HEALING;
         Potion strongHealingPotion = strongHealingPotionHolder.value();
         List<Potion> defaultPotions = List.of(healingPotionSnapshot, strongHealingPotion);
-        settingSnapshot = this.potionsSetting;
-        ((Set) settingSnapshot.getDefaultValue()).addAll(defaultPotions);
+        this.potionsSetting.getDefaultValue().addAll(defaultPotions);
         (this.potionsSetting.getValue()).addAll(defaultPotions);
     }
 
@@ -208,7 +208,7 @@ public class AutoPotModule extends Module {
         while (effects.hasNext()) {
             MobEffectInstance effect = effects.next();
             LocalPlayer effectPlayer = ClientAccess.evernightMinecraft.player;
-            Holder effectType = effect.getEffect();
+            Holder<MobEffect> effectType = effect.getEffect();
             if (effectPlayer.hasEffect(effectType)) {
                 if (!this.overrideSetting.getValue()) {
                     continue;

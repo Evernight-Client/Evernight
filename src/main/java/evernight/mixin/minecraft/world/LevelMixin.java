@@ -28,11 +28,12 @@ public class LevelMixin {
     }
 
     @WrapOperation(method = "isRaining", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getRainLevel(F)F"))
-    private float readRainLevelForRainCheck(Level level, float partialTick, Operation original) {
+    private float readRainLevelForRainCheck(Level level, float partialTick, Operation<Float> original) {
         if (MixinModuleRefs.ambience.worldWeatherSetting.getValue() && MixinModuleRefs.ambience.isToggled() && MixinModuleRefs.ambience.weatherSetting.getValue() == AmbienceModule.WeatherChoice.CLEAR) {
-            return (Float) MixinModuleRefs.ambience.withWeatherOverrideSuppressed(() -> (Float) original.call(level, partialTick));
+            Object overriddenRainLevel = MixinModuleRefs.ambience.withWeatherOverrideSuppressed(() -> original.call(level, partialTick));
+            return (Float) overriddenRainLevel;
         }
-        return (Float) original.call(level, partialTick);
+        return original.call(level, partialTick);
     }
 
     @ModifyExpressionValue(
@@ -44,7 +45,7 @@ public class LevelMixin {
     }
 
     @Inject(method = "guardEntityTick", at = @At("HEAD"), cancellable = true)
-    private void cancelNullEntityTick(Consumer ticker, Entity entity, CallbackInfo callback) {
+    private void cancelNullEntityTick(Consumer<Entity> ticker, Entity entity, CallbackInfo callback) {
         if (entity == null) {
             callback.cancel();
         }

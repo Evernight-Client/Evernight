@@ -42,6 +42,7 @@ import net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
@@ -101,7 +102,7 @@ public class OffhandModule extends Module implements LethalDamageTracker.LethalC
     private final ElapsedTimer totemPopTimer;
     private final LethalDamageTracker lethalDamageTracker;
     private int previousSwapSlot;
-    private Class previousMenuClass;
+    private Class<?> previousMenuClass;
     private boolean tickAllowsSwap;
     private boolean deathReportSent;
     private boolean hasInventoryTotem;
@@ -166,11 +167,11 @@ public class OffhandModule extends Module implements LethalDamageTracker.LethalC
         if (!owner.gappleBindSetting.getValue()) return false;
         float threshold = owner.safeInBlocksSetting.getValue();
         if (threshold >= EntityUtils.getPlayerHealthWithAbsorption()) return false;
-        Set surroundingBlockPositions = PlayerStateUtils.getOccupiedBlockPositions(ClientAccess.evernightMinecraft.player);
+        Set<BlockPos> surroundingBlockPositions = PlayerStateUtils.getOccupiedBlockPositions(ClientAccess.evernightMinecraft.player);
         int qualifyingBlockCount = 0;
-        Iterator blockIterator = surroundingBlockPositions.iterator();
+        Iterator<BlockPos> blockIterator = surroundingBlockPositions.iterator();
         while (blockIterator.hasNext()) {
-            BlockPos blockPos = (BlockPos) blockIterator.next();
+            BlockPos blockPos = blockIterator.next();
             BlockState blockState = ClientAccess.evernightMinecraft.level.getBlockState(blockPos);
             if (BlockStateUtils.isBlastResistantBreakable(blockState)) qualifyingBlockCount++;
             Block bedrock = Blocks.BEDROCK;
@@ -264,10 +265,10 @@ public class OffhandModule extends Module implements LethalDamageTracker.LethalC
     private static void updateTotemAvailability(OffhandModule owner) {
         if (owner.isWorldUnavailable()) return;
         boolean totemFound = false;
-        NonNullList inventorySlots = ClientAccess.evernightMinecraft.player.inventoryMenu.slots;
-        Iterator slotIterator = inventorySlots.iterator();
+        NonNullList<Slot> inventorySlots = ClientAccess.evernightMinecraft.player.inventoryMenu.slots;
+        Iterator<Slot> slotIterator = inventorySlots.iterator();
         while (slotIterator.hasNext()) {
-            ItemStack slotStack = ((Slot) slotIterator.next()).getItem();
+            ItemStack slotStack = slotIterator.next().getItem();
             Item totemItem = Items.TOTEM_OF_UNDYING;
             if (slotStack.is(totemItem)) {
                 totemFound = true;
@@ -319,7 +320,7 @@ public class OffhandModule extends Module implements LethalDamageTracker.LethalC
     }
 
     void swapToChosenItem() {
-        Class menuClass = ClientAccess.evernightMinecraft.player.containerMenu.getClass();
+        Class<?> menuClass = ClientAccess.evernightMinecraft.player.containerMenu.getClass();
         OffhandItemChoice chosenItemChoice = this.selectOffhandChoice();
         int containerId = ClientAccess.evernightMinecraft.player.containerMenu.containerId;
         boolean allowCrapple = this.crappleSetting.getValue();
@@ -341,13 +342,13 @@ public class OffhandModule extends Module implements LethalDamageTracker.LethalC
         if (chosenContainerSlot == -1) return;
         if (!this.containersSetting.getValue() && (ClientAccess.evernightMinecraft.screen instanceof ShulkerBoxScreen
                 || ClientAccess.evernightMinecraft.screen instanceof ContainerScreen)) return;
-        NonNullList menuSlots = ClientAccess.evernightMinecraft.player.containerMenu.slots;
+        NonNullList<Slot> menuSlots = ClientAccess.evernightMinecraft.player.containerMenu.slots;
         if (chosenContainerSlot >= menuSlots.size()) return;
         ItemStack carriedStackBeforeSwap = InventoryUtils.getCarriedStack();
         AbstractContainerMenu targetMenu = ClientAccess.evernightMinecraft.player.containerMenu;
         Slot targetSlot = targetMenu.getSlot(chosenContainerSlot);
         ItemStack targetSlotStack = targetSlot.getItem();
-        DataComponentType targetFoodComponent = DataComponents.FOOD;
+        DataComponentType<FoodProperties> targetFoodComponent = DataComponents.FOOD;
         if (targetSlotStack.has(targetFoodComponent) && !this.tickAllowsSwap) return;
         this.beginInventorySwap();
         if (!carriedStackBeforeSwap.isEmpty()) {
@@ -380,7 +381,7 @@ public class OffhandModule extends Module implements LethalDamageTracker.LethalC
         this.endInventorySwap();
         KeyMapping useKey = ClientAccess.evernightMinecraft.options.keyUse;
         if (KeyUtils.isPhysicallyDown(useKey)) {
-            DataComponentType swapFoodComponent = DataComponents.FOOD;
+            DataComponentType<FoodProperties> swapFoodComponent = DataComponents.FOOD;
             if (targetSlotStack.has(swapFoodComponent)) {
                 if (ClientAccess.evernightMinecraft.player.isUsingItem()) {
                     if (ClientAccess.evernightMinecraft.player.getUsedItemHand() == InteractionHand.OFF_HAND) {
@@ -406,7 +407,7 @@ public class OffhandModule extends Module implements LethalDamageTracker.LethalC
         ElapsedTimer delayTimer = this.swapDelayTimer;
         long delayMillis = (this.delaySetting.getValue()).intValue();
         if (!delayTimer.hasElapsed(delayMillis)) return;
-        NonNullList menuSlots = ClientAccess.evernightMinecraft.player.containerMenu.slots;
+        NonNullList<Slot> menuSlots = ClientAccess.evernightMinecraft.player.containerMenu.slots;
         int menuSlotCount = menuSlots.size();
         if (menuSlotCount <= 45) return;
         InventoryUtils.swapSlotsWithPickup(containerSlot, 45);
@@ -616,10 +617,10 @@ public class OffhandModule extends Module implements LethalDamageTracker.LethalC
         Float healthThreshold = this.healthSetting.getValue();
         if (currentHealthWithAbsorption > healthThreshold) {
             if (this.isFallDistanceSafe()) {
-                Predicate configuredItemPredicate = (java.util.function.Predicate<net.minecraft.world.item.ItemStack>) (stack -> {
+                Predicate<ItemStack> configuredItemPredicate = stack -> {
                     Item configuredItem = (this.itemSetting.getValue()).getItem(useCrapple);
                     return stack.is(configuredItem);
-                });
+                };
                 if (InventoryUtils.countItems(configuredItemPredicate) > 0) {
                     selectedChoice = this.itemSetting.getValue();
                 }
@@ -643,7 +644,7 @@ public class OffhandModule extends Module implements LethalDamageTracker.LethalC
         ItemStack mainhandStack = ClientAccess.evernightMinecraft.player.getMainHandItem();
         Item totemItem = Items.TOTEM_OF_UNDYING;
         if (mainhandStack.is(totemItem)) return true;
-        DataComponentType mainhandFoodComponent = DataComponents.FOOD;
+        DataComponentType<FoodProperties> mainhandFoodComponent = DataComponents.FOOD;
         return mainhandStack.has(mainhandFoodComponent);
     }
 }

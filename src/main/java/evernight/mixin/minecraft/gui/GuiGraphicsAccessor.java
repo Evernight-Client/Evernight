@@ -2,6 +2,7 @@ package evernight.mixin.minecraft.gui;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
@@ -15,7 +16,7 @@ import java.util.List;
 @Mixin(GuiGraphics.class)
 public interface GuiGraphicsAccessor {
     @Invoker("renderTooltip")
-    void drawTooltipsHook(Font font, List components, int mouseX, int mouseY, ClientTooltipPositioner positioner, @Nullable Identifier background);
+    void drawTooltipsHook(Font font, List<ClientTooltipComponent> components, int mouseX, int mouseY, ClientTooltipPositioner positioner, @Nullable Identifier background);
 
     @Accessor("hoveredTextStyle")
     void evernight$hoverStyle(Style hoveredTextStyle);

@@ -13,6 +13,7 @@ import net.minecraft.network.chat.Component;
 import java.net.URI;
 import evernight.client.commands.arguments.FancyStringArgument;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 /**
  * Configures the WebhookNotifs destination. Every delivery service is a {@link NotificationMode};
@@ -68,13 +69,13 @@ public final class WebhookCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder builder) {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
         builder.then(literal("get").executes(context -> {
             reply(describeDestination(), -1035361);
             return 1;
         }));
         builder.then(literal("mode").then(argument("mode", FancyStringArgument.fancyString()).executes(context -> {
-            String requested = (String) context.getArgument("mode", String.class);
+            String requested = context.getArgument("mode", String.class);
             NotificationMode mode = NotificationMode.fromName(requested);
             if (mode == null) {
                 reply(Translations.ui("commands.Webhook.InvalidMode"), -1035362);
@@ -88,7 +89,7 @@ public final class WebhookCommand extends Command {
             return 1;
         })));
         builder.then(literal("set").then(argument("url", StringArgumentType.greedyString()).executes(context -> {
-            String url = ((String) context.getArgument("url", String.class)).trim();
+            String url = context.getArgument("url", String.class).trim();
             if (!url.startsWith("http://") && !url.startsWith("https://")) url = "https://" + url;
             WebhookManager manager = ClientContext.webhookManager;
             try {
@@ -113,8 +114,8 @@ public final class WebhookCommand extends Command {
         })));
         builder.then(literal("telegram").then(argument("botToken", FancyStringArgument.fancyString())
                 .then(argument("chatId", FancyStringArgument.fancyString()).executes(context -> {
-                    String botToken = (String) context.getArgument("botToken", String.class);
-                    String chatId = (String) context.getArgument("chatId", String.class);
+                    String botToken = context.getArgument("botToken", String.class);
+                    String chatId = context.getArgument("chatId", String.class);
                     try {
                         if (botToken.isBlank() || chatId.isBlank()) {
                             throw new IllegalArgumentException("Missing Telegram credentials");
@@ -132,9 +133,9 @@ public final class WebhookCommand extends Command {
         builder.then(literal("qq").then(argument("appId", FancyStringArgument.fancyString())
                 .then(argument("clientSecret", FancyStringArgument.fancyString())
                         .then(argument("openId", FancyStringArgument.fancyString()).executes(context -> {
-                            String appId = (String) context.getArgument("appId", String.class);
-                            String clientSecret = (String) context.getArgument("clientSecret", String.class);
-                            String openId = (String) context.getArgument("openId", String.class);
+                            String appId = context.getArgument("appId", String.class);
+                            String clientSecret = context.getArgument("clientSecret", String.class);
+                            String openId = context.getArgument("openId", String.class);
                             try {
                                 if (appId.isBlank() || clientSecret.isBlank() || openId.isBlank()) {
                                     throw new IllegalArgumentException("Missing QQ bot credentials");
@@ -155,7 +156,7 @@ public final class WebhookCommand extends Command {
                 reply(Translations.ui("commands.Webhook.OpenIdUnsupported"), -1);
                 return 1;
             }
-            String openId = (String) context.getArgument("id", String.class);
+            String openId = context.getArgument("id", String.class);
             try {
                 manager.setQq(manager.getQqAppId(), manager.getQqClientSecret(), openId);
                 syncModuleSettings();
@@ -179,7 +180,7 @@ public final class WebhookCommand extends Command {
                 reply(Translations.ui("commands.Webhook.ChatIdUnsupported"), -1);
                 return 1;
             }
-            String chatId = (String) context.getArgument("id", String.class);
+            String chatId = context.getArgument("id", String.class);
             try {
                 manager.setTelegramChatId(chatId);
                 syncModuleSettings();

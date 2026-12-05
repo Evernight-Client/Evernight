@@ -230,7 +230,7 @@ public class ChamsModule extends Module {
         }
     }
 
-    private static float getRenderRange(ChamsModule owner, EntityType entityType) {
+    private static float getRenderRange(ChamsModule owner, EntityType<?> entityType) {
         Setting<Integer> rangeSetting;
         if (entityType == EntityType.PLAYER) {
             rangeSetting = owner.playersSetting;
@@ -394,11 +394,11 @@ public class ChamsModule extends Module {
     private void renderGlintBatch(EntityRenderRelation relation, MeshBuffer buffer) {
         if (!buffer.isEmpty()) {
             this.activeGlintRelation = relation;
-            OptionInstance optionSnapshot = ClientAccess.evernightMinecraft.options.glintSpeed();
-            double previousSpeed = ((Double) optionSnapshot.get());
-            OptionInstance glintStrengthOption = ClientAccess.evernightMinecraft.options.glintStrength();
-            double previousStrength = ((Double) glintStrengthOption.get());
-            OptionInstance speedOption = ClientAccess.evernightMinecraft.options.glintSpeed();
+            OptionInstance<Double> optionSnapshot = ClientAccess.evernightMinecraft.options.glintSpeed();
+            double previousSpeed = optionSnapshot.get();
+            OptionInstance<Double> glintStrengthOption = ClientAccess.evernightMinecraft.options.glintStrength();
+            double previousStrength = glintStrengthOption.get();
+            OptionInstance<Double> speedOption = ClientAccess.evernightMinecraft.options.glintSpeed();
             double requestedSpeed = (this.speedSetting.getValue()).doubleValue();
             GameOptionsOverrides.forceSetOptionValue(speedOption, requestedSpeed);
             double capturedStrength = (this.strengthSetting.getValue()).floatValue();
@@ -435,7 +435,7 @@ public class ChamsModule extends Module {
             if (checkRange) {
                 Vec3 entityPosition = entity.position();
                 double cameraDistance = cameraPosition.distanceTo(entityPosition);
-                EntityType entityType = entity.getType();
+                EntityType<?> entityType = entity.getType();
                 if (cameraDistance > getRenderRange(this, entityType)) {
                     return false;
                 }
@@ -510,7 +510,7 @@ public class ChamsModule extends Module {
         Vec3 cameraPosition = (ClientAccess.evernightMinecraft.gameRenderer.getMainCamera()).position();
         Vec3 entityPosition = entity.position();
         double cameraDistance = cameraPosition.distanceTo(entityPosition);
-        EntityType entityType = entity.getType();
+        EntityType<?> entityType = entity.getType();
         double relativeDistance = cameraDistance / getRenderRange(this, entityType);
         if (relativeDistance < fadeStart) {
             return 1.0F;
@@ -531,7 +531,7 @@ public class ChamsModule extends Module {
                 : ClientAccess.evernightMinecraft.level.getGameTime();
         DeltaTracker deltaTracker = ClientAccess.evernightMinecraft.getDeltaTracker();
         Camera camera = ClientAccess.evernightMinecraft.gameRenderer.getMainCamera();
-        OptionInstance filteringOption = ClientAccess.evernightMinecraft.options.textureFiltering();
+        OptionInstance<TextureFilteringMethod> filteringOption = ClientAccess.evernightMinecraft.options.textureFiltering();
         boolean rgssFiltering = filteringOption.get() == TextureFilteringMethod.RGSS;
         Options currentOptions = ClientAccess.evernightMinecraft.options;
         globalSettings.update(windowWidth, windowHeight, strength, gameTime, deltaTracker, currentOptions.getMenuBackgroundBlurriness(), camera, rgssFiltering);
@@ -558,7 +558,7 @@ public class ChamsModule extends Module {
             if (cullingValue) {
                 Vec3 entityPosition = entity.position();
                 double cameraDistance = positionSnapshot.distanceTo(entityPosition);
-                EntityType entityType = entity.getType();
+                EntityType<?> entityType = entity.getType();
                 outsideCullingRange = cameraDistance > getRenderRange(this, entityType);
             }
             if (outsideCullingRange) {

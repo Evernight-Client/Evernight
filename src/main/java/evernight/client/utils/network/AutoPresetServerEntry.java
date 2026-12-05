@@ -1,10 +1,12 @@
 package evernight.client.utils.network;
 
+import evernight.client.settings.options.PresetCategory;
+
 import java.util.HashMap;
 import java.util.Map;
 
 public final class AutoPresetServerEntry {
-    private final Map presets = new HashMap();
+    private final Map<PresetCategory, String> presets = new HashMap<>();
     private final String server;
     private String kitName;
 
@@ -12,7 +14,7 @@ public final class AutoPresetServerEntry {
         this.server = server;
     }
 
-    public Map getPresets() {
+    public Map<PresetCategory, String> getPresets() {
         return this.presets;
     }
 

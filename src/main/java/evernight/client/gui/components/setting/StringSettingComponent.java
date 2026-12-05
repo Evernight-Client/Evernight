@@ -10,7 +10,6 @@ import evernight.client.gui.screens.core.ClientScreen;
 import evernight.client.render.font.FontRenderer;
 import evernight.client.render.gui.GuiDrawUtils;
 import evernight.client.settings.core.Setting;
-import evernight.client.settings.types.StringSetting;
 import evernight.client.utils.core.ElapsedTimer;
 import net.minecraft.util.Mth;
 import org.lwjgl.glfw.GLFW;

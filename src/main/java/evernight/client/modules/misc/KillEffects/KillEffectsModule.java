@@ -25,7 +25,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
@@ -136,8 +135,8 @@ public class KillEffectsModule extends Module {
         this.colorSetting = this.add(colorDefinition.dependsOn(registeredThunder));
         KillEffectsParticlesChoice defaultParticles = KillEffectsParticlesChoice.OFF;
         this.particlesSetting = this.add(new EnumSetting<>(("Particles"), defaultParticles));
-        Registry particleRegistry = BuiltInRegistries.PARTICLE_TYPE;
-        ParticleType[] defaultParticleTypes = new ParticleType[0];
+        Registry<ParticleType<?>> particleRegistry = BuiltInRegistries.PARTICLE_TYPE;
+        ParticleType<?>[] defaultParticleTypes = new ParticleType<?>[0];
         this.particleTypesSetting = this.add(new RegistrySetSetting<>(("ParticleTypes"), particleRegistry, defaultParticleTypes));
         Boolean targetsDefault = false;
         BooleanSetting targetsDefinition = new BooleanSetting(("Targets"), targetsDefault);
@@ -173,7 +172,7 @@ public class KillEffectsModule extends Module {
         });
         this.randomSetting.setChangeCallback(this.killSayMessages::resetSequence);
         callbackOption = this.particleTypesSetting;
-        Predicate customParticlesPredicate = ignoredParticleOption -> {
+        Predicate<Object> customParticlesPredicate = ignoredParticleOption -> {
             return this.particlesSetting.getValue() == KillEffectsParticlesChoice.CUSTOM;
         };
         callbackOption.addVisibilityPredicate(customParticlesPredicate);

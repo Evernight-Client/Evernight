@@ -12,12 +12,12 @@ public class EmptyRegistryGroupMatcher implements RegistryGroupMatcher {
     }
 
     @Override
-    public Collection getGroupNames() {
+    public Collection<String> getGroupNames() {
         return Collections.emptyList();
     }
 
     @Override
-    public Collection getGroupEntries(String groupName) {
+    public Collection<NamedRegistryEntry> getGroupEntries(String groupName) {
         return Collections.emptyList();
     }
 }

@@ -90,10 +90,10 @@ public class AntiPearlModule extends PlacementModule {
     }
 
     private void refreshAirbornePearls() {
-        Iterable renderableEntities = ClientAccess.evernightMinecraft.level.entitiesForRendering();
-        Iterator entities = renderableEntities.iterator();
+        Iterable<Entity> renderableEntities = ClientAccess.evernightMinecraft.level.entitiesForRendering();
+        Iterator<Entity> entities = renderableEntities.iterator();
         while (entities.hasNext()) {
-            Entity entity = (Entity) entities.next();
+            Entity entity = entities.next();
             if (entity instanceof ThrownEnderpearl) {
                 Vec3 positionSnapshot = entity.position();
                 Vec3 movementSnapshot = MathUtils.getPositionDelta(entity);
@@ -126,10 +126,10 @@ public class AntiPearlModule extends PlacementModule {
     private void associateNearbyPlayer(Vec3 pearlPosition, int pearlId) {
         double nearestDistance = 999.0D;
         AbstractClientPlayer nearestPlayer = null;
-        List levelPlayers = ClientAccess.evernightMinecraft.level.players();
-        Iterator players = levelPlayers.iterator();
+        List<AbstractClientPlayer> levelPlayers = ClientAccess.evernightMinecraft.level.players();
+        Iterator<AbstractClientPlayer> players = levelPlayers.iterator();
         while (players.hasNext()) {
-            AbstractClientPlayer player = (AbstractClientPlayer) players.next();
+            AbstractClientPlayer player = players.next();
             Vec3 eyePositionSnapshot = player.getEyePosition();
             double distance = eyePositionSnapshot.distanceTo(pearlPosition);
             if (!(distance > 3.0D) && distance < nearestDistance) {

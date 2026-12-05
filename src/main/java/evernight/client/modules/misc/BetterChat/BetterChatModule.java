@@ -21,7 +21,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.protocol.game.ServerboundChatCommandPacket;
 import net.minecraft.network.protocol.game.ServerboundChatPacket;
-import net.minecraft.util.thread.BlockableEventLoop;
 
 import java.awt.*;
 import java.text.DateFormat;
@@ -422,7 +421,7 @@ public class BetterChatModule extends Module {
                 Setting<Integer> selectedAmount = this.rainbowAmountSetting;
                 int amount = selectedAmount.getValue();
                 int multiplier = 10;
-                return (int) (amount * multiplier);
+                return amount * multiplier;
             };
             Setting<Color> selectedColor = this.textColorSetting;
             Color rainbowColor = selectedColor.getValue();

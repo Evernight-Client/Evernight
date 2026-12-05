@@ -32,6 +32,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class CheststealerCommand extends Command {
     public CheststealerCommand() {
@@ -40,10 +41,10 @@ public final class CheststealerCommand extends Command {
 
     private BlockPos findOpenableEnderChest() {
         WorldStateManager worldState = ClientContext.worldStateManager;
-        List blockEntityList = worldState.getBlockEntities();
-        Iterator blockEntities = blockEntityList.iterator();
+        List<BlockEntity> blockEntityList = worldState.getBlockEntities();
+        Iterator<BlockEntity> blockEntities = blockEntityList.iterator();
         while (blockEntities.hasNext()) {
-            BlockEntity blockEntity = (BlockEntity) blockEntities.next();
+            BlockEntity blockEntity = blockEntities.next();
             if (blockEntity instanceof EnderChestBlockEntity && this.hasReachAndClearance(blockEntity.getBlockPos())) {
                 return blockEntity.getBlockPos();
             }
@@ -63,7 +64,7 @@ public final class CheststealerCommand extends Command {
         Function<BlockPos, Double> distanceFromPlayer = positionForDistance -> {
             LocalPlayer playerForDistance = ClientAccess.evernightMinecraft.player;
             Vec3 playerEyePosition = playerForDistance.getEyePosition();
-            return (double) (positionForDistance.distToCenterSqr(playerEyePosition));
+            return positionForDistance.distToCenterSqr(playerEyePosition);
         };
         Comparator<BlockPos> distanceComparator = Comparator.comparing(distanceFromPlayer);
         Optional<BlockPos> nearestCandidate = placeablePositions.min(distanceComparator);
@@ -71,9 +72,9 @@ public final class CheststealerCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder builder) {
-        LiteralArgumentBuilder openBuilder = Command.literal("open");
-        com.mojang.brigadier.Command<Object> openCommand = context -> {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+        LiteralArgumentBuilder<SharedSuggestionProvider> openBuilder = Command.literal("open");
+        com.mojang.brigadier.Command<SharedSuggestionProvider> openCommand = context -> {
             var scheduler = ClientContext.taskScheduler;
             Runnable openTask = () -> {
                 boolean allowPlacement = true;
@@ -83,7 +84,7 @@ public final class CheststealerCommand extends Command {
             scheduler.scheduleRotationTask(openTask, 0);
             return 1;
         };
-        ArgumentBuilder openBranch = openBuilder.executes(openCommand);
+        ArgumentBuilder<SharedSuggestionProvider, ?> openBranch = openBuilder.executes(openCommand);
         builder.then(openBranch);
     }
 

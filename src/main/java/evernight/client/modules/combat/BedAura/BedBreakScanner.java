@@ -43,12 +43,12 @@ public class BedBreakScanner implements ClientAccess {
         this.refreshSettings();
         float bestDamage = 0.0F;
         BlockPos bestPosition = null;
-        Iterator blockEntities = ClientContext.worldStateManager.getBlockEntities().iterator();
+        Iterator<BlockEntity> blockEntities = ClientContext.worldStateManager.getBlockEntities().iterator();
         while (blockEntities.hasNext()) {
-            BlockEntity candidate = (BlockEntity) blockEntities.next();
+            BlockEntity candidate = blockEntities.next();
             if (candidate instanceof BedBlockEntity) {
                 BlockState stateSnapshot = candidate.getBlockState();
-                EnumProperty partProperty = BedBlock.PART;
+                EnumProperty<BedPart> partProperty = BedBlock.PART;
                 if (stateSnapshot.getValue(partProperty) != BedPart.FOOT) {
                     BlockPos rangePosition = candidate.getBlockPos();
                     Vec3 rangeCenterSnapshot = rangePosition.getCenter();

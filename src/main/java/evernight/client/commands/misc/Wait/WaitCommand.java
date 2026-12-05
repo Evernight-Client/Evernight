@@ -16,6 +16,7 @@ import evernight.client.managers.task.TaskScheduler;
 import java.util.ArrayList;
 import java.util.List;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class WaitCommand extends Command {
     private final List<String> pendingCommands = new ArrayList<>();
@@ -29,17 +30,17 @@ public final class WaitCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder builder) {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
         IntegerArgumentType tickType = IntegerArgumentType.integer(0);
-        RequiredArgumentBuilder ticksArgument = Command.argument("ticks", tickType);
-        com.mojang.brigadier.Command<Object> startWaiting = context -> {
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> ticksArgument = Command.argument("ticks", tickType);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> startWaiting = context -> {
             Class<Integer> integerClass = Integer.class;
             Integer ticks = context.getArgument("ticks", integerClass);
             this.delayTicks = ticks;
             this.hook = true;
             return 1;
         };
-        ArgumentBuilder waitingArgument = ticksArgument.executes(startWaiting);
+        ArgumentBuilder<SharedSuggestionProvider, ?> waitingArgument = ticksArgument.executes(startWaiting);
         builder.then(waitingArgument);
     }
 

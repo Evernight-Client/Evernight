@@ -33,8 +33,8 @@ import evernight.client.commands.arguments.FancyStringArgument;
 import evernight.client.commands.arguments.PositionArgument;
 import evernight.client.commands.movement.Elytra.ElytraCommand;
 import evernight.client.commands.movement.WaypointWalk.WaypointWalkCommand;
-import evernight.client.utils.core.WaypointServerKey;
 import evernight.client.commands.Command;
+import com.mojang.brigadier.suggestion.Suggestions;
 
 public final class WaypointsCommand extends Command {
     public WaypointsCommand() {
@@ -48,21 +48,21 @@ public final class WaypointsCommand extends Command {
         return evernight.client.utils.core.WaypointServerKey.getCurrent();
     }
 
-    public static Vec3 resolveWaypointPosition(CommandContext context) {
-        String name = (String) context.getArgument("name", String.class);
-        Optional waypointResult = ClientContext.waypointRegistry.findFirst(candidate -> {
+    public static Vec3 resolveWaypointPosition(CommandContext<SharedSuggestionProvider> context) {
+        String name = context.getArgument("name", String.class);
+        Optional<Waypoint> waypointResult = ClientContext.waypointRegistry.findFirst(candidate -> {
             String server = getCurrentServerKey();
             return candidate.matches(name, server);
         });
-        Waypoint waypoint = (Waypoint) waypointResult.orElse(null);
+        Waypoint waypoint = waypointResult.orElse(null);
         if (waypoint == null) {
             return null;
         }
         return WaypointsModule.getPositionInCurrentDimension(waypoint);
     }
 
-    public static CompletableFuture suggestNamesForServer(
-            CommandContext context, SuggestionsBuilder builder, String server) {
+    public static CompletableFuture<Suggestions> suggestNamesForServer(
+            CommandContext<SharedSuggestionProvider> context, SuggestionsBuilder builder, String server) {
         WaypointRegistry waypointRegistry = ClientContext.waypointRegistry;
         Stream<String> names = waypointRegistry.getRegistry().stream().filter(candidate -> {
             String candidateServerSnapshot = candidate.getServer();
@@ -81,17 +81,17 @@ public final class WaypointsCommand extends Command {
         }
     }
 
-    static CompletableFuture suggestServers(CommandContext context, SuggestionsBuilder builder) {
+    static CompletableFuture<Suggestions> suggestServers(CommandContext<SharedSuggestionProvider> context, SuggestionsBuilder builder) {
         WaypointRegistry waypointRegistry = ClientContext.waypointRegistry;
         Stream<String> servers = waypointRegistry.getRegistry().stream()
                 .map(WaypointsCommand::formatServerSuggestion).distinct();
         return SharedSuggestionProvider.suggest(servers, builder);
     }
 
-    static CompletableFuture suggestWaypointNames(CommandContext context, SuggestionsBuilder builder) {
+    static CompletableFuture<Suggestions> suggestWaypointNames(CommandContext<SharedSuggestionProvider> context, SuggestionsBuilder builder) {
         String server;
         try {
-            server = (String) context.getArgument("server", String.class);
+            server = context.getArgument("server", String.class);
         } catch (IllegalArgumentException missingArgument) {
             server = getCurrentServerKey();
         }
@@ -99,10 +99,10 @@ public final class WaypointsCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder root) {
-        LiteralArgumentBuilder operationBuilder = Command.literal("add");
-        RequiredArgumentBuilder operationArgument = Command.argument("name", FancyStringArgument.fancyString());
-        RequiredArgumentBuilder positionBranch = (RequiredArgumentBuilder) (Command.argument("pos", new PositionArgument())).executes((com.mojang.brigadier.Command<Object>) context -> {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> root) {
+        LiteralArgumentBuilder<SharedSuggestionProvider> operationBuilder = Command.literal("add");
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> operationArgument = Command.argument("name", FancyStringArgument.fancyString());
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> positionBranch = (Command.argument("pos", new PositionArgument())).executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
             String name = context.getArgument("name", String.class);
             Vec3 position = context.getArgument("pos", Vec3.class);
             DimensionType currentDimension = WorldUtils.getDimension();
@@ -118,7 +118,7 @@ public final class WaypointsCommand extends Command {
             ChatUtils.printChat(messageForSuffix.append(messageSuffix), -1);
             return 1;
         });
-        ArgumentBuilder dimensionBranch = (Command.argument("dimension", new EnumArgumentType(DimensionType.class, "dimension"))).executes((com.mojang.brigadier.Command<Object>) context -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> dimensionBranch = (Command.argument("dimension", new EnumArgumentType<>(DimensionType.class, "dimension"))).executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
             String name = context.getArgument("name", String.class);
             Vec3 position = context.getArgument("pos", Vec3.class);
             DimensionType dimension = context.getArgument("dimension", DimensionType.class);
@@ -134,8 +134,8 @@ public final class WaypointsCommand extends Command {
             ChatUtils.printChat(messageForSuffix.append(messageSuffix), -1);
             return 1;
         });
-        ArgumentBuilder positionWithDimension = positionBranch.then(dimensionBranch);
-        ArgumentBuilder addBranch = operationArgument.then(positionWithDimension).executes((com.mojang.brigadier.Command<Object>) context -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> positionWithDimension = positionBranch.then(dimensionBranch);
+        ArgumentBuilder<SharedSuggestionProvider, ?> addBranch = operationArgument.then(positionWithDimension).executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
             String name = context.getArgument("name", String.class);
             DimensionType currentDimension = WorldUtils.getDimension();
             String dimensionKey = currentDimension.getWaypointKey();
@@ -152,15 +152,15 @@ public final class WaypointsCommand extends Command {
             ChatUtils.printChat(messageForSuffix.append(messageSuffix), -1);
             return 1;
         });
-        ArgumentBuilder addTree = operationBuilder.then(addBranch);
-        LiteralArgumentBuilder rootWithCommands = (LiteralArgumentBuilder) root.then(addTree);
+        ArgumentBuilder<SharedSuggestionProvider, ?> addTree = operationBuilder.then(addBranch);
+        LiteralArgumentBuilder<SharedSuggestionProvider> rootWithCommands = root.then(addTree);
         String[] removeAliasNames = new String[3];
         removeAliasNames[0] = "remove";
         removeAliasNames[1] = "delete";
         removeAliasNames[(2)] = "del";
-        RequiredArgumentBuilder removeAliasBuilder = Command.aliasedLiteral(removeAliasNames);
-        operationArgument = (Command.argument("server", StringArgumentType.string())).suggests((com.mojang.brigadier.suggestion.SuggestionProvider<Object>) WaypointsCommand::suggestServers);
-        ArgumentBuilder removeNameBranch = ((Command.argument("name", StringArgumentType.string())).suggests((com.mojang.brigadier.suggestion.SuggestionProvider<Object>) WaypointsCommand::suggestWaypointNames)).executes((com.mojang.brigadier.Command<Object>) context -> {
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> removeAliasBuilder = Command.aliasedLiteral(removeAliasNames);
+        operationArgument = (Command.argument("server", StringArgumentType.string())).suggests((com.mojang.brigadier.suggestion.SuggestionProvider<SharedSuggestionProvider>) WaypointsCommand::suggestServers);
+        ArgumentBuilder<SharedSuggestionProvider, ?> removeNameBranch = ((Command.argument("name", StringArgumentType.string())).suggests((com.mojang.brigadier.suggestion.SuggestionProvider<SharedSuggestionProvider>) WaypointsCommand::suggestWaypointNames)).executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
             String name = context.getArgument("name", String.class);
             String server = context.getArgument("server", String.class);
             WaypointRegistry waypointRegistry = ClientContext.waypointRegistry;
@@ -180,13 +180,13 @@ public final class WaypointsCommand extends Command {
             ChatUtils.printChat(messageForSuffix.append(messageSuffix), -1);
             return 1;
         });
-        ArgumentBuilder removeServerTree = operationArgument.then(removeNameBranch);
-        ArgumentBuilder removeTree = removeAliasBuilder.then(removeServerTree);
-        rootWithCommands = (LiteralArgumentBuilder) rootWithCommands.then(removeTree);
+        ArgumentBuilder<SharedSuggestionProvider, ?> removeServerTree = operationArgument.then(removeNameBranch);
+        ArgumentBuilder<SharedSuggestionProvider, ?> removeTree = removeAliasBuilder.then(removeServerTree);
+        rootWithCommands = rootWithCommands.then(removeTree);
         operationBuilder = Command.literal("rename");
-        operationArgument = (Command.argument("server", StringArgumentType.string())).suggests((com.mojang.brigadier.suggestion.SuggestionProvider<Object>) WaypointsCommand::suggestServers);
-        RequiredArgumentBuilder renameNameBuilder = (Command.argument("name", StringArgumentType.string())).suggests((com.mojang.brigadier.suggestion.SuggestionProvider<Object>) WaypointsCommand::suggestWaypointNames);
-        ArgumentBuilder renameTargetBranch = (Command.argument("target", StringArgumentType.string())).executes((com.mojang.brigadier.Command<Object>) context -> {
+        operationArgument = (Command.argument("server", StringArgumentType.string())).suggests((com.mojang.brigadier.suggestion.SuggestionProvider<SharedSuggestionProvider>) WaypointsCommand::suggestServers);
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> renameNameBuilder = (Command.argument("name", StringArgumentType.string())).suggests((com.mojang.brigadier.suggestion.SuggestionProvider<SharedSuggestionProvider>) WaypointsCommand::suggestWaypointNames);
+        ArgumentBuilder<SharedSuggestionProvider, ?> renameTargetBranch = (Command.argument("target", StringArgumentType.string())).executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
             String name = context.getArgument("name", String.class);
             String server = context.getArgument("server", String.class);
             String targetName = context.getArgument("target", String.class);
@@ -207,7 +207,7 @@ public final class WaypointsCommand extends Command {
                 WaypointRegistry registryForRemoval = ClientContext.waypointRegistry;
                 registryForRemoval.getRegistry().removeIf(matchesWaypoint);
                 WaypointRegistry registryForReplacement = ClientContext.waypointRegistry;
-                List replacementRegistry = registryForReplacement.getRegistry();
+                List<Waypoint> replacementRegistry = registryForReplacement.getRegistry();
                 Vec3 waypointPosition = waypoint.getPosition();
                 String waypointDimension = waypoint.getDimension();
                 replacementRegistry.add(new Waypoint(targetName, waypointPosition, waypointDimension,
@@ -223,11 +223,11 @@ public final class WaypointsCommand extends Command {
                 return 1;
             }
         });
-        ArgumentBuilder renameNameTree = renameNameBuilder.then(renameTargetBranch);
-        ArgumentBuilder renameServerTree = operationArgument.then(renameNameTree);
-        ArgumentBuilder renameTree = operationBuilder.then(renameServerTree);
-        rootWithCommands = (LiteralArgumentBuilder) rootWithCommands.then(renameTree);
-        ArgumentBuilder listBranch = (Command.literal("list")).executes((com.mojang.brigadier.Command<Object>) context -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> renameNameTree = renameNameBuilder.then(renameTargetBranch);
+        ArgumentBuilder<SharedSuggestionProvider, ?> renameServerTree = operationArgument.then(renameNameTree);
+        ArgumentBuilder<SharedSuggestionProvider, ?> renameTree = operationBuilder.then(renameServerTree);
+        rootWithCommands = rootWithCommands.then(renameTree);
+        ArgumentBuilder<SharedSuggestionProvider, ?> listBranch = (Command.literal("list")).executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
             WaypointRegistry waypointRegistry = ClientContext.waypointRegistry;
             List<Component> waypointComponents = waypointRegistry.getRegistry().stream()
                     .sorted(Comparator.comparing(Waypoint::isToggled).reversed())
@@ -241,7 +241,7 @@ public final class WaypointsCommand extends Command {
         });
         rootWithCommands.then(listBranch);
         operationBuilder = Command.literal("toggle");
-        ArgumentBuilder toggleNameBranch = ((Command.argument("name", StringArgumentType.string())).suggests((com.mojang.brigadier.suggestion.SuggestionProvider<Object>) WaypointsCommand::suggestWaypointNames)).executes((com.mojang.brigadier.Command<Object>) context -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> toggleNameBranch = ((Command.argument("name", StringArgumentType.string())).suggests((com.mojang.brigadier.suggestion.SuggestionProvider<SharedSuggestionProvider>) WaypointsCommand::suggestWaypointNames)).executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
             String name = context.getArgument("name", String.class);
             String server = getCurrentServerKey();
             Predicate<Waypoint> matchesWaypoint = candidate -> {
@@ -273,7 +273,7 @@ public final class WaypointsCommand extends Command {
             ChatUtils.printChat(Component.literal(toggleMessage), -1);
             return 1;
         });
-        ArgumentBuilder toggleTree = operationBuilder.then(toggleNameBranch);
+        ArgumentBuilder<SharedSuggestionProvider, ?> toggleTree = operationBuilder.then(toggleNameBranch);
         root.then(toggleTree);
         if ((ClientContext.baritoneBridge).isAvailable()) {
             ElytraCommand elytraCommand = new ElytraCommand();

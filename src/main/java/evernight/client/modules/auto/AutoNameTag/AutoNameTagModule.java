@@ -47,9 +47,9 @@ public class AutoNameTagModule extends Module {
 
     public AutoNameTagModule() {
         super("AutoNameTag", ModuleCategory.AUTO);
-        DefaultedRegistry entityRegistry = BuiltInRegistries.ENTITY_TYPE;
-        EntityType[] defaultEntities = new EntityType[1];
-        EntityType witherType = EntityType.WITHER;
+        DefaultedRegistry<EntityType<?>> entityRegistry = BuiltInRegistries.ENTITY_TYPE;
+        EntityType<?>[] defaultEntities = new EntityType<?>[1];
+        EntityType<?> witherType = EntityType.WITHER;
         defaultEntities[0] = witherType;
         this.entitiesSetting = this.add(new RegistrySetSetting<>("Entities", entityRegistry, defaultEntities));
         ListFilterMode defaultMode = ListFilterMode.WHITELIST;
@@ -98,7 +98,7 @@ public class AutoNameTagModule extends Module {
                 break;
             }
             ListFilterMode selectedMode = this.modeSetting.getValue();
-            EntityType selectedEntityType = entity.getType();
+            EntityType<?> selectedEntityType = entity.getType();
             Setting<Set<EntityType<?>>> entitiesSettingSnapshot = this.entitiesSetting;
             if (!ListFilterMode.matches(selectedMode, selectedEntityType, entitiesSettingSnapshot)
                     || entity instanceof Player) {

@@ -1,6 +1,5 @@
 package evernight.client.utils.inventory;
 
-import net.minecraft.core.component.DataComponentHolder;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.Item;

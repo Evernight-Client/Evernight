@@ -34,6 +34,7 @@ import org.spongepowered.asm.mixin.injection.At.Shift;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -139,7 +140,7 @@ public abstract class ChatScreenMixin extends Screen {
     }
 
     @Override
-    public void onFilesDrop(List paths) {
+    public void onFilesDrop(List<Path> paths) {
         PresetImportScreen.openForDroppedFiles(this, paths);
     }
 

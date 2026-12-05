@@ -20,11 +20,13 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffectUtil;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;
@@ -32,6 +34,7 @@ import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.VehicleEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.AirBlock;
 import net.minecraft.world.level.block.Block;
@@ -43,6 +46,7 @@ import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.*;
 import net.minecraft.world.phys.HitResult.Type;
@@ -54,9 +58,9 @@ import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
 public final class WorldUtils implements ClientAccess {
-    public static final List BASTION_FLOOR_BLOCKS;
-    public static final List ANCIENT_CITY_FLOOR_BLOCKS;
-    public static final List TRIAL_CHAMBER_FLOOR_BLOCKS;
+    public static final List<Block> BASTION_FLOOR_BLOCKS;
+    public static final List<Block> ANCIENT_CITY_FLOOR_BLOCKS;
+    public static final List<Block> TRIAL_CHAMBER_FLOOR_BLOCKS;
     private static final AutoCrystalModule autoCrystal;
 
     static {
@@ -204,7 +208,7 @@ public final class WorldUtils implements ClientAccess {
         return entity instanceof VehicleEntity || entity instanceof Villager;
     }
 
-    public static boolean canSeeAny(Vec3 origin, Iterable points) {
+    public static boolean canSeeAny(Vec3 origin, Iterable<?> points) {
         Iterator<?> pointsIterator = points.iterator();
         while (pointsIterator.hasNext()) {
             Vec3 point = (Vec3) pointsIterator.next();
@@ -230,7 +234,7 @@ public final class WorldUtils implements ClientAccess {
         }
         BlockPos belowPosition = position.below();
         BlockState floorState = chunk.getBlockState(belowPosition);
-        EnumProperty chestTypeProperty = ChestBlock.TYPE;
+        EnumProperty<ChestType> chestTypeProperty = ChestBlock.TYPE;
         boolean singleChest = chestState.getValue(chestTypeProperty) == ChestType.SINGLE;
         if (getDimension() == DimensionType.THE_NETHER) {
             if (fortress && singleChest) {
@@ -329,7 +333,7 @@ public final class WorldUtils implements ClientAccess {
         return canSeeFromEyes(capturedCenter);
     }
 
-    public static boolean canSeeAny(Iterable points) {
+    public static boolean canSeeAny(Iterable<?> points) {
         LocalPlayer player = ClientAccess.evernightMinecraft.player;
         Vec3 eyePosition = player.getEyePosition();
         return canSeeAny(eyePosition, points);
@@ -371,7 +375,7 @@ public final class WorldUtils implements ClientAccess {
     private static double getMiningSpeed(ItemStack stack, BlockState state, boolean onGround) {
         double speed = stack.getDestroySpeed(state);
         if (speed > 1.0D) {
-            ResourceKey efficiencyEnchantment = Enchantments.EFFICIENCY;
+            ResourceKey<Enchantment> efficiencyEnchantment = Enchantments.EFFICIENCY;
             int efficiency = EnchantmentUtils.getLevel(efficiencyEnchantment, stack);
             if (efficiency > 0 && !stack.isEmpty()) {
                 speed += efficiency * efficiency + 1;
@@ -385,10 +389,10 @@ public final class WorldUtils implements ClientAccess {
             speed *= hasteBase + hasteAmplifier * 0.2F;
         }
         LocalPlayer fatiguePlayer = ClientAccess.evernightMinecraft.player;
-        Holder miningFatigue = MobEffects.MINING_FATIGUE;
+        Holder<MobEffect> miningFatigue = MobEffects.MINING_FATIGUE;
         if (fatiguePlayer.hasEffect(miningFatigue)) {
             LocalPlayer fatigueInstancePlayer = ClientAccess.evernightMinecraft.player;
-            Holder fatigueEffect = MobEffects.MINING_FATIGUE;
+            Holder<MobEffect> fatigueEffect = MobEffects.MINING_FATIGUE;
             MobEffectInstance fatigue = fatigueInstancePlayer.getEffect(fatigueEffect);
             float selectedFatigueFactor;
             switch (fatigue.getAmplifier()) {
@@ -407,9 +411,9 @@ public final class WorldUtils implements ClientAccess {
             speed *= selectedFatigueFactor;
         }
         LocalPlayer fluidPlayer = ClientAccess.evernightMinecraft.player;
-        TagKey waterTag = FluidTags.WATER;
+        TagKey<Fluid> waterTag = FluidTags.WATER;
         if (fluidPlayer.isEyeInFluid(waterTag)) {
-            ResourceKey aquaAffinity = Enchantments.AQUA_AFFINITY;
+            ResourceKey<Enchantment> aquaAffinity = Enchantments.AQUA_AFFINITY;
             EquipmentSlot headSlot = EquipmentSlot.HEAD;
             if (!EnchantmentUtils.hasEnchantment(aquaAffinity, headSlot)) {
                 speed /= 5.0D;
@@ -452,7 +456,7 @@ public final class WorldUtils implements ClientAccess {
         float selectedScale;
         if (sampleBody) {
             LocalPlayer scalePlayer = ClientAccess.evernightMinecraft.player;
-            Holder scaleAttribute = Attributes.SCALE;
+            Holder<Attribute> scaleAttribute = Attributes.SCALE;
             selectedScale = (float) scalePlayer.getAttributeValue(scaleAttribute);
         } else {
             selectedScale = 1.0F;

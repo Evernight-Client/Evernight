@@ -32,7 +32,6 @@ import evernight.client.utils.math.MathConstants;
 import evernight.client.utils.network.PacketSender;
 import evernight.client.utils.world.BlockInteractionUtils;
 import evernight.client.utils.world.WorldUtils;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -69,7 +68,6 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import evernight.client.modules.combat.AutoCrystal.AutoCrystalModule;
 import evernight.client.modules.combat.Offhand.OffhandModule;
-import evernight.client.utils.combat.CrystalPlacementResult;
 
 public class AnchorAuraModule extends Module {
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
@@ -77,7 +75,7 @@ public class AnchorAuraModule extends Module {
     private static OffhandModule offhand = ClientContext.getModule(OffhandModule.class);
     private static AutoCrystalModule autoCrystal = ClientContext.getModule(AutoCrystalModule.class);
     private static SpeedMineModule speedMine = ClientContext.getModule(SpeedMineModule.class);
-    public final AtomicReference placementData;
+    public final AtomicReference<AnchorPlacementResult> placementData;
     final Setting<Float> targetRangeSetting;
     final Setting<Float> minDamageSetting;
     final Setting<Boolean> renderSetting;
@@ -131,7 +129,7 @@ public class AnchorAuraModule extends Module {
         this.healthSetting = this.add(new NumberSetting<>("Health", 4.0F, 0.0F, 36.0F).withUnit("hp").dependsOn(this.pauseSetting));
         this.scanPosition = new MutableBlockPos();
         this.actionTimer = new ElapsedTimer();
-        this.placementData = new AtomicReference();
+        this.placementData = new AtomicReference<>();
         FeatureBoxRenderer renderer = ClientContext.featureBoxRenderer;
         FeatureBoxRenderer.RenderConfiguration renderConfiguration = new FeatureBoxRenderer.RenderConfiguration(
                 this, this.fillSetting, this.outlineSetting, () -> {
@@ -210,7 +208,7 @@ public class AnchorAuraModule extends Module {
         }
         if (autoCrystal.isToggled()) {
             if (autoCrystal.placementData.get() != null && this.targetDamage != null) {
-                double crystalDamage = ((CrystalPlacementResult) autoCrystal.placementData.get()).damage();
+                double crystalDamage = autoCrystal.placementData.get().damage();
                 AnchorTargetDamage anchorDamageSnapshot = this.targetDamage;
                 if (crystalDamage > anchorDamageSnapshot.damage()) {
                     return true;
@@ -487,7 +485,7 @@ public class AnchorAuraModule extends Module {
                     }
                     MutableBlockPos samplePosition = this.scanPosition;
                     BlockSampleMode samplingMode = BlockSampleMode.X8;
-                    List samples = samplingMode.sampleBlock(samplePosition);
+                    List<Vec3> samples = samplingMode.sampleBlock(samplePosition);
                     boolean visible = WorldUtils.canSeeAny(samples);
                     Vec3 eyeSnapshot = ClientAccess.evernightMinecraft.player.getEyePosition();
                     Vec3 center = this.scanPosition.getCenter();
@@ -547,7 +545,7 @@ public class AnchorAuraModule extends Module {
 
     private void updateCalculation() {
         if (this.placementData.get() != null) {
-            BlockPos positionSnapshot = ((AnchorPlacementResult) this.placementData.get()).base();
+            BlockPos positionSnapshot = this.placementData.get().base();
             if (this.isInvalidPlacement(positionSnapshot)) {
                 this.placementData.set(null);
             }
@@ -591,11 +589,11 @@ public class AnchorAuraModule extends Module {
                     BlockState state = packet.getBlockState();
                     if (state.isAir()) {
                         BlockPos updatedPosition = packet.getPos();
-                        AnchorPlacementResult placementSnapshot = (AnchorPlacementResult) this.placementData.get();
+                        AnchorPlacementResult placementSnapshot = this.placementData.get();
                         if (updatedPosition.equals(placementSnapshot.base())) {
-                            placementSnapshot = (AnchorPlacementResult) this.placementData.get();
+                            placementSnapshot = this.placementData.get();
                             BlockPos baseSnapshot = placementSnapshot.base();
-                            Direction directionSnapshot = ((AnchorPlacementResult) this.placementData.get()).direction();
+                            Direction directionSnapshot = this.placementData.get().direction();
                             InteractionHand placeHand = this.selectAnchorHand();
                             this.placeAnchor(baseSnapshot, directionSnapshot, placeHand);
                         }
@@ -617,7 +615,7 @@ public class AnchorAuraModule extends Module {
         } else {
             this.updateCalculation();
             if (!this.shouldPause()) {
-                AnchorPlacementResult placement = (AnchorPlacementResult) this.placementData.get();
+                AnchorPlacementResult placement = this.placementData.get();
                 if (placement != null) {
                     if (this.selectAnchorHand() != null) {
                         BlockPos position = placement.base();

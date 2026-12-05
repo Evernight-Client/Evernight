@@ -10,7 +10,6 @@ import evernight.client.settings.types.BooleanSetting;
 import evernight.client.settings.core.Setting;
 import evernight.client.utils.network.PacketSender;
 import evernight.client.utils.world.BlockInteractionUtils;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

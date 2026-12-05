@@ -67,7 +67,7 @@ public final class WaypointRegistry extends AbstractRegistry<Waypoint> implement
         while (iterator.hasNext()) {
             JsonElement element = iterator.next();
             try {
-                Collection destination = this.entries;
+                Collection<Waypoint> destination = this.entries;
                 Gson gson = ClientAccess.gson;
                 Class<Waypoint> waypointClass = Waypoint.class;
                 destination.add(gson.fromJson(element, waypointClass));

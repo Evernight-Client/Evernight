@@ -13,6 +13,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.Repairable;
 import net.minecraft.world.item.equipment.Equippable;
@@ -103,7 +104,7 @@ public final class EquipmentUtils {
 
     private static boolean matchesEnchantments(ItemStack stack, Iterable<EnchantmentRequirement> requirements) {
         for (EnchantmentRequirement requirement : requirements) {
-            ResourceKey enchantment = requirement.enchantment();
+            ResourceKey<Enchantment> enchantment = requirement.enchantment();
             int actualLevel = EnchantmentUtils.getLevel(enchantment, stack);
             if (actualLevel != requirement.level()) {
                 return false;
@@ -130,6 +131,6 @@ public final class EquipmentUtils {
         return repairMaterial != null && repairMaterial == material;
     }
 
-    private record EnchantmentRequirement(ResourceKey enchantment, int level) {
+    private record EnchantmentRequirement(ResourceKey<Enchantment> enchantment, int level) {
     }
 }

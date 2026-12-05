@@ -23,9 +23,9 @@ public final class LineTracerRenderer extends TracerRenderer {
     public void render(PoseStack poseStack, float unusedTickDelta) {
         LineMeshRenderer.begin(poseStack, this.module.lineWidthSetting.getValue());
         ClientLevel level = ClientAccess.evernightMinecraft.level;
-        Iterator players = level.players().iterator();
+        Iterator<AbstractClientPlayer> players = level.players().iterator();
         while (players.hasNext()) {
-            AbstractClientPlayer player = (AbstractClientPlayer) players.next();
+            AbstractClientPlayer player = players.next();
             if (!this.module.shouldSkip(player)) {
                 TracersModule geometryModule = this.module;
                 TracerEndpoints endpoints = geometryModule.getEndpoints(player);

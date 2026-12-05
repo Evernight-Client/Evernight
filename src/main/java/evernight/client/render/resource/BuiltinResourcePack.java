@@ -13,6 +13,7 @@ import net.minecraft.server.packs.resources.IoSupplier;
 import net.minecraft.server.packs.resources.Resource;
 import org.jetbrains.annotations.Nullable;
 
+import java.io.InputStream;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -51,7 +52,7 @@ public final class BuiltinResourcePack implements PackResources {
     }
 
     @Override
-    public Set getNamespaces(PackType packType) {
+    public Set<String> getNamespaces(PackType packType) {
         return null;
     }
 
@@ -61,13 +62,13 @@ public final class BuiltinResourcePack implements PackResources {
 
     @Nullable
     @Override
-    public Object getMetadataSection(MetadataSectionType metadataType) {
+    public <T> T getMetadataSection(MetadataSectionType<T> metadataType) {
         return null;
     }
 
     @Nullable
     @Override
-    public IoSupplier getResource(PackType packType, Identifier location) {
+    public IoSupplier<InputStream> getResource(PackType packType, Identifier location) {
         return null;
     }
 
@@ -78,7 +79,7 @@ public final class BuiltinResourcePack implements PackResources {
 
     @Nullable
     @Override
-    public IoSupplier getRootResource(String... path) {
+    public IoSupplier<InputStream> getRootResource(String... path) {
         return null;
     }
 }

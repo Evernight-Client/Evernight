@@ -21,6 +21,7 @@ import net.minecraft.world.phys.Vec3;
 import evernight.client.commands.arguments.FancyStringArgument;
 import evernight.client.commands.world.Waypoints.WaypointsCommand;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public class ElytraCommand extends Command {
     public ElytraCommand() {
@@ -28,15 +29,15 @@ public class ElytraCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder builder) {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
         FancyStringArgument argumentType = FancyStringArgument.fancyString();
-        RequiredArgumentBuilder waypointArgument = Command.argument("name", argumentType);
-        SuggestionProvider<Object> suggestions = (context, suggestionsBuilder) -> {
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> waypointArgument = Command.argument("name", argumentType);
+        SuggestionProvider<SharedSuggestionProvider> suggestions = (context, suggestionsBuilder) -> {
             String waypointCategory = WaypointsCommand.getCurrentServerKey();
             return WaypointsCommand.suggestNamesForServer(context, suggestionsBuilder, waypointCategory);
         };
         waypointArgument = waypointArgument.suggests(suggestions);
-        com.mojang.brigadier.Command<Object> execution = context -> {
+        com.mojang.brigadier.Command<SharedSuggestionProvider> execution = context -> {
             if (!ClientContext.baritoneBridge.isAvailable()) {
                 ChatUtils.printChat(Component.literal(Translations.ui("commands.Elytra.BaritoneMissing")), ChatUtils.DEFAULT_SIGNATURE);
                 return 0;
@@ -71,7 +72,7 @@ public class ElytraCommand extends Command {
             scheduleRotationTask(fallFlyingTask);
             return 1;
         };
-        ArgumentBuilder executableWaypointArgument = waypointArgument.executes(execution);
+        ArgumentBuilder<SharedSuggestionProvider, ?> executableWaypointArgument = waypointArgument.executes(execution);
         builder.then(executableWaypointArgument);
     }
 }

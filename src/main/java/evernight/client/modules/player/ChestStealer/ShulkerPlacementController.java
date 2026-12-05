@@ -14,6 +14,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.BlockHitResult;
@@ -28,7 +29,7 @@ public class ShulkerPlacementController extends ChestStealerController {
         LocalPlayer player = ClientAccess.evernightMinecraft.player;
         InteractionHand hand = event.getHand();
         ItemStack heldStack = player.getItemInHand(hand);
-        TagKey shulkerTag = ItemTags.SHULKER_BOXES;
+        TagKey<Item> shulkerTag = ItemTags.SHULKER_BOXES;
         if (heldStack.is(shulkerTag)) {
             ClientLevel level = ClientAccess.evernightMinecraft.level;
             BlockPos clickedPosition = event.getHitResult().getBlockPos();

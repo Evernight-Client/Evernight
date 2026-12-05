@@ -12,14 +12,13 @@ public final class ItemAttributeUtils {
     private ItemAttributeUtils() {
     }
 
-    public static Entry findModifier(Holder attribute, ItemAttributeModifiers modifiers) {
-        List entries = modifiers.modifiers();
+    public static Entry findModifier(Holder<?> attribute, ItemAttributeModifiers modifiers) {
+        List<Entry> entries = modifiers.modifiers();
         return findModifier(attribute, entries);
     }
 
-    public static Entry findModifier(Holder attribute, List modifiers) {
-        for (Object value : modifiers) {
-            Entry entry = (Entry) value;
+    public static Entry findModifier(Holder<?> attribute, List<? extends Entry> modifiers) {
+        for (Entry entry : modifiers) {
             if (entry.attribute() == attribute) {
                 return entry;
             }
@@ -27,15 +26,14 @@ public final class ItemAttributeUtils {
         return null;
     }
 
-    public static double applyModifiers(Holder attribute, double baseValue, ItemAttributeModifiers modifiers) {
-        List entries = modifiers.modifiers();
+    public static double applyModifiers(Holder<?> attribute, double baseValue, ItemAttributeModifiers modifiers) {
+        List<Entry> entries = modifiers.modifiers();
         return applyModifiers(attribute, baseValue, entries);
     }
 
-    public static double applyModifiers(Holder attribute, double baseValue, List modifiers) {
+    public static double applyModifiers(Holder<?> attribute, double baseValue, List<? extends Entry> modifiers) {
         double value = baseValue;
-        for (Object candidate : modifiers) {
-            Entry entry = (Entry) candidate;
+        for (Entry entry : modifiers) {
             if (entry.attribute() == attribute) {
                 AttributeModifier modifier = entry.modifier();
                 value = applyModifier(baseValue, value, modifier);

@@ -12,6 +12,7 @@ import evernight.client.utils.network.ServerSideDeathState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffectUtil;
 import net.minecraft.world.effect.MobEffects;
@@ -54,7 +55,7 @@ public abstract class LivingEntityMixin extends Entity implements ServerSideDeat
     @Unique
     private float travelPitch;
 
-    public LivingEntityMixin(EntityType entityType, Level level) {
+    public LivingEntityMixin(EntityType<?> entityType, Level level) {
         super(entityType, level);
     }
 
@@ -181,7 +182,7 @@ public abstract class LivingEntityMixin extends Entity implements ServerSideDeat
     }
 
     @Inject(method = "hasEffect", at = @At("HEAD"), cancellable = true)
-    private void filterHasEffect(Holder effect, CallbackInfoReturnable<Boolean> callback) {
+    private void filterHasEffect(Holder<MobEffect> effect, CallbackInfoReturnable<Boolean> callback) {
         Minecraft client = Minecraft.getInstance();
         if (this.equals(client.player)) {
             StatusEffectQueryEvent event = new StatusEffectQueryEvent(effect);
@@ -194,7 +195,7 @@ public abstract class LivingEntityMixin extends Entity implements ServerSideDeat
     }
 
     @Inject(method = "getEffect", at = @At("HEAD"), cancellable = true)
-    private void filterGetEffect(Holder effect, CallbackInfoReturnable<MobEffectInstance> callback) {
+    private void filterGetEffect(Holder<MobEffect> effect, CallbackInfoReturnable<MobEffectInstance> callback) {
         Minecraft client = Minecraft.getInstance();
         if (this.equals(client.player)) {
             StatusEffectQueryEvent event = new StatusEffectQueryEvent(effect);

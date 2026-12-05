@@ -15,7 +15,7 @@ public class PalettedContainerDataMixin implements PalettedContainerDataAccess {
     BitStorage storage;
     @Shadow
     @Final
-    Palette palette;
+    Palette<?> palette;
 
     @Override
     public BitStorage evernight$storage() {
@@ -23,7 +23,7 @@ public class PalettedContainerDataMixin implements PalettedContainerDataAccess {
     }
 
     @Override
-    public Palette evernight$palette() {
+    public Palette<?> evernight$palette() {
         return this.palette;
     }
 }

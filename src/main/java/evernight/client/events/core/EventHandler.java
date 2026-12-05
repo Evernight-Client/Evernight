@@ -5,8 +5,6 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-@Retention(RetentionPolicy.RUNTIME)
-@Target(ElementType.METHOD)
 /**
  * Marks a method as an {@link EventBus} handler.
  *
@@ -15,6 +13,8 @@ import java.lang.annotation.Target;
  * {@link evernight.client.events.bus.EventBus#subscribeStatic(Class)}. Handlers with a higher
  * {@link #priority()} are invoked first.
  */
+@Retention(RetentionPolicy.RUNTIME)
+@Target(ElementType.METHOD)
 public @interface EventHandler {
     int priority() default 0;
 }

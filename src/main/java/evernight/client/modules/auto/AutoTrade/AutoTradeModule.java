@@ -18,7 +18,6 @@ import evernight.client.utils.network.PacketSender;
 import evernight.client.utils.world.BlockInteractionUtils;
 import evernight.mixin.minecraft.gui.MerchantScreenAccessor;
 import evernight.mixin.minecraft.network.ServerboundInteractPacketAccessor;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Camera;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
@@ -90,14 +89,14 @@ public class AutoTradeModule extends Module {
         Boolean sightDefault = false;
         BooleanSetting sightOption = new BooleanSetting("OnSight", sightDefault);
         this.onSightSetting = this.add(sightOption.dependsOn(this.autoOpenSetting));
-        Predicate rangeVisibility = ignoredValue -> {
+        Predicate<Object> rangeVisibility = ignoredValue -> {
             Setting<Boolean> onSight = this.onSightSetting;
             return !onSight.getValue();
         };
         NumberSetting<Float> rangeOption = new NumberSetting<>("Range", 3.0F, 0.1F, 6.0F, rangeVisibility);
         rangeOption.withUnit("m");
         this.rangeSetting = this.add(rangeOption.dependsOn(this.autoOpenSetting));
-        Predicate rotateVisibility = ignoredValue -> {
+        Predicate<Object> rotateVisibility = ignoredValue -> {
             Setting<Boolean> onSight = this.onSightSetting;
             return !onSight.getValue();
         };
@@ -382,9 +381,9 @@ public class AutoTradeModule extends Module {
             if (firstCostStack.is(inventoryItem)) {
                 firstCostCount += stack.getCount();
             }
-            Optional optionalSecondCost = offer.secondCost();
+            Optional<ItemCost> optionalSecondCost = offer.secondCost();
             if (!optionalSecondCost.isEmpty()) {
-                ItemCost secondCost = (ItemCost) offer.secondCost().get();
+                ItemCost secondCost = optionalSecondCost.get();
                 if (secondCost.test(stack)) {
                     secondCostCount += secondCost.count();
                 }
@@ -394,9 +393,9 @@ public class AutoTradeModule extends Module {
         if (firstCostCount < requiredFirstCost.getCount()) {
             return false;
         }
-        Optional requiredSecondCost = offer.secondCost();
+        Optional<ItemCost> requiredSecondCost = offer.secondCost();
         if (!requiredSecondCost.isEmpty()) {
-            ItemStack requiredCostStack = ((ItemCost) offer.secondCost().get()).itemStack();
+            ItemStack requiredCostStack = requiredSecondCost.get().itemStack();
             return secondCostCount >= requiredCostStack.getCount();
         }
         return true;

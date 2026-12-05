@@ -7,6 +7,7 @@ import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
+import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import evernight.client.modules.Keybind;
 import evernight.client.render.text.Translations;
@@ -21,7 +22,7 @@ import java.util.Iterator;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 
-public class KeybindArgumentType implements ArgumentType {
+public class KeybindArgumentType implements ArgumentType<Keybind> {
     private static final DynamicCommandExceptionType UNKNOWN_KEY = new DynamicCommandExceptionType(
             argument -> {
                 String argumentText = String.valueOf(argument);
@@ -41,7 +42,7 @@ public class KeybindArgumentType implements ArgumentType {
     }
 
     @Override
-    public CompletableFuture listSuggestions(CommandContext context, SuggestionsBuilder builder) {
+    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
         String remaining = builder.getRemaining();
         boolean uppercaseSuggestions = false;
         for (int characterIndex = remaining.length(); characterIndex > 0; characterIndex--) {

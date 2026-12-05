@@ -35,7 +35,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
-import java.util.function.Predicate;
 import evernight.client.modules.combat.AutoCrystal.AutoCrystalModule;
 import evernight.client.modules.combat.AutoExp.AutoExpModule;
 import evernight.client.modules.combat.Offhand.OffhandModule;
@@ -130,7 +129,7 @@ public class MainhandModule extends Module implements LethalDamageTracker.Lethal
         if (!canUseGappleBind()) {
             return false;
         }
-        TagKey swords = ItemTags.SWORDS;
+        TagKey<Item> swords = ItemTags.SWORDS;
         if (mainhandStack.is(swords) || mainhandStack.is(Items.MACE)) {
             if (this.weaponSetting.getValue()) {
                 return true;
@@ -329,7 +328,7 @@ public class MainhandModule extends Module implements LethalDamageTracker.Lethal
             }
         }
         if (replacementSlot != -1) {
-            NonNullList menuSlots = ClientAccess.evernightMinecraft.player.containerMenu.slots;
+            NonNullList<Slot> menuSlots = ClientAccess.evernightMinecraft.player.containerMenu.slots;
             if (replacementSlot < menuSlots.size()) {
                 AbstractContainerMenu menu = ClientAccess.evernightMinecraft.player.containerMenu;
                 Slot slot = menu.getSlot(replacementSlot);

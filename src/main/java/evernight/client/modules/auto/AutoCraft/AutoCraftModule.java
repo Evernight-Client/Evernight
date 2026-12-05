@@ -488,7 +488,7 @@ public class AutoCraftModule extends Module {
             }
             byte resultIndex = 0;
             ItemStack rocketResult = craftingMenu.getSlot(resultIndex).getItem();
-            DataComponentType fireworksComponent = DataComponents.FIREWORKS;
+            DataComponentType<Fireworks> fireworksComponent = DataComponents.FIREWORKS;
             Fireworks defaultFireworks = new Fireworks(0, Collections.emptyList());
             Fireworks fireworks = rocketResult.getOrDefault(fireworksComponent, defaultFireworks);
             Item resultRocket = Items.FIREWORK_ROCKET;

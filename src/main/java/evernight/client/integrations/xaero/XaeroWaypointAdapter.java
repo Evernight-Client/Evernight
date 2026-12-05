@@ -38,8 +38,8 @@ public final class XaeroWaypointAdapter implements WaypointAdapter {
     }
 
     private static MinimapWorld getCurrentWorld() {
-        HudModule minimapModule = BuiltInHudModules.MINIMAP;
-        MinimapSession session = (MinimapSession) minimapModule.getCurrentSession();
+        HudModule<MinimapSession> minimapModule = BuiltInHudModules.MINIMAP;
+        MinimapSession session = minimapModule.getCurrentSession();
         if (session == null) {
             return null;
         }

@@ -18,6 +18,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class FireworksCommand extends Command {
     private static final FireworksModule fireworksModule = ClientContext.getModule(FireworksModule.class);
@@ -69,7 +70,7 @@ public final class FireworksCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder builder) {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
         builder.then(Command.literal("launch").executes(context -> {
             this.launchTicksRemaining = 3;
             return 1;

@@ -25,24 +25,21 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.*;
-import java.util.Map.Entry;
-import java.util.function.Function;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public final class FeetPlaceFireworkSupport implements ClientAccess {
-    private final Map pendingFireworks = new HashMap();
-    private final Map itemSpawnTimes = new HashMap();
+    private final Map<BlockPos, PendingFirework> pendingFireworks = new HashMap<>();
+    private final Map<BlockPos, Deque<Long>> itemSpawnTimes = new HashMap<>();
 
     void onEnable() {
         this.pendingFireworks.clear();
     }
 
-    private boolean hasHorizontalNeighbor(BlockPos position, Iterable positions) {
-        Iterator iterator = positions.iterator();
+    private boolean hasHorizontalNeighbor(BlockPos position, Iterable<BlockPos> positions) {
+        Iterator<BlockPos> iterator = positions.iterator();
         while (iterator.hasNext()) {
-            BlockPos neighbor = (BlockPos) iterator.next();
+            BlockPos neighbor = iterator.next();
             if (neighbor.distManhattan(position) == 1) {
                 int positionY = position.getY();
                 if (positionY == neighbor.getY()) {
@@ -53,9 +50,9 @@ public final class FeetPlaceFireworkSupport implements ClientAccess {
         return false;
     }
 
-    private void pruneSpawnTimes(Deque times, long now) {
+    private void pruneSpawnTimes(Deque<Long> times, long now) {
         Long oldestTime;
-        while ((oldestTime = (Long) times.peekFirst()) != null) {
+        while ((oldestTime = times.peekFirst()) != null) {
             Long oldestTimeSnapshot = oldestTime;
             long elapsedMillis = now - oldestTimeSnapshot;
             if (elapsedMillis > 500L) {
@@ -115,16 +112,16 @@ public final class FeetPlaceFireworkSupport implements ClientAccess {
     }
 
     private BlockPos selectFireworkPosition() {
-        Stream openPositionStream = PlayerStateUtils.getOccupiedBlockPositions(ClientAccess.evernightMinecraft.player)
+        Stream<BlockPos> openPositionStream = PlayerStateUtils.getOccupiedBlockPositions(ClientAccess.evernightMinecraft.player)
                 .stream().filter(WorldUtils::isAir);
-        Set openPositions = (Set) openPositionStream.collect(Collectors.toSet());
-        Set occupiedPositions = PlayerStateUtils.getSurroundPositions(ClientAccess.evernightMinecraft.player);
-        Set fireworkPositions = EntityUtils.getFireworkPositions();
+        Set<BlockPos> openPositions = openPositionStream.collect(Collectors.toSet());
+        Set<BlockPos> occupiedPositions = PlayerStateUtils.getSurroundPositions(ClientAccess.evernightMinecraft.player);
+        Set<BlockPos> fireworkPositions = EntityUtils.getFireworkPositions();
         long now = System.currentTimeMillis();
         boolean hasThreatenedPosition = false;
-        Iterator iterator = occupiedPositions.iterator();
+        Iterator<BlockPos> iterator = occupiedPositions.iterator();
         while (iterator.hasNext()) {
-            BlockPos position = (BlockPos) iterator.next();
+            BlockPos position = iterator.next();
             if (this.hasCoveredAirBlock(position)) {
                 if (this.isThreatenedPosition(position)) {
                     hasThreatenedPosition = true;
@@ -134,7 +131,7 @@ public final class FeetPlaceFireworkSupport implements ClientAccess {
         }
         iterator = occupiedPositions.iterator();
         while (iterator.hasNext()) {
-            BlockPos candidate = (BlockPos) iterator.next();
+            BlockPos candidate = iterator.next();
             if (this.hasCoveredAirBlock(candidate) && this.hasHorizontalNeighbor(candidate, openPositions)) {
                 BlockPos belowPosition = candidate.below();
                 if (!WorldUtils.isBedrockOrObsidian(belowPosition)) {
@@ -142,7 +139,7 @@ public final class FeetPlaceFireworkSupport implements ClientAccess {
                 }
                 boolean threatened = this.isThreatenedPosition(candidate);
                 if (!hasThreatenedPosition || threatened) {
-                    FeetPlaceFireworkSupport.PendingFirework pending = (FeetPlaceFireworkSupport.PendingFirework) this.pendingFireworks.get(candidate);
+                    PendingFirework pending = this.pendingFireworks.get(candidate);
                     if (pending == null) {
                         if (threatened && !fireworkPositions.contains(candidate)) {
                             return candidate;
@@ -164,10 +161,10 @@ public final class FeetPlaceFireworkSupport implements ClientAccess {
         return null;
     }
 
-    boolean isTrackedFireworkPosition(Set positions, BlockPos position) {
+    boolean isTrackedFireworkPosition(Set<BlockPos> positions, BlockPos position) {
         int latencyMillis = ClientContext.serverStateManager.getLatencyMillis();
         long retryDelay = latencyMillis + 50;
-        FeetPlaceFireworkSupport.PendingFirework pending = (FeetPlaceFireworkSupport.PendingFirework) this.pendingFireworks.get(position);
+        PendingFirework pending = this.pendingFireworks.get(position);
         if (pending != null) {
             if (positions.contains(position)) {
                 return true;
@@ -182,7 +179,7 @@ public final class FeetPlaceFireworkSupport implements ClientAccess {
 
     void observeSpawnPacket(PacketEvent.Receive event) {
         long receivedAt = System.currentTimeMillis();
-        Packet packet = event.getPacket();
+        Packet<?> packet = event.getPacket();
         if (packet instanceof ClientboundAddEntityPacket itemPacket) {
             if (itemPacket.getType() == EntityType.ITEM) {
                 double itemX = itemPacket.getX();
@@ -191,8 +188,8 @@ public final class FeetPlaceFireworkSupport implements ClientAccess {
                 double capturedItemY = itemY;
                 BlockPos position = BlockPos.containing(itemX, capturedItemY, itemZ);
                 ClientAccess.evernightMinecraft.execute(() -> {
-                    Deque spawnTimes = (Deque) this.itemSpawnTimes.computeIfAbsent(
-                            position, (Function<BlockPos, Deque>) unused -> new ArrayDeque());
+                    Deque<Long> spawnTimes = this.itemSpawnTimes.computeIfAbsent(
+                            position, unused -> new ArrayDeque<>());
                     spawnTimes.addLast(receivedAt);
                     this.pruneSpawnTimes(spawnTimes, receivedAt);
                 });
@@ -201,9 +198,9 @@ public final class FeetPlaceFireworkSupport implements ClientAccess {
     }
 
     private void pruneSpawnHistory(long now) {
-        this.itemSpawnTimes.entrySet().removeIf((Predicate<Entry>) entry -> {
-            this.pruneSpawnTimes((Deque) entry.getValue(), now);
-            return ((Deque) entry.getValue()).isEmpty();
+        this.itemSpawnTimes.entrySet().removeIf(entry -> {
+            this.pruneSpawnTimes(entry.getValue(), now);
+            return entry.getValue().isEmpty();
         });
     }
 
@@ -220,7 +217,7 @@ public final class FeetPlaceFireworkSupport implements ClientAccess {
 
     private boolean isThreatenedPosition(BlockPos position) {
         long now = System.currentTimeMillis();
-        Deque spawnTimes = (Deque) this.itemSpawnTimes.get(position);
+        Deque<Long> spawnTimes = this.itemSpawnTimes.get(position);
         if (spawnTimes != null) {
             this.pruneSpawnTimes(spawnTimes, now);
             int recentItemCount = spawnTimes.size();

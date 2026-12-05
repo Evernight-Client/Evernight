@@ -6,14 +6,15 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.BuiltInExceptionProvider;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
+import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import evernight.client.settings.types.BooleanSetting;
 
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
 
-public class BooleanSettingArgument implements ArgumentType {
-    private static final Collection EXAMPLES;
+public class BooleanSettingArgument implements ArgumentType<Boolean> {
+    private static final Collection<String> EXAMPLES;
 
     static {
         EXAMPLES = java.util.List.of("true", "false", "toggle");
@@ -29,8 +30,8 @@ public class BooleanSettingArgument implements ArgumentType {
         return new BooleanSettingArgument(setting);
     }
 
-    public static boolean getBool(CommandContext context, String name) {
-        return (Boolean) context.getArgument(name, Boolean.class);
+    public static boolean getBool(CommandContext<?> context, String name) {
+        return context.getArgument(name, Boolean.class);
     }
 
     @Override
@@ -51,7 +52,7 @@ public class BooleanSettingArgument implements ArgumentType {
     }
 
     @Override
-    public CompletableFuture listSuggestions(CommandContext context, SuggestionsBuilder builder) {
+    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
         String remaining = builder.getRemainingLowerCase();
         if ("true".startsWith(remaining)) {
             builder.suggest("true");
@@ -66,7 +67,7 @@ public class BooleanSettingArgument implements ArgumentType {
     }
 
     @Override
-    public Collection getExamples() {
+    public Collection<String> getExamples() {
         return EXAMPLES;
     }
 }

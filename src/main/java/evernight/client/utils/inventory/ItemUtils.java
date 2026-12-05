@@ -50,7 +50,7 @@ public final class ItemUtils {
         if (customName != null && spearDisplayNames.contains(customName)) {
             return true;
         }
-        TagKey spearTag = ItemTags.SPEARS;
+        TagKey<Item> spearTag = ItemTags.SPEARS;
         return stack.is(spearTag) || isViaSpear(stack);
     }
 
@@ -167,22 +167,22 @@ public final class ItemUtils {
         if (isViaSpear(stack)) {
             return false;
         }
-        TagKey tag = ItemTags.SWORDS;
+        TagKey<Item> tag = ItemTags.SWORDS;
         return stack.is(tag);
     }
 
     public static boolean isPickaxe(ItemStack stack) {
-        TagKey tag = ItemTags.PICKAXES;
+        TagKey<Item> tag = ItemTags.PICKAXES;
         return stack.is(tag);
     }
 
     public static boolean isShovel(ItemStack stack) {
-        TagKey tag = ItemTags.SHOVELS;
+        TagKey<Item> tag = ItemTags.SHOVELS;
         return stack.is(tag);
     }
 
     public static boolean isAxe(ItemStack stack) {
-        TagKey tag = ItemTags.AXES;
+        TagKey<Item> tag = ItemTags.AXES;
         return stack.is(tag);
     }
 
@@ -198,10 +198,10 @@ public final class ItemUtils {
 
     public static boolean isFood(Item item) {
         DataComponentMap foodComponents = item.components();
-        DataComponentType foodType = DataComponents.FOOD;
+        var foodType = DataComponents.FOOD;
         if (foodComponents.has(foodType)) {
             DataComponentMap consumableComponents = item.components();
-            DataComponentType consumableType = DataComponents.CONSUMABLE;
+            var consumableType = DataComponents.CONSUMABLE;
             return consumableComponents.has(consumableType);
         }
         return false;

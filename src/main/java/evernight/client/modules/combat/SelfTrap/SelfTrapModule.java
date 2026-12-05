@@ -107,8 +107,8 @@ public class SelfTrapModule extends AutoTrapModule {
     }
 
     @Override
-    public List getPlacementPositions() {
-        List placements = super.getPlacementPositions();
+    public List<BlockPos> getPlacementPositions() {
+        List<BlockPos> placements = super.getPlacementPositions();
         placements.removeIf((java.util.function.Predicate<net.minecraft.core.BlockPos>) this::shouldSkipUnsupportedPlacement);
         if (this.onlyStandingSetting.getValue() && PlayerStateUtils.isLocalHeightBelowOne()) {
             return Collections.emptyList();

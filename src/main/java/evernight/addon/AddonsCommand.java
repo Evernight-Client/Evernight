@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
 import java.util.List;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 /**
  * {@code ;addons} - lists loaded addons, their versions and the number of modules they registered.
@@ -20,8 +21,8 @@ public final class AddonsCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder root) {
-        com.mojang.brigadier.Command<Object> listAction = context -> {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> root) {
+        com.mojang.brigadier.Command<SharedSuggestionProvider> listAction = context -> {
             List<AddonInfo> addons = AddonManager.getInstance().getAddons();
             if (addons.isEmpty()) {
                 return 1;

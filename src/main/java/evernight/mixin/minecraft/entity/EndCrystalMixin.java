@@ -18,7 +18,7 @@ public class EndCrystalMixin implements EndCrystalState {
     private boolean clientAttacked;
 
     @Inject(method = "<init>(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V", at = @At("RETURN"))
-    private void initializeCrystalState(EntityType entityType, Level level, CallbackInfo callback) {
+    private void initializeCrystalState(EntityType<?> entityType, Level level, CallbackInfo callback) {
         this.spawnTime = System.currentTimeMillis();
         this.clientAttacked = false;
     }

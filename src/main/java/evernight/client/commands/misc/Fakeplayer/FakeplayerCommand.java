@@ -7,6 +7,7 @@ import evernight.client.managers.player.FakeplayerManager;
 import evernight.client.modules.misc.Fakeplayer.FakeplayerModule;
 import evernight.client.commands.arguments.FancyStringArgument;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 /**
  * Brigadier front-end for the fake player.
@@ -30,40 +31,40 @@ public final class FakeplayerCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder builder) {
-        ArgumentBuilder nameArgument = Command.argument("name", FancyStringArgument.fancyString())
-                .executes((com.mojang.brigadier.Command<Object>) context -> {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+        ArgumentBuilder<SharedSuggestionProvider, ?> nameArgument = Command.argument("name", FancyStringArgument.fancyString())
+                .executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
                     FakeplayerModule fakeplayerModule = FakeplayerCommand.module();
                     fakeplayerModule.getNameSetting().setValue(context.getArgument("name", String.class));
                     fakeplayerModule.toggle();
                     return 1;
                 });
-        LiteralArgumentBuilder commandBranch = (LiteralArgumentBuilder) builder.then(nameArgument);
-        ArgumentBuilder recordAction = Command.literal("record")
-                .executes((com.mojang.brigadier.Command<Object>) context -> {
+        LiteralArgumentBuilder<SharedSuggestionProvider> commandBranch = builder.then(nameArgument);
+        ArgumentBuilder<SharedSuggestionProvider, ?> recordAction = Command.literal("record")
+                .executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
                     FakeplayerCommand.manager().toggleRecording();
                     return 1;
                 });
-        commandBranch = (LiteralArgumentBuilder) commandBranch.then(recordAction);
-        ArgumentBuilder playAction = Command.literal("play")
-                .executes((com.mojang.brigadier.Command<Object>) context -> {
+        commandBranch = commandBranch.then(recordAction);
+        ArgumentBuilder<SharedSuggestionProvider, ?> playAction = Command.literal("play")
+                .executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
                     FakeplayerCommand.manager().togglePlayback();
                     return 1;
                 });
-        commandBranch = (LiteralArgumentBuilder) commandBranch.then(playAction);
-        ArgumentBuilder logoutAction = Command.literal("logout")
-                .executes((com.mojang.brigadier.Command<Object>) context -> {
+        commandBranch = commandBranch.then(playAction);
+        ArgumentBuilder<SharedSuggestionProvider, ?> logoutAction = Command.literal("logout")
+                .executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
                     FakeplayerCommand.manager().toggleLogoutSpot();
                     return 1;
                 });
-        commandBranch = (LiteralArgumentBuilder) commandBranch.then(logoutAction);
-        ArgumentBuilder killAction = Command.literal("kill")
-                .executes((com.mojang.brigadier.Command<Object>) context -> {
+        commandBranch = commandBranch.then(logoutAction);
+        ArgumentBuilder<SharedSuggestionProvider, ?> killAction = Command.literal("kill")
+                .executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
                     FakeplayerCommand.manager().killPlayer();
                     return 1;
                 });
         commandBranch.then(killAction)
-                .executes((com.mojang.brigadier.Command<Object>) context -> {
+                .executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
                     FakeplayerCommand.module().toggle();
                     return 1;
                 });

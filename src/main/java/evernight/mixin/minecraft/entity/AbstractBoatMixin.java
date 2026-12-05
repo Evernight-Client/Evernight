@@ -19,7 +19,7 @@ public abstract class AbstractBoatMixin extends Entity implements ClientAccess {
     @Unique
     private VehicleMoveEvent vehicleMoveEvent;
 
-    public AbstractBoatMixin(EntityType entityType, Level level) {
+    public AbstractBoatMixin(EntityType<?> entityType, Level level) {
         super(entityType, level);
     }
 

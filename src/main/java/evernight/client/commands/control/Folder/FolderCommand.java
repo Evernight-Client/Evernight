@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Locale;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class FolderCommand extends Command {
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
@@ -42,8 +43,8 @@ public final class FolderCommand extends Command {
         return 1;
     }
 
-    private static void attachDirectory(ArgumentBuilder parent, ArgumentBuilder child, Path directory) {
-        com.mojang.brigadier.Command<Object> executor = context -> openDirectory(directory);
+    private static void attachDirectory(ArgumentBuilder<SharedSuggestionProvider, ?> parent, ArgumentBuilder<SharedSuggestionProvider, ?> child, Path directory) {
+        com.mojang.brigadier.Command<SharedSuggestionProvider> executor = context -> openDirectory(directory);
         child.executes(executor);
         if (parent != child) {
             parent.then(child);
@@ -51,7 +52,7 @@ public final class FolderCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder builder) {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
         attachDirectory(builder, builder, ConfigurationManager.ROOT_DIRECTORY);
         attachDirectory(
                 builder, Command.literal("spammer"), ConfigurationManager.SPAMMER_DIRECTORY
@@ -71,12 +72,12 @@ public final class FolderCommand extends Command {
         String[] presetAliases = new String[2];
         presetAliases[0] = "configs";
         presetAliases[1] = "presets";
-        RequiredArgumentBuilder presetsBuilder = Command.aliasedLiteral(presetAliases);
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> presetsBuilder = Command.aliasedLiteral(presetAliases);
         for (PresetCategory category : PresetCategory.values()) {
             String categoryName = category.getName();
             Locale locale = Locale.ROOT;
             String literalName = categoryName.toLowerCase(locale);
-            LiteralArgumentBuilder categoryBuilder = Command.literal(literalName);
+            LiteralArgumentBuilder<SharedSuggestionProvider> categoryBuilder = Command.literal(literalName);
             attachDirectory(presetsBuilder, categoryBuilder, category.getDirectory());
         }
         attachDirectory(builder, presetsBuilder, ConfigurationManager.PRESETS_DIRECTORY);

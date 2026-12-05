@@ -60,6 +60,7 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -74,7 +75,6 @@ import java.util.List;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 import evernight.client.events.core.EventHandler;
@@ -136,8 +136,8 @@ public class AutoCrystalModule extends Module {
     public final Setting<Boolean> rotateSetting;
     public final Setting<Boolean> assumeBestArmorSetting;
     public final Setting<Boolean> forceSuicideSetting;
-    public final AtomicReference placementData;
-    public final AtomicReference rotationTarget;
+    public final AtomicReference<CrystalPlacementResult> placementData;
+    public final AtomicReference<Vec3> rotationTarget;
     public final AtomicBoolean placementGate;
     public final Setting<Boolean> alwaysIgnoreMiningSetting;
     public final Setting<Float> minPlaceDamageSetting;
@@ -215,7 +215,7 @@ public class AutoCrystalModule extends Module {
     private final ElapsedTimer basePlaceTimer;
     private final LinkedList<Long> placementTimes;
     private final List<Integer> predictedAttackIds;
-    private final Set ignoredBlocks;
+    private final Set<BlockPos> ignoredBlocks;
     private final MutableBlockPos scanPosition;
     public LivingEntity target;
     public LivingEntity previousTarget;
@@ -315,8 +315,8 @@ public class AutoCrystalModule extends Module {
         this.targeting = new AutoCrystalTargeting(this);
         this.damageRenderer = new CrystalDamageRenderer(this);
         this.crystalHoldingTimer = new ElapsedTimer();
-        this.placementData = new AtomicReference();
-        this.rotationTarget = new AtomicReference();
+        this.placementData = new AtomicReference<>();
+        this.rotationTarget = new AtomicReference<>();
         this.placementGate = new AtomicBoolean();
         this.rotationTimer = new ElapsedTimer();
         this.placeTimer = new ElapsedTimer();
@@ -328,7 +328,7 @@ public class AutoCrystalModule extends Module {
         this.basePlaceTimer = new ElapsedTimer();
         this.placementTimes = new LinkedList<>();
         this.predictedAttackIds = Collections.synchronizedList(new ArrayList<>());
-        this.ignoredBlocks = new HashSet();
+        this.ignoredBlocks = new HashSet<>();
         this.scanPosition = new MutableBlockPos();
         this.lastAttackedCrystalId = -1;
         FeatureBoxRenderer boxManagerSnapshot = ClientContext.featureBoxRenderer;
@@ -354,7 +354,7 @@ public class AutoCrystalModule extends Module {
         this.invincibilityTimeoutSetting.setConfigName("InvincTimeout");
         this.basePlaceDelaySetting.setConfigName("BaseDelay");
         Setting<Integer> minimumAgeSetting = this.ticksExistedSetting;
-        Predicate minimumAgePredicate = unused -> {
+        Predicate<Object> minimumAgePredicate = unused -> {
             return this.instantSetting.getValue() != AutoCrystalInstantChoice.ALWAYS;
         };
         minimumAgeSetting.addVisibilityPredicate(minimumAgePredicate);
@@ -446,7 +446,7 @@ public class AutoCrystalModule extends Module {
                 ignoreMiningBlock = false;
             }
         }
-        CrystalPlacementResult currentPlacement = (CrystalPlacementResult) this.placementData.get();
+        CrystalPlacementResult currentPlacement = this.placementData.get();
         CrystalTargetDamage currentTargetDamage = null;
         CrystalPlacementResult bestPlacement = null;
         CrystalPlacementValidator configuredValidator = new CrystalPlacementValidator()
@@ -508,7 +508,7 @@ public class AutoCrystalModule extends Module {
                     Setting<Float> visibleRangeProbeSetting = this.placeRangeSetting;
                     if (!Objects.equals(wallRangeValue, visibleRangeProbeSetting.getValue())) {
                         BlockSampleMode samplingMode = this.multipointSetting.getValue() ? BlockSampleMode.X8 : BlockSampleMode.FAST;
-                        List visibilitySamples = samplingMode.sampleBlock(this.scanPosition);
+                        List<Vec3> visibilitySamples = samplingMode.sampleBlock(this.scanPosition);
                         var visibilityEye = this.eyePosition;
                         visible = WorldUtils.canSeeAny(visibilityEye, visibilitySamples);
                     }
@@ -648,7 +648,7 @@ public class AutoCrystalModule extends Module {
                 }
             }
         }
-        CrystalPlacementResult selectedPlacement = (CrystalPlacementResult) this.placementData.get();
+        CrystalPlacementResult selectedPlacement = this.placementData.get();
         if (selectedPlacement == null) {
             this.restoreSelectedSlot();
             return;
@@ -885,7 +885,7 @@ public class AutoCrystalModule extends Module {
             if (anchorAura.placementData.get() != null && anchorAura.targetDamage != null) {
                 if (this.placementData.get() != null) {
                     double anchorDamage = anchorAura.targetDamage.damage();
-                    CrystalPlacementResult crystalPlacementSnapshot = (CrystalPlacementResult) this.placementData.get();
+                    CrystalPlacementResult crystalPlacementSnapshot = this.placementData.get();
                     if (anchorDamage > crystalPlacementSnapshot.damage()) {
                         return true;
                     }
@@ -967,9 +967,9 @@ public class AutoCrystalModule extends Module {
         if (!WorldUtils.canMineBlock(miningBlock)) {
             miningBlock = null;
         }
-        Iterator entities = ClientAccess.evernightMinecraft.level.entitiesForRendering().iterator();
+        Iterator<Entity> entities = ClientAccess.evernightMinecraft.level.entitiesForRendering().iterator();
         while (entities.hasNext()) {
-            Entity entity = (Entity) entities.next();
+            Entity entity = entities.next();
             if (!(entity instanceof EndCrystal crystal) || !this.canAttackCrystal(crystal)) {
                 continue;
             }
@@ -1067,7 +1067,7 @@ public class AutoCrystalModule extends Module {
                 return true;
             }
             BlockSampleMode samplingMode = (this.multipointSetting.getValue()) ? BlockSampleMode.X8 : BlockSampleMode.FAST;
-            List samplePoints = samplingMode.sampleBlock(this.lastForcedBase);
+            List<Vec3> samplePoints = samplingMode.sampleBlock(this.lastForcedBase);
             boolean visible = true;
             Object wallRangeValue = this.placeWallRangeSetting.getValue();
             Setting<Float> rangeCompareSetting = this.placeRangeSetting;
@@ -1114,7 +1114,7 @@ public class AutoCrystalModule extends Module {
     }
 
     private Direction selectPlacementDirection(BlockPos base) {
-        List directions = BlockInteractionUtils.getStrictDirections(base);
+        List<Direction> directions = BlockInteractionUtils.getStrictDirections(base);
         if (directions.isEmpty()) {
             Direction[] allDirections = Direction.values();
             directions = Arrays.asList(allDirections);
@@ -1245,7 +1245,7 @@ public class AutoCrystalModule extends Module {
             int inventoryIndex = armorSlot.getInventoryIndex();
             ItemStack armorStack = inventorySnapshot.getItem(inventoryIndex);
             if (!armorStack.isEmpty()) {
-                ResourceKey bindingCurse = Enchantments.BINDING_CURSE;
+                ResourceKey<Enchantment> bindingCurse = Enchantments.BINDING_CURSE;
                 if (!EnchantmentUtils.hasEnchantment(bindingCurse, armorStack)) {
                     int slotIndex = armorSlot.getContainerSlot();
                     ClickType clickType = ClickType.THROW;
@@ -1273,9 +1273,9 @@ public class AutoCrystalModule extends Module {
             if (!this.target.isAlive()) {
                 return false;
             }
-            Iterator entities = ClientAccess.evernightMinecraft.level.entitiesForRendering().iterator();
+            Iterator<Entity> entities = ClientAccess.evernightMinecraft.level.entitiesForRendering().iterator();
             while (entities.hasNext()) {
-                Entity entity = (Entity) entities.next();
+                Entity entity = entities.next();
                 if (entity instanceof Arrow) {
                     double distanceScratch = entity.getY();
                     LivingEntity heightTarget = this.target;
@@ -1325,16 +1325,16 @@ public class AutoCrystalModule extends Module {
                     }
                     miningModuleSnapshot = speedMine;
                     if (miningModuleSnapshot.getExtraBreakTarget() != null) {
-                        Set extraTargetIgnoredBlocks = this.ignoredBlocks;
+                        Set<BlockPos> extraTargetIgnoredBlocks = this.ignoredBlocks;
                         ExtraBreakTarget extraTargetResult = speedMine.getExtraBreakTarget();
                         extraTargetIgnoredBlocks.add(extraTargetResult.getPosition());
                     }
                 }
                 Setting<Boolean> assumeBreakingSetting = antiCheat.assumeBlockBreakingSetting;
                 if (assumeBreakingSetting.getValue()) {
-                    Iterator trackedBreaks = ClientContext.blockBreakTracker.getEntries().iterator();
+                    Iterator<BlockBreakEntry> trackedBreaks = ClientContext.blockBreakTracker.getEntries().iterator();
                     while (trackedBreaks.hasNext()) {
-                        BlockBreakEntry trackedBreak = (BlockBreakEntry) trackedBreaks.next();
+                        BlockBreakEntry trackedBreak = trackedBreaks.next();
                         double breakProgress = trackedBreak.getProgress();
                         if (!(breakProgress < 0.8D)) {
                             BlockPos positionSnapshot = trackedBreak.getPosition();
@@ -1630,7 +1630,7 @@ public class AutoCrystalModule extends Module {
             useIgnoredBlocks |= trackedBlock.equals(ignoredBlockSnapshot.getMiningOrNearlyBrokenPos());
         }
         Vec3 explosionPosition = Vec3.upFromBottomCenterOf(base, 1.0D);
-        Collection damageIgnoredBlocks;
+        Collection<BlockPos> damageIgnoredBlocks;
         if (useIgnoredBlocks) {
             damageIgnoredBlocks = this.ignoredBlocks;
         } else {
@@ -1907,7 +1907,7 @@ public class AutoCrystalModule extends Module {
                 Runnable placementCallback = this::runPlacementCycle;
                 LockUtils.runWithSharedLock(placementCallback);
             }
-            Vec3 rotationPoint = (Vec3) this.rotationTarget.get();
+            Vec3 rotationPoint = this.rotationTarget.get();
             if ((this.rotateSetting.getValue()) && rotationPoint != null) {
                 Vec2 movementInput = new Vec2(readForwardMovementInput(),
                         compareMovementKeys(ClientAccess.evernightMinecraft.options.keyLeft.isDown(), ClientAccess.evernightMinecraft.options.keyRight.isDown())

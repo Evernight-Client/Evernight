@@ -571,7 +571,7 @@ public final class BlockInteractionUtils implements ClientAccess {
         return true;
     }
 
-    public static List getStrictDirections(BlockPos position) {
+    public static List<Direction> getStrictDirections(BlockPos position) {
         Direction[] directionOrder = placementDirections;
         ArrayList<Direction> directions = new ArrayList<>(List.of(directionOrder));
         if (antiCheat.strictDirectionSetting.getValue() == AntiCheatStrictDirectionChoice.NCP) {

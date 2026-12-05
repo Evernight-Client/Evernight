@@ -57,7 +57,7 @@ public class BaritoneModule extends PermanentModule {
         this.colorSetting = this.add(new ColorSetting(("Color"), new Color(-4351489, true)).dependsOn(this.replaceColorsSetting));
         this.goalSetting = this.add(new ColorSetting("Goal", new Color(-4351489, true)).dependsOn(this.replaceColorsSetting));
         if (ClientContext.baritoneBridge.isAvailable()) {
-            Settings.Setting chatControlSetting = BaritoneAPI.getSettings().chatControl;
+            Settings.Setting<Boolean> chatControlSetting = BaritoneAPI.getSettings().chatControl;
             chatControlSetting.value = false;
         }
         EventBus eventBus = ClientAccess.eventBus;
@@ -83,7 +83,7 @@ public class BaritoneModule extends PermanentModule {
             return;
         }
         Settings settings = BaritoneAPI.getSettings();
-        Settings.Setting targetSetting = settings.disconnectOnArrival;
+        Settings.Setting<Boolean> targetSetting = settings.disconnectOnArrival;
         targetSetting.value = this.logOnArrivalSetting.getValue();
         targetSetting = settings.backfill;
         Setting<Boolean> backFillSetting = this.backFillSetting;
@@ -112,10 +112,10 @@ public class BaritoneModule extends PermanentModule {
             settings.colorBlocksToPlace.value = pathColor;
             settings.colorBlocksToWalkInto.value = pathColor;
             settings.colorNextPath.value = pathColor;
-            targetSetting = settings.pathRenderLineWidthPixels;
-            targetSetting.value = (1.5F);
-            targetSetting = settings.goalRenderLineWidthPixels;
-            targetSetting.value = (1.5F);
+            Settings.Setting<Float> floatSetting = settings.pathRenderLineWidthPixels;
+            floatSetting.value = (1.5F);
+            floatSetting = settings.goalRenderLineWidthPixels;
+            floatSetting.value = (1.5F);
         }
         Setting<Boolean> assumeEnabledSetting = this.assumeEnabledSetting;
         Boolean assumeEnabled = assumeEnabledSetting.getValue();

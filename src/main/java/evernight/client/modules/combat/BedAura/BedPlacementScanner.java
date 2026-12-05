@@ -83,7 +83,7 @@ public class BedPlacementScanner implements ClientAccess {
             if (!(adjacentY >= WorldUtils.getTopY())) {
                 if (WorldUtils.isPlacementOccupied(adjacentPosition) || airPlace) {
                     if (requireSupport) {
-                        List supportDirections = BlockInteractionUtils.getStrictDirections(adjacentPosition);
+                        List<Direction> supportDirections = BlockInteractionUtils.getStrictDirections(adjacentPosition);
                         if (!supportDirections.contains(direction.getOpposite())) {
                             continue;
                         }
@@ -104,9 +104,9 @@ public class BedPlacementScanner implements ClientAccess {
     private Vec3 selectHitPoint(Direction supportDirection, Direction facing, BlockPos position) {
         Direction sampleDirection = supportDirection;
         BlockPos samplePosition = position;
-        Iterator samples = this.sampleHitPoints(samplePosition, sampleDirection).iterator();
+        Iterator<Vec3> samples = this.sampleHitPoints(samplePosition, sampleDirection).iterator();
         while (samples.hasNext()) {
-            Vec3 sample = (Vec3) samples.next();
+            Vec3 sample = samples.next();
             if (!(sample.distanceTo(ClientAccess.evernightMinecraft.player.getEyePosition()) > this.range)) {
                 double yaw = RotationManager.getRotationsToPosition(sample)[0];
                 Direction sampleFacing = Direction.fromYRot(yaw);
@@ -154,9 +154,9 @@ public class BedPlacementScanner implements ClientAccess {
         BlockPos footPosition = null;
         Direction supportDirection = null;
         Plane horizontalPlane = Plane.HORIZONTAL;
-        Iterator directions = horizontalPlane.iterator();
+        Iterator<Direction> directions = horizontalPlane.iterator();
         while (directions.hasNext()) {
-            Direction direction = (Direction) directions.next();
+            Direction direction = directions.next();
             BlockPos candidateFoot = headPosition.relative(direction);
             boolean secondaryPlacementFlag = false;
             if (!BlockInteractionUtils.canPlaceAt(candidateFoot, true, secondaryPlacementFlag)) {
@@ -214,7 +214,7 @@ public class BedPlacementScanner implements ClientAccess {
         );
     }
 
-    private List sampleHitPoints(BlockPos position, Direction direction) {
+    private List<Vec3> sampleHitPoints(BlockPos position, Direction direction) {
         if (direction == null) {
             BlockPos centerPosition = position;
             BlockSampleMode samplingMode = BlockSampleMode.X8;

@@ -39,6 +39,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
 @Mixin(AvatarRenderer.class)
+// AvatarRenderer is generic; extending its raw supertype keeps the EntityRenderState bridge override intact,
+// which is why the rawtypes and the resulting unchecked calls are expected here.
+@SuppressWarnings({"rawtypes", "unchecked"})
 public abstract class AvatarRendererMixin extends LivingEntityRenderer {
     private static final AnimationsModule avatarAnimationsModule = ClientContext.getModule(AnimationsModule.class);
     private static final NoRenderModule noRenderModule = ClientContext.getModule(NoRenderModule.class);

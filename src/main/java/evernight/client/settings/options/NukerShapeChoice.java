@@ -22,7 +22,7 @@ import java.util.List;
 public enum NukerShapeChoice implements NamedEntry {
     SPHERE("Sphere") {
         @Override
-        public List collectPositions(NukerModule nukerModule) {
+        public List<BlockPos> collectPositions(NukerModule nukerModule) {
             LocalPlayer playerForPosition = ClientAccess.evernightMinecraft.player;
             Vec3 positionSnapshot = playerForPosition.position();
             Setting<Float> rangeSettingRef = nukerModule.rangeSetting;
@@ -33,8 +33,8 @@ public enum NukerShapeChoice implements NamedEntry {
     },
     TUNNEL("Tunnel") {
         @Override
-        public List collectPositions(NukerModule nukerModule) {
-            ArrayList positions = new ArrayList();
+        public List<BlockPos> collectPositions(NukerModule nukerModule) {
+            List<BlockPos> positions = new ArrayList<>();
             Setting<Integer> heightSettingRef = nukerModule.heightSetting;
             double height;
             if (heightSettingRef.isAtMinimum()) {
@@ -69,7 +69,7 @@ public enum NukerShapeChoice implements NamedEntry {
     },
     QUEUE("Queue") {
         @Override
-        public List collectPositions(NukerModule nukerModule) {
+        public List<BlockPos> collectPositions(NukerModule nukerModule) {
             NukerBlockQueue queueSnapshot = nukerModule.getBlockQueue();
             Setting<Boolean> extraBreakSettingRef = NukerShapeChoice.speedMineModule.extraBreakSetting;
             Boolean extraBreakEnabled = extraBreakSettingRef.getValue();
@@ -79,7 +79,7 @@ public enum NukerShapeChoice implements NamedEntry {
     },
     CROSSHAIR("Crosshair") {
         @Override
-        public List collectPositions(NukerModule nukerModule) {
+        public List<BlockPos> collectPositions(NukerModule nukerModule) {
             if (ClientAccess.evernightMinecraft.hitResult instanceof BlockHitResult hitResult) {
                 return new ArrayList<>(Collections.singletonList(hitResult.getBlockPos()));
             } else {
@@ -103,5 +103,5 @@ public enum NukerShapeChoice implements NamedEntry {
         return this.displayName;
     }
 
-    public abstract List collectPositions(NukerModule nukerModule);
+    public abstract List<BlockPos> collectPositions(NukerModule nukerModule);
 }

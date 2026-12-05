@@ -217,7 +217,6 @@ public abstract class Setting<T> extends NamedFeature implements ValueProvider<T
         this.defaultValue = defaultValue;
     }
 
-    @SafeVarargs
     public final Setting<T> dependsOn(Setting<?>... dependencies) {
         Predicate<T> dependencyVisibility = ignoredValue -> {
             for (Setting<?> dependency : dependencies) {
@@ -324,8 +323,7 @@ public abstract class Setting<T> extends NamedFeature implements ValueProvider<T
     }
 
     public String getStagedEnumDisplayName() {
-        Enum stagedChoice = (Enum) this.stagedValue;
-        return EnumJsonConverter.getName(stagedChoice);
+        return EnumJsonConverter.getName((Enum<?>) this.stagedValue);
     }
 
     public boolean hasEnumValue() {

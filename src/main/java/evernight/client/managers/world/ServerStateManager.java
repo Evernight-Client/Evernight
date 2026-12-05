@@ -216,7 +216,7 @@ public final class ServerStateManager implements ClientAccess {
         this.lastTimeUpdateMillis = 0L;
     }
 
-    private void recordReceivedPacket(Packet packet) {
+    private void recordReceivedPacket(Packet<?> packet) {
         if (packet instanceof ClientboundMoveEntityPacket || packet instanceof ClientboundRotateHeadPacket
                 || this.inEnd) {
             this.lastEntityPacketMillis = System.currentTimeMillis();
@@ -233,7 +233,7 @@ public final class ServerStateManager implements ClientAccess {
 
     @EventHandler
     private void onPacketReceive(PacketEvent.Receive event) {
-        Packet receivedPacket = event.getPacket();
+        Packet<?> receivedPacket = event.getPacket();
         this.recordReceivedPacket(receivedPacket);
         if (event.getPacket() instanceof ClientboundPlayerPositionPacket positionPacket) {
             this.teleportId = positionPacket.id();

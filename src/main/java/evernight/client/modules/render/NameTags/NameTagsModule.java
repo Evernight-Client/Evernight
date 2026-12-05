@@ -31,7 +31,6 @@ import evernight.client.utils.inventory.EnchantmentUtils;
 import evernight.client.utils.inventory.EquipmentUtils;
 import evernight.client.utils.math.MathUtils;
 import evernight.client.utils.math.Vec3Utils;
-import it.unimi.dsi.fastutil.objects.Object2IntMap.Entry;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Camera;
@@ -50,7 +49,6 @@ import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -103,7 +101,7 @@ import evernight.client.settings.types.EnumSetting;
 import evernight.client.settings.types.NumberSetting;
 
 public class NameTagsModule extends Module {
-    public static final Supplier NAME_TAG_RENDER_TARGET;
+    public static final Supplier<RenderTarget> NAME_TAG_RENDER_TARGET;
     private static final Identifier ICON_TEXTURE;
     private static AnimationsModule animationsModule;
     private static FreecamModule freecamModule;
@@ -521,7 +519,7 @@ public class NameTagsModule extends Module {
                     poses, barFillLeft, barFillTop, barFillRight, barFillBottom, -16777216 | stack.getBarColor());
         }
         ItemEnchantments enchantmentComponents = stack.getEnchantments();
-        Set enchantments = enchantmentComponents.entrySet();
+        var enchantments = enchantmentComponents.entrySet();
         float enchantRowOffset = -1.2F;
         Item enchantedGoldenApple = Items.ENCHANTED_GOLDEN_APPLE;
         if (stack.is(enchantedGoldenApple) && showItemDetails) {
@@ -556,15 +554,15 @@ public class NameTagsModule extends Module {
                                 maxLabelTextScale, maxLabelColor, false, maxLabelAlignment
                         );
                     }
-                    Iterator enchantmentEntries = enchantments.iterator();
+                    var enchantmentEntries = enchantments.iterator();
                     while (enchantmentEntries.hasNext()) {
-                        Entry enchantmentEntry = (Entry) enchantmentEntries.next();
+                        var enchantmentEntry = enchantmentEntries.next();
                         if (hideMaxEnchantments) {
                             break;
                         }
-                        Enchantment enchantment = (Enchantment) ((Holder) enchantmentEntry.getKey()).value();
+                        Enchantment enchantment = enchantmentEntry.getKey().value();
                         boolean singleLevelEnchantment = enchantment.getMaxLevel() == 1;
-                        String enchantmentName = Enchantment.getFullname((Holder) enchantmentEntry.getKey(), enchantmentEntry.getIntValue()).getString();
+                        String enchantmentName = Enchantment.getFullname(enchantmentEntry.getKey(), enchantmentEntry.getIntValue()).getString();
                         int enchantmentPrefixLimit;
                         if (singleLevelEnchantment) {
                             enchantmentPrefixLimit = 3;
@@ -697,6 +695,12 @@ public class NameTagsModule extends Module {
         }
     }
 
+    private static <S extends EntityRenderState> Vec3 renderOffsetOf(
+            EntityRenderer<? super Entity, S> renderer, Entity entity, float partialTick) {
+        S renderState = renderer.createRenderState(entity, partialTick);
+        return renderer.getRenderOffset(renderState);
+    }
+
     private String getGameModeLabel(GameType gameMode) {
         return switch (gameMode) {
             case SURVIVAL -> "S";
@@ -708,7 +712,7 @@ public class NameTagsModule extends Module {
 
     @EventHandler(priority = -1100)
     private void onWorldRender(WorldRenderEvent.Overlay event) {
-        RenderTarget renderTarget = (RenderTarget) NAME_TAG_RENDER_TARGET.get();
+        RenderTarget renderTarget = NAME_TAG_RENDER_TARGET.get();
         (RenderUtils.getEntityBuffers()).endBatch();
         Vec3 cameraPosition = (ClientAccess.evernightMinecraft.gameRenderer.getMainCamera()).position();
         for (Entity entity : this.visibleEntities) {
@@ -726,9 +730,7 @@ public class NameTagsModule extends Module {
             double currentZ = entity.getZ();
             double relativeZ = Mth.lerp(interpolationPartialTick, previousZSnapshot, currentZ) - cameraPosition.z;
             EntityRenderDispatcher entityDispatcherSnapshot = ClientAccess.evernightMinecraft.getEntityRenderDispatcher();
-            EntityRenderer entityRenderer = entityDispatcherSnapshot.getRenderer(entity);
-            EntityRenderState renderState = entityRenderer.createRenderState(entity, partialTick);
-            Vec3 renderOffset = entityRenderer.getRenderOffset(renderState);
+            Vec3 renderOffset = renderOffsetOf(entityDispatcherSnapshot.getRenderer(entity), entity, partialTick);
             (event.getPoseStack()).pushPose();
             PoseStack translatePosesSnapshot = event.getPoseStack();
             double translatedXSnapshot = relativeX + renderOffset.x();
@@ -740,8 +742,8 @@ public class NameTagsModule extends Module {
             this.renderTag(tagPosesSnapshot, tagEntity);
             (event.getPoseStack()).popPose();
         }
-        OptionInstance glintOptionSnapshot = ClientAccess.evernightMinecraft.options.glintStrength();
-        double originalGlint = (Double) glintOptionSnapshot.get();
+        OptionInstance<Double> glintOptionSnapshot = ClientAccess.evernightMinecraft.options.glintStrength();
+        double originalGlint = glintOptionSnapshot.get();
         double reducedGlint = originalGlint * 0.5D;
         glintOptionSnapshot.set(reducedGlint);
         if (this.overlayMesh.isBuilding()) {
@@ -765,7 +767,7 @@ public class NameTagsModule extends Module {
         lightingSnapshot = ClientAccess.evernightMinecraft.gameRenderer.getLighting();
         com.mojang.blaze3d.platform.Lighting.Entry levelLightingEntry = com.mojang.blaze3d.platform.Lighting.Entry.LEVEL;
         lightingSnapshot.setupFor(levelLightingEntry);
-        originalGlint = (Double) glintOptionSnapshot.get();
+        originalGlint = glintOptionSnapshot.get();
         double restoredGlint = originalGlint * 2.0D;
         glintOptionSnapshot.set(restoredGlint);
         GuiDrawUtils.flush(ClientRenderTypes.worldTagQuads(), true);

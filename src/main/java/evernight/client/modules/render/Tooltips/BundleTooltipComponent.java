@@ -31,7 +31,7 @@ import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 
-public record BundleTooltipComponent(List entries, BundleContents bundleContents, Slot slot)
+public record BundleTooltipComponent(List<BundleEntry> entries, BundleContents bundleContents, Slot slot)
         implements ClientAccess, ClientTooltipComponent {
     private static final int CELL_SIZE = 20;
     private static final int MAX_COLUMNS = 6;
@@ -63,7 +63,7 @@ public record BundleTooltipComponent(List entries, BundleContents bundleContents
         int mouseY = AbstractContainerScreenRenderTooltipEvent.mouseY;
         ItemStack hoveredItem = null;
         for (int index = 0; index < this.entries.size(); index++) {
-            BundleEntry entry = (BundleEntry) this.entries.get(index);
+            BundleEntry entry = this.entries.get(index);
             int itemX = x + index % columns * CELL_SIZE;
             int itemY = y + index / columns * CELL_SIZE;
             if (mouseX >= itemX && mouseX < itemX + 20 && mouseY >= itemY && mouseY < itemY + 20) {

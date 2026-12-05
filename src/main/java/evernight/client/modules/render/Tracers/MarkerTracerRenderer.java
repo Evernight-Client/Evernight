@@ -133,9 +133,9 @@ public final class MarkerTracerRenderer extends TracerRenderer {
         if (cameraEntity != null) {
             MeshDrawContext.getBuffer().begin(Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
             ClientLevel level = ClientAccess.evernightMinecraft.level;
-            Iterator players = level.players().iterator();
+            Iterator<AbstractClientPlayer> players = level.players().iterator();
             while (players.hasNext()) {
-                AbstractClientPlayer player = (AbstractClientPlayer) players.next();
+                AbstractClientPlayer player = players.next();
                 Vec3 cameraPosition = cameraEntity.getPosition(tickDelta);
                 Vec3 playerPosition = player.getPosition(tickDelta);
                 float targetYaw = RotationManager.calculateRotations(cameraPosition, playerPosition)[0];
@@ -149,10 +149,10 @@ public final class MarkerTracerRenderer extends TracerRenderer {
                         float yawDifference = Mth.degreesDifferenceAbs(targetYaw, cameraYaw);
                         cameraPosition = BoundingBoxUtils.clampToBounds(localPosition, bounds);
                         float boundsDistance = (float) cameraPosition.distanceTo(localPosition);
-                        OptionInstance firstFovSetting = ClientAccess.evernightMinecraft.options.fov();
-                        float fovValue = ((Integer) firstFovSetting.get()).intValue();
-                        OptionInstance secondFovSetting = ClientAccess.evernightMinecraft.options.fov();
-                        int secondFovValue = ((Integer) secondFovSetting.get());
+                        OptionInstance<Integer> firstFovSetting = ClientAccess.evernightMinecraft.options.fov();
+                        float fovValue = firstFovSetting.get().intValue();
+                        OptionInstance<Integer> secondFovSetting = ClientAccess.evernightMinecraft.options.fov();
+                        int secondFovValue = secondFovSetting.get();
                         float fovEnd = secondFovValue + 20;
                         opacity *= MathUtils.rangeProgress(yawDifference, fovValue, fovEnd);
                         opacity *= MathUtils.rangeProgress(boundsDistance, 0.0F, 0.1F);

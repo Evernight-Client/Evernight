@@ -18,6 +18,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -59,7 +60,7 @@ public class ShulkerOpenController extends ChestStealerController {
         if (!InventoryUtils.isEnderChestScreen(screen)) {
             LocalPlayer player = ClientAccess.evernightMinecraft.player;
             ItemStack heldStack = player.getMainHandItem();
-            TagKey shulkerTag = ItemTags.SHULKER_BOXES;
+            TagKey<Item> shulkerTag = ItemTags.SHULKER_BOXES;
             if (heldStack.is(shulkerTag) && this.pendingOpen) {
                 BlockPos position = this.findShulkerToOpen();
                 if (position != null) {

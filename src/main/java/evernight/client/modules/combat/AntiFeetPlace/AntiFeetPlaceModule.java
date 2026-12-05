@@ -21,12 +21,12 @@ import evernight.client.utils.inventory.InventoryUtils;
 import evernight.client.utils.inventory.ItemUtils;
 import evernight.client.utils.world.BlockInteractionUtils;
 import evernight.client.utils.world.WorldUtils;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -67,9 +67,9 @@ public class AntiFeetPlaceModule extends Module {
         this.raytraceSetting = this.add(new BooleanSetting("Raytrace", false));
         this.rotateSetting = this.add(new BooleanSetting("Rotate", true));
         this.renderSetting = this.add(new BooleanSetting("Render", false).markVisibilityDependency());
-        Predicate fillVisibility = unused -> this.renderSetting.isExpanded();
+        Predicate<Object> fillVisibility = unused -> this.renderSetting.isExpanded();
         this.fillSetting = this.add(new ColorSetting("Fill", new Color(146643455, true), fillVisibility));
-        Predicate outlineVisibility = unused -> this.renderSetting.isExpanded();
+        Predicate<Object> outlineVisibility = unused -> this.renderSetting.isExpanded();
         this.outlineSetting = this.add(new ColorSetting("Outline", new Color(1539152383, true), outlineVisibility));
         this.lineWidthSetting = this.add(new NumberSetting<>("LineWidth", 1.0F, 0.1F, 3.0F).dependsOn(this.renderSetting));
         this.fadeSetting = this.add(new BooleanSetting("Fade", true).markVisibilityDependency().dependsOn(this.renderSetting));
@@ -174,9 +174,9 @@ public class AntiFeetPlaceModule extends Module {
     }
 
     private boolean hasNoEligibleEnemy(BlockPos position) {
-        Iterator players = ClientAccess.evernightMinecraft.level.players().iterator();
+        Iterator<AbstractClientPlayer> players = ClientAccess.evernightMinecraft.level.players().iterator();
         while (players.hasNext()) {
-            AbstractClientPlayer target = (AbstractClientPlayer) players.next();
+            AbstractClientPlayer target = players.next();
             if (target != ClientAccess.evernightMinecraft.player) {
                 if (!ClientContext.socialRegistry.isFriendPlayer(target)) {
                     if (!target.isDeadOrDying()) {
@@ -187,13 +187,13 @@ public class AntiFeetPlaceModule extends Module {
                             double distanceSquared = target.distanceToSqr(xSnapshot, ySnapshot, z);
                             if (!(distanceSquared > 36.0D)) {
                                 if (PlayerStateUtils.hasArmor(target)) {
-                                    Set candidatePositions = PlayerStateUtils.getSurroundPositions(
+                                    Set<BlockPos> candidatePositions = PlayerStateUtils.getSurroundPositions(
                                             target);
                                     if (candidatePositions.contains(position)) {
                                         boolean hasNoAdjacentAir = true;
-                                        Iterator feetPositions = PlayerStateUtils.getOccupiedBlockPositions(target).iterator();
+                                        Iterator<BlockPos> feetPositions = PlayerStateUtils.getOccupiedBlockPositions(target).iterator();
                                         while (feetPositions.hasNext()) {
-                                            BlockPos feetPosition = (BlockPos) feetPositions.next();
+                                            BlockPos feetPosition = feetPositions.next();
                                             BlockState state = ClientAccess.evernightMinecraft.level.getBlockState(feetPosition);
                                             if (state.isAir()) {
                                                 if (feetPosition.distManhattan(position) == 1) {
@@ -264,9 +264,9 @@ public class AntiFeetPlaceModule extends Module {
             return stack.is(anvil);
         }));
         private final String displayName;
-        private final Predicate itemPredicate;
+        private final Predicate<ItemStack> itemPredicate;
 
-        ModeChoice(String displayName, Predicate itemPredicate) {
+        ModeChoice(String displayName, Predicate<ItemStack> itemPredicate) {
             this.displayName = displayName;
             this.itemPredicate = itemPredicate;
         }

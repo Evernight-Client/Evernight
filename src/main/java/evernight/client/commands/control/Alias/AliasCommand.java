@@ -14,6 +14,7 @@ import evernight.client.commands.arguments.FancyStringArgument;
 import evernight.client.commands.arguments.ModuleArgumentType;
 import evernight.client.commands.arguments.PlayerNameArgumentType;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class AliasCommand extends Command {
     public AliasCommand() {
@@ -21,25 +22,25 @@ public final class AliasCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder root) {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> root) {
         AliasCommand.AliasTarget moduleTargetKind = AliasCommand.AliasTarget.MODULE;
-        ArgumentBuilder moduleCommands = this.buildTargetCommands(moduleTargetKind);
-        LiteralArgumentBuilder rootWithModuleCommands = (LiteralArgumentBuilder) root.then(moduleCommands);
+        ArgumentBuilder<SharedSuggestionProvider, ?> moduleCommands = this.buildTargetCommands(moduleTargetKind);
+        LiteralArgumentBuilder<SharedSuggestionProvider> rootWithModuleCommands = root.then(moduleCommands);
         AliasCommand.AliasTarget playerTargetKind = AliasCommand.AliasTarget.PLAYER;
-        ArgumentBuilder playerCommands = this.buildTargetCommands(playerTargetKind);
+        ArgumentBuilder<SharedSuggestionProvider, ?> playerCommands = this.buildTargetCommands(playerTargetKind);
         rootWithModuleCommands.then(playerCommands);
     }
 
-    private ArgumentBuilder buildTargetCommands(AliasCommand.AliasTarget targetKind) {
+    private ArgumentBuilder<SharedSuggestionProvider, ?> buildTargetCommands(AliasCommand.AliasTarget targetKind) {
         String targetKindName = targetKind.name();
         String targetLiteral = targetKindName.toLowerCase();
-        LiteralArgumentBuilder targetCommands = Command.literal(targetLiteral);
-        LiteralArgumentBuilder operationCommands = Command.literal("set");
-        ArgumentType setTargetType = targetKind.argumentType;
-        RequiredArgumentBuilder setTargetArgument = Command.argument("target", setTargetType);
+        LiteralArgumentBuilder<SharedSuggestionProvider> targetCommands = Command.literal(targetLiteral);
+        LiteralArgumentBuilder<SharedSuggestionProvider> operationCommands = Command.literal("set");
+        ArgumentType<?> setTargetType = targetKind.argumentType;
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> setTargetArgument = Command.argument("target", setTargetType);
         FancyStringArgument aliasParser = FancyStringArgument.fancyString();
-        RequiredArgumentBuilder aliasBuilder = Command.argument("alias", aliasParser);
-        com.mojang.brigadier.Command<Object> setExecutor = context -> {
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> aliasBuilder = Command.argument("alias", aliasParser);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> setExecutor = context -> {
             String alias = context.getArgument("alias", String.class);
             String targetName;
             if (targetKind == AliasCommand.AliasTarget.MODULE) {
@@ -56,14 +57,14 @@ public final class AliasCommand extends Command {
             ChatUtils.printChat(Component.literal(Translations.ui("commands.Alias.SetPrefix")).append(this.formatText(targetName)).append(Translations.ui("commands.Alias.SetMiddle")).append(this.formatText(alias)).append(Translations.ui("commands.Alias.SetSuffix")), ChatUtils.DEFAULT_SIGNATURE);
             return 1;
         };
-        ArgumentBuilder aliasArgument = aliasBuilder.executes(setExecutor);
-        ArgumentBuilder setTargetCommands = setTargetArgument.then(aliasArgument);
-        ArgumentBuilder setCommands = operationCommands.then(setTargetCommands);
-        targetCommands = (LiteralArgumentBuilder) targetCommands.then(setCommands);
+        ArgumentBuilder<SharedSuggestionProvider, ?> aliasArgument = aliasBuilder.executes(setExecutor);
+        ArgumentBuilder<SharedSuggestionProvider, ?> setTargetCommands = setTargetArgument.then(aliasArgument);
+        ArgumentBuilder<SharedSuggestionProvider, ?> setCommands = operationCommands.then(setTargetCommands);
+        targetCommands = targetCommands.then(setCommands);
         operationCommands = Command.literal("remove");
-        ArgumentType removeTargetType = targetKind.argumentType;
-        RequiredArgumentBuilder removeTargetArgument = Command.argument("target", removeTargetType);
-        com.mojang.brigadier.Command<Object> removeExecutor = context -> {
+        ArgumentType<?> removeTargetType = targetKind.argumentType;
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> removeTargetArgument = Command.argument("target", removeTargetType);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> removeExecutor = context -> {
             String targetName;
             if (targetKind == AliasCommand.AliasTarget.MODULE) {
                 AliasRegistry capturedModuleAliasManager = ClientContext.aliasRegistry;
@@ -79,16 +80,16 @@ public final class AliasCommand extends Command {
             ChatUtils.printChat(Component.literal(Translations.ui("commands.Alias.RemovePrefix")).append(this.formatText(targetName)).append(Translations.ui("commands.Alias.RemoveSuffix")), ChatUtils.DEFAULT_SIGNATURE);
             return 1;
         };
-        ArgumentBuilder removeTargetCommands = removeTargetArgument.executes(removeExecutor);
-        ArgumentBuilder removeCommands = operationCommands.then(removeTargetCommands);
+        ArgumentBuilder<SharedSuggestionProvider, ?> removeTargetCommands = removeTargetArgument.executes(removeExecutor);
+        ArgumentBuilder<SharedSuggestionProvider, ?> removeCommands = operationCommands.then(removeTargetCommands);
         return targetCommands.then(removeCommands);
     }
 
     private enum AliasTarget {
         MODULE(new ModuleArgumentType()), PLAYER(new PlayerNameArgumentType());
-        private final ArgumentType argumentType;
+        private final ArgumentType<?> argumentType;
 
-        AliasTarget(ArgumentType argumentType) {
+        AliasTarget(ArgumentType<?> argumentType) {
             this.argumentType = argumentType;
         }
     }

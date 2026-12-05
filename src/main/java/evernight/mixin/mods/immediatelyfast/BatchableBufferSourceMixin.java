@@ -20,19 +20,17 @@ import java.util.Set;
 public class BatchableBufferSourceMixin implements BufferSourceCleanup {
     @Shadow(remap = false)
     @Final
-    protected Map dynamicBuffers;
+    protected Map<RenderType, ReferenceSet<BufferBuilder>> dynamicBuffers;
     @Shadow(remap = false)
     @Final
-    protected Set activeRenderTypes;
+    protected Set<RenderType> activeRenderTypes;
 
     @Override
     public void evernight$cleanAll() {
-        for (Object activeRenderType : this.activeRenderTypes) {
-            RenderType renderType = (RenderType) activeRenderType;
-            ReferenceSet builders = (ReferenceSet) this.dynamicBuffers.remove(renderType);
+        for (RenderType renderType : this.activeRenderTypes) {
+            ReferenceSet<BufferBuilder> builders = this.dynamicBuffers.remove(renderType);
             if (builders != null) {
-                for (Object activeBuilder : builders) {
-                    BufferBuilder builder = (BufferBuilder) activeBuilder;
+                for (BufferBuilder builder : builders) {
                     MeshData mesh = builder.build();
                     ByteBufferBuilderPool.returnBufferBuilderSafe(builder.buffer);
                     if (mesh != null) {

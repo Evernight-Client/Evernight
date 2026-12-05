@@ -24,8 +24,8 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 
-public class PositionArgument implements ArgumentType {
-    private static final Collection EXAMPLES;
+public class PositionArgument implements ArgumentType<Vec3> {
+    private static final Collection<String> EXAMPLES;
 
     static {
         EXAMPLES = java.util.List.of("0 0 0", "~ ~ ~", "^ ^ ^", "^1 ^ ^-5", "0.1 -0.5 .9", "~0.5 ~1 ~-5");
@@ -71,12 +71,12 @@ public class PositionArgument implements ArgumentType {
     }
 
     @Override
-    public Collection getExamples() {
+    public Collection<String> getExamples() {
         return EXAMPLES;
     }
 
     @Override
-    public CompletableFuture listSuggestions(CommandContext context, SuggestionsBuilder builder) {
+    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
         if (!(context.getSource() instanceof SharedSuggestionProvider provider)) {
             return Suggestions.empty();
         }
@@ -86,13 +86,13 @@ public class PositionArgument implements ArgumentType {
             char prefix = remaining.charAt(firstCharacterIndex);
             if (prefix == '^') {
                 TextCoordinates localCoordinates = TextCoordinates.DEFAULT_LOCAL;
-                Set localSuggestions = Collections.singleton(localCoordinates);
+                Set<TextCoordinates> localSuggestions = Collections.singleton(localCoordinates);
                 ParseFunction parser = this::parse;
                 Predicate<String> validator = Commands.createValidator(parser);
                 return SharedSuggestionProvider.suggestCoordinates(remaining, localSuggestions, builder, validator);
             }
         }
-        Collection absoluteSuggestions = provider.getAbsoluteCoordinates();
+        Collection<TextCoordinates> absoluteSuggestions = provider.getAbsoluteCoordinates();
         ParseFunction parser = this::parse;
         Predicate<String> validator = Commands.createValidator(parser);
         return SharedSuggestionProvider.suggestCoordinates(remaining, absoluteSuggestions, builder, validator);

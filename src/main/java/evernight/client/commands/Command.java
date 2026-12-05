@@ -9,6 +9,7 @@ import evernight.client.NamedFeature;
 import evernight.client.managers.task.TaskScheduler;
 import evernight.client.utils.chat.ChatUtils;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import evernight.client.commands.arguments.AliasedLiteralArgument;
@@ -20,21 +21,21 @@ public abstract class Command extends NamedFeature implements ClientAccess {
         super(name);
     }
 
-    protected static RequiredArgumentBuilder argument(String name, ArgumentType type) {
+    protected static <T> RequiredArgumentBuilder<SharedSuggestionProvider, T> argument(String name, ArgumentType<T> type) {
         return RequiredArgumentBuilder.argument(name, type);
     }
 
-    protected static LiteralArgumentBuilder literal(String name) {
+    protected static LiteralArgumentBuilder<SharedSuggestionProvider> literal(String name) {
         return LiteralArgumentBuilder.literal(name);
     }
 
-    protected static RequiredArgumentBuilder aliasedLiteral(String... names) {
+    protected static RequiredArgumentBuilder<SharedSuggestionProvider, String> aliasedLiteral(String... names) {
         String name = names[0];
         AliasedLiteralArgument type = new AliasedLiteralArgument(names);
         return argument(name, type);
     }
 
-    public abstract void exec(LiteralArgumentBuilder builder);
+    public abstract void exec(LiteralArgumentBuilder<SharedSuggestionProvider> builder);
 
     public String[] getAliases() {
         return this.aliases;
@@ -55,9 +56,9 @@ public abstract class Command extends NamedFeature implements ClientAccess {
         return 1;
     }
 
-    protected void addSubcommand(Command command, LiteralArgumentBuilder parent) {
+    protected void addSubcommand(Command command, LiteralArgumentBuilder<SharedSuggestionProvider> parent) {
         String name = command.getName();
-        LiteralArgumentBuilder child = literal(name);
+        LiteralArgumentBuilder<SharedSuggestionProvider> child = literal(name);
         command.exec(child);
         parent.then(child);
     }

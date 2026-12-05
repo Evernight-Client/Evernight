@@ -13,7 +13,6 @@ import net.minecraft.world.entity.player.Player;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Predicate;
 
 public final class AliasRegistry implements ClientAccess, JsonConfigurable {
     private final Map<Module, String> moduleAliases = new HashMap<>();

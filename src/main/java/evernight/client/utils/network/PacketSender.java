@@ -86,7 +86,7 @@ public final class PacketSender implements ClientAccess {
         send(new ServerboundPlayerActionPacket(action, position, direction, sequenceSnapshot));
     }
 
-    public static void markImportant(Packet packet) {
+    public static void markImportant(Packet<?> packet) {
         if (packet instanceof ImportantPacket importantPacket) {
             importantPacket.evernight$markImportant();
         }
@@ -116,7 +116,7 @@ public final class PacketSender implements ClientAccess {
         send(new ServerboundSetCarriedItemPacket(slot));
     }
 
-    public static void send(Packet packet) {
+    public static void send(Packet<?> packet) {
         ClientAccess.evernightMinecraft.player.connection.send(packet);
     }
 
@@ -124,7 +124,7 @@ public final class PacketSender implements ClientAccess {
         return ClientContext.worldStateManager.nextPredictionSequence();
     }
 
-    public static void sendDirect(Packet packet) {
+    public static void sendDirect(Packet<?> packet) {
         if (packet != null) {
             Connection connection = ClientAccess.evernightMinecraft.player.connection.getConnection();
             if (connection.isConnected()) {

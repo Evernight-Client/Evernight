@@ -9,7 +9,6 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map.Entry;
 import java.util.stream.IntStream;
@@ -35,18 +34,15 @@ public final class KitInventorySortStrategy implements InventorySortStrategy {
                 inventorySlots.stream().map(InventorySortStrategy::getInventoryStack).toList());
         ArrayList<Integer> sourceSlots = new ArrayList<>(inventorySlots);
         boolean[] claimedSlots = new boolean[stacks.size()];
-        ArrayList kitEntries = new ArrayList(kit.getItemsBySlot().entrySet());
+        List<Entry<Integer, Kit.ItemDescriptor>> kitEntries = new ArrayList<>(kit.getItemsBySlot().entrySet());
         kitEntries.sort(Entry.comparingByKey());
-        Iterator entries = kitEntries.iterator();
         kitTraversal:
-        while (entries.hasNext()) {
-            Entry entry = (Entry) entries.next();
-            Integer slotValue = (Integer) entry.getKey();
-            int kitSlot = slotValue;
+        for (Entry<Integer, Kit.ItemDescriptor> entry : kitEntries) {
+            int kitSlot = entry.getKey();
             if (kitSlot >= scope.getStartInclusive()) {
                 if (kitSlot < scope.getEndExclusive()) {
                     int targetIndex = kitSlot - scope.getStartInclusive();
-                    Kit.ItemDescriptor kitItem = (Kit.ItemDescriptor) entry.getValue();
+                    Kit.ItemDescriptor kitItem = entry.getValue();
                     int desiredItemId = kitItem.itemId();
                     Item desiredItem = Item.byId(desiredItemId);
                     ItemStack targetStack = stacks.get(targetIndex);

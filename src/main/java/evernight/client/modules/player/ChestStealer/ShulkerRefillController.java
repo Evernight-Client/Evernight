@@ -51,13 +51,13 @@ public class ShulkerRefillController extends ChestStealerController {
             contentStacks.add(contentStack);
         }
         float score = 0.0F;
-        Iterator profileEntries = profile.getItemsBySlot().entrySet().iterator();
+        Iterator<Entry<Integer, Kit.ItemDescriptor>> profileEntries = profile.getItemsBySlot().entrySet().iterator();
         while (profileEntries.hasNext()) {
-            Entry profileEntry = (Entry) profileEntries.next();
-            Kit.ItemDescriptor desiredStack = (Kit.ItemDescriptor) profileEntry.getValue();
+            Entry<Integer, Kit.ItemDescriptor> profileEntry = profileEntries.next();
+            Kit.ItemDescriptor desiredStack = profileEntry.getValue();
             LocalPlayer player = ClientAccess.evernightMinecraft.player;
             Inventory inventory = player.getInventory();
-            int inventorySlot = (Integer) profileEntry.getKey();
+            int inventorySlot = profileEntry.getKey();
             ItemStack inventoryStack = inventory.getItem(inventorySlot);
             float missingFraction = 1.0F - (float) inventoryStack.getCount() / this.getStackCapacity(inventoryStack);
             if (desiredStack.matches(inventoryStack) && missingFraction == 0.0F) {

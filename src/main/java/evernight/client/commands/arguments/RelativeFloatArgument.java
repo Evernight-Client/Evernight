@@ -4,7 +4,7 @@ import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
-public class RelativeFloatArgument implements ArgumentType {
+public class RelativeFloatArgument implements ArgumentType<RelativeFloatArgument.RelativeFloat> {
     public static RelativeFloatArgument relativeFloatArg() {
         return new RelativeFloatArgument();
     }

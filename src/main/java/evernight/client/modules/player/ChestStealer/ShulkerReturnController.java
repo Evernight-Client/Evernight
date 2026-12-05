@@ -79,7 +79,7 @@ public class ShulkerReturnController extends ChestStealerController {
             int clickedSlot = event.getSlotId();
             if (this.isPlayerInventorySlot(clickedSlot)) {
                 ItemStack clickedStack = slot.getItem();
-                TagKey shulkerTag = ItemTags.SHULKER_BOXES;
+                TagKey<Item> shulkerTag = ItemTags.SHULKER_BOXES;
                 if (clickedStack.is(shulkerTag)) {
                     if (event.getClickType() == ClickType.SWAP) {
                         if (event.getButton() < (9)) {

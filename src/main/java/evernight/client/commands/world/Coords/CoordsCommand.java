@@ -16,6 +16,7 @@ import net.minecraft.network.chat.MessageSignature;
 import net.minecraft.network.chat.MutableComponent;
 import evernight.client.commands.arguments.PlayerNameArgumentType;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class CoordsCommand extends Command {
     public CoordsCommand() {
@@ -41,18 +42,18 @@ public final class CoordsCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder root) {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> root) {
         PlayerNameArgumentType playerNameType = new PlayerNameArgumentType();
-        RequiredArgumentBuilder nameBuilder = Command.argument("name", playerNameType);
-        com.mojang.brigadier.Command<Object> whisperAction = context -> {
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> nameBuilder = Command.argument("name", playerNameType);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> whisperAction = context -> {
             String playerName = context.getArgument("name", String.class);
             String coordinates = this.formatCoordinates();
             this.whisperCoordinates(playerName, coordinates);
             return 1;
         };
-        ArgumentBuilder nameArgument = nameBuilder.executes(whisperAction);
-        LiteralArgumentBuilder clipboardRoot = (LiteralArgumentBuilder) root.then(nameArgument);
-        com.mojang.brigadier.Command<Object> clipboardAction = context -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> nameArgument = nameBuilder.executes(whisperAction);
+        LiteralArgumentBuilder<SharedSuggestionProvider> clipboardRoot = root.then(nameArgument);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> clipboardAction = context -> {
             try {
                 KeyboardHandler capturedKeyboard = ClientAccess.evernightMinecraft.keyboardHandler;
                 String coordinates = this.formatCoordinates();

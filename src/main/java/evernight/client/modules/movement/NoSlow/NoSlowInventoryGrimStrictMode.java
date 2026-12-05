@@ -46,7 +46,7 @@ public class NoSlowInventoryGrimStrictMode extends NoSlowInventoryMode {
         this.pendingActions.clear();
     }
 
-    private boolean isDelayablePacket(Packet packet) {
+    private boolean isDelayablePacket(Packet<?> packet) {
         return packet instanceof ServerboundUseItemPacket || packet instanceof ServerboundSwingPacket
                 || packet instanceof PosRot && RotationManager.isSilentRotationMode();
     }
@@ -55,7 +55,7 @@ public class NoSlowInventoryGrimStrictMode extends NoSlowInventoryMode {
     public void onPacketSend(PacketEvent.Send event) {
         if (this.replayingAction) return;
         if (this.usesLegacyClickProtocol()) return;
-        Packet packet = event.getPacket();
+        Packet<?> packet = event.getPacket();
         if (this.isDelayablePacket(packet) && this.inputActive && !this.pendingActions.isEmpty()) {
             this.queueOrRunAction(() -> {
                 PacketSender.send(event.getPacket());
@@ -129,7 +129,7 @@ public class NoSlowInventoryGrimStrictMode extends NoSlowInventoryMode {
     }
 
     private boolean canQueueInCurrentScreen() {
-        if (ClientAccess.evernightMinecraft.screen instanceof AbstractContainerScreen screen) {
+        if (ClientAccess.evernightMinecraft.screen instanceof AbstractContainerScreen<?> screen) {
             if (!this.noSlow.containersSetting.getValue()) {
                 return screen.getMenu() == ClientAccess.evernightMinecraft.player.inventoryMenu;
             }

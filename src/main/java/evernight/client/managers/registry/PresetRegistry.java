@@ -17,7 +17,6 @@ import java.util.Collection;
 import java.util.Iterator;
 import java.util.Objects;
 import java.util.function.Consumer;
-import java.util.function.Predicate;
 
 public final class PresetRegistry extends Registry<PresetData> implements ClientAccess {
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();

@@ -72,8 +72,8 @@ public class ZoomModule extends Module {
         }
         if (!this.fovUpdateActive) {
             Options options = ClientAccess.evernightMinecraft.options;
-            OptionInstance fov = options.fov();
-            this.baselineFov = ((Integer) fov.get());
+            OptionInstance<Integer> fov = options.fov();
+            this.baselineFov = fov.get();
             this.savedSmoothCamera = options.smoothCamera;
             this.fovUpdateActive = true;
             EventBus bus = ClientAccess.eventBus;
@@ -107,7 +107,7 @@ public class ZoomModule extends Module {
             return;
         }
         Options options = ClientAccess.evernightMinecraft.options;
-        OptionInstance fov = options.fov();
+        OptionInstance<Integer> fov = options.fov();
         Integer baselineValue = this.baselineFov;
         GameOptionsOverrides.forceSetOptionValue(fov, baselineValue);
         options.smoothCamera = this.savedSmoothCamera;

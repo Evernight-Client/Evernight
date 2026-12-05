@@ -16,12 +16,16 @@ public final class RegistrySetSetting<E> extends SetSetting<E> {
     private final Registry<E> registry;
 
     @SafeVarargs
+    // The arrays are only copied through List.of, but javac cannot prove it for a reifiable class type parameter.
+    @SuppressWarnings("varargs")
     public RegistrySetSetting(String name, Registry<E> entryRegistry, E... defaultEntries) {
         super(name, defaultEntries);
         this.registry = entryRegistry;
     }
 
     @SafeVarargs
+    // The arrays are only copied through List.of, but javac cannot prove it for a reifiable class type parameter.
+    @SuppressWarnings("varargs")
     public RegistrySetSetting(String name, Registry<E> entryRegistry, Predicate<? super Set<E>> visibility, E... defaultEntries) {
         super(name, visibility, defaultEntries);
         this.registry = entryRegistry;

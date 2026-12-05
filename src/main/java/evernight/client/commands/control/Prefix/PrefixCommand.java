@@ -12,6 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import evernight.client.commands.arguments.FancyStringArgument;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class PrefixCommand extends Command {
     public PrefixCommand() {
@@ -21,11 +22,11 @@ public final class PrefixCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder builder) {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
         String argumentName = "prefix";
         FancyStringArgument prefixType = FancyStringArgument.fancyString();
-        RequiredArgumentBuilder prefixArgument = Command.argument(argumentName, prefixType);
-        com.mojang.brigadier.Command<Object> setPrefix = context -> {
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> prefixArgument = Command.argument(argumentName, prefixType);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> setPrefix = context -> {
             Class<String> prefixClass = String.class;
             String prefix = context.getArgument("prefix", prefixClass);
             CommandRegistry.setPrefix(prefix);
@@ -37,9 +38,9 @@ public final class PrefixCommand extends Command {
             ChatUtils.printChat(completeMessage, -1);
             return 1;
         };
-        ArgumentBuilder prefixSubcommand = prefixArgument.executes(setPrefix);
-        LiteralArgumentBuilder root = (LiteralArgumentBuilder) builder.then(prefixSubcommand);
-        com.mojang.brigadier.Command<Object> showPrefix = context -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> prefixSubcommand = prefixArgument.executes(setPrefix);
+        LiteralArgumentBuilder<SharedSuggestionProvider> root = builder.then(prefixSubcommand);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> showPrefix = context -> {
             String messagePrefix = Translations.ui("commands.Prefix.CurrentPrefix");
             MutableComponent message = Component.literal(messagePrefix);
             String currentPrefix = CommandRegistry.getPrefix();

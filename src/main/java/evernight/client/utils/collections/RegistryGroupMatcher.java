@@ -4,32 +4,25 @@ import evernight.client.utils.inventory.ItemRegistryGroupMatcher;
 import evernight.client.utils.world.BlockRegistryGroupMatcher;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
 
 import java.util.Collection;
-import java.util.Iterator;
 import java.util.List;
 
 public interface RegistryGroupMatcher {
-    List MATCHERS = createDefaultMatchers();
+    List<RegistryGroupMatcher> MATCHERS = createDefaultMatchers();
     EmptyRegistryGroupMatcher EMPTY = new EmptyRegistryGroupMatcher();
 
-    static RegistryGroupMatcher forRegistry(Registry registry) {
-        Iterator matchers = MATCHERS.iterator();
-        while (true) {
-            if (!matchers.hasNext()) {
-                return EMPTY;
-            }
-            RegistryGroupMatcher matcher = (RegistryGroupMatcher) matchers.next();
-            ResourceKey registryKey = registry.key();
-            Identifier registryId = registryKey.identifier();
+    static RegistryGroupMatcher forRegistry(Registry<?> registry) {
+        Identifier registryId = registry.key().identifier();
+        for (RegistryGroupMatcher matcher : MATCHERS) {
             if (registryId.equals(matcher.getRegistryId())) {
                 return matcher;
             }
         }
+        return EMPTY;
     }
 
-    private static List createDefaultMatchers() {
+    private static List<RegistryGroupMatcher> createDefaultMatchers() {
         BlockRegistryGroupMatcher blocks = new BlockRegistryGroupMatcher();
         ItemRegistryGroupMatcher items = new ItemRegistryGroupMatcher();
         return List.of(blocks, items);
@@ -37,7 +30,7 @@ public interface RegistryGroupMatcher {
 
     Identifier getRegistryId();
 
-    Collection getGroupNames();
+    Collection<String> getGroupNames();
 
-    Collection getGroupEntries(String groupName);
+    Collection<NamedRegistryEntry> getGroupEntries(String groupName);
 }

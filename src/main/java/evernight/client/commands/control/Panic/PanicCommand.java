@@ -11,7 +11,6 @@ import evernight.client.managers.registry.ModuleRegistry;
 import evernight.client.modules.Keybind;
 import evernight.client.modules.Module;
 import evernight.client.render.text.Translations;
-import it.unimi.dsi.fastutil.booleans.BooleanConsumer;
 import net.minecraft.client.GuiMessage.Line;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
@@ -25,6 +24,7 @@ import java.util.Iterator;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class PanicCommand extends Command {
     private static final String HIDDEN_PREFIX = "ㅤ";
@@ -45,9 +45,9 @@ public final class PanicCommand extends Command {
         String previousPrefix = CommandRegistry.getPrefix();
         CommandRegistry.setPrefix(HIDDEN_PREFIX);
         ModuleRegistry modules = ClientContext.moduleRegistry;
-        Iterator moduleIterator = modules.getRegistry().iterator();
+        Iterator<Module> moduleIterator = modules.getRegistry().iterator();
         while (moduleIterator.hasNext()) {
-            Module module = (Module) moduleIterator.next();
+            Module module = moduleIterator.next();
             Function<Keybind, Keybind> unbind = binding -> {
                 return binding.withCode(-1);
             };
@@ -75,8 +75,8 @@ public final class PanicCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder builder) {
-        com.mojang.brigadier.Command<Object> command = context -> {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+        com.mojang.brigadier.Command<SharedSuggestionProvider> command = context -> {
             this.scheduleRotationTask(() -> {
                 Minecraft minecraft = ClientAccess.evernightMinecraft;
                 ConfirmScreen confirmationScreen = new ConfirmScreen(confirmed -> {

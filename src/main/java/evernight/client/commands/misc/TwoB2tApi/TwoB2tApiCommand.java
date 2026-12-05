@@ -10,7 +10,7 @@ import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Pattern;
 import evernight.client.commands.Command;
-import evernight.client.utils.network.HttpRequests;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public class TwoB2tApiCommand extends Command {
     private static final Pattern USERNAME_PATTERN;
@@ -48,7 +48,7 @@ public class TwoB2tApiCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder rootArgument) {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> rootArgument) {
     }
 
     public CompletableFuture<JsonObject> fetchData(String endpoint, String playerName) {

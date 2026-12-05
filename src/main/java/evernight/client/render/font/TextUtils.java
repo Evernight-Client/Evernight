@@ -8,7 +8,7 @@ import java.util.regex.Matcher;
 public class TextUtils {
     private static final String WIDTH_PROBE_PATTERN = "\1\1";
 
-    public static List wrapToWidth(String text, double maximumWidth) {
+    public static List<String> wrapToWidth(String text, double maximumWidth) {
         ArrayList<String> lines = new ArrayList<>();
         StringBuilder line = new StringBuilder();
         int formattingCode = 65535;

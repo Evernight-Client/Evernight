@@ -10,7 +10,7 @@ import evernight.client.render.text.Translations;
 
 import java.awt.*;
 
-public class HexColorArgument implements ArgumentType {
+public class HexColorArgument implements ArgumentType<Color> {
     @Override
     public Color parse(StringReader reader) throws CommandSyntaxException {
         try {

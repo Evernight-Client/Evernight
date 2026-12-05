@@ -21,6 +21,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 import evernight.client.commands.misc.TwoB2tApi.TwoB2tApiCommand;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public class SeenCommand extends TwoB2tApiCommand {
     private final DateTimeFormatter lastSeenFormatter;
@@ -33,10 +34,10 @@ public class SeenCommand extends TwoB2tApiCommand {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder commandBuilder) {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> commandBuilder) {
         StringArgumentType nameArgumentType = StringArgumentType.greedyString();
-        RequiredArgumentBuilder nameBuilder = Command.argument("name", nameArgumentType);
-        com.mojang.brigadier.Command<Object> executor = commandContext -> {
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> nameBuilder = Command.argument("name", nameArgumentType);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> executor = commandContext -> {
             String playerName = commandContext.getArgument("name", String.class);
             Component fetchingMessage = Component.nullToEmpty(Translations.ui("commands.Seen.Fetching"));
             SeenCommand fetchingCommand = this;
@@ -109,7 +110,7 @@ public class SeenCommand extends TwoB2tApiCommand {
             request.whenComplete(completion);
             return 1;
         };
-        ArgumentBuilder nameArgument = nameBuilder.executes(executor);
+        ArgumentBuilder<SharedSuggestionProvider, ?> nameArgument = nameBuilder.executes(executor);
         commandBuilder.then(nameArgument);
     }
 }

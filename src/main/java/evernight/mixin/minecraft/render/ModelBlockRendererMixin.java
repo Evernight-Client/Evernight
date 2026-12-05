@@ -7,6 +7,7 @@ import evernight.client.ClientContext;
 import evernight.client.modules.render.NoRender.NoRenderModule;
 import evernight.client.modules.render.Xray.XrayModule;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
+import net.minecraft.client.renderer.block.model.BlockModelPart;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
@@ -26,7 +27,7 @@ public class ModelBlockRendererMixin {
 
     @Inject(method = {"tesselateWithAO", "tesselateWithoutAO"}, at = @At("HEAD"), cancellable = true)
     private void suppressHiddenBlockEntityMesh(
-            BlockAndTintGetter level, List parts, BlockState blockState, BlockPos blockPos, PoseStack poses, VertexConsumer vertices, boolean checkSides, int packedOverlay, CallbackInfo callback
+            BlockAndTintGetter level, List<BlockModelPart> parts, BlockState blockState, BlockPos blockPos, PoseStack poses, VertexConsumer vertices, boolean checkSides, int packedOverlay, CallbackInfo callback
     ) {
         if (XrayModule.getInstance().isToggled() && !XrayModule.getInstance().shouldRenderBlock(blockPos,
                 blockState.getBlock()) && XrayModule.getInstance().shouldHideUnselectedBlocks()) {

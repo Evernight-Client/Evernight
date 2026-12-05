@@ -43,7 +43,7 @@ public class VoidESPModule extends Module {
     private final Setting<Float> fadeRadiusSetting;
     private final Setting<Color> fillSetting;
     private final Setting<Color> lineSetting;
-    private final Set voidBlocks;
+    private final Set<BlockPos> voidBlocks;
     private boolean resetPending;
 
     public VoidESPModule() {
@@ -65,7 +65,7 @@ public class VoidESPModule extends Module {
             return colors.isExpanded();
         };
         this.lineSetting = this.add(new ColorSetting("Line", new Color(-1140916224, true), lineVisibility));
-        this.voidBlocks = new HashSet();
+        this.voidBlocks = new HashSet<>();
     }
 
     private static boolean isBedrock(BlockPos position) {
@@ -123,16 +123,16 @@ public class VoidESPModule extends Module {
         GameRenderer gameRenderer = ClientAccess.evernightMinecraft.gameRenderer;
         Vec3 cameraPosition = (gameRenderer.getMainCamera()).position();
         float scanRadius = (this.radiusSetting.getValue()).intValue();
-        Stream voidBlockStream = WorldUtils.streamSphereBlocks(cameraPosition, scanRadius).filter(this::isVoidBlock);
-        Set destinationBlocks = this.voidBlocks;
-        voidBlockStream.forEach((java.util.function.Consumer<net.minecraft.core.BlockPos>) destinationBlocks::add);
+        Stream<BlockPos> voidBlockStream = WorldUtils.streamSphereBlocks(cameraPosition, scanRadius).filter(this::isVoidBlock);
+        Set<BlockPos> destinationBlocks = this.voidBlocks;
+        voidBlockStream.forEach(destinationBlocks::add);
     }
 
     @EventHandler
     private void onWorldRender(WorldRenderEvent.Main event) {
-        Iterator positions = this.voidBlocks.iterator();
+        Iterator<BlockPos> positions = this.voidBlocks.iterator();
         while (positions.hasNext()) {
-            BlockPos position = (BlockPos) positions.next();
+            BlockPos position = positions.next();
             AABB blockBox = new AABB(position);
             int baseY = position.getY();
             double maxY = baseY + getColumnHeight(this, position);

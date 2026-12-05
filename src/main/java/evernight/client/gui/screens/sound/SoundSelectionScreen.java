@@ -40,9 +40,8 @@ public class SoundSelectionScreen extends ClientScreen {
     }
 
     @Override
-    public void onFilesDrop(List paths) {
-        for (Object pathElement : paths) {
-            Path droppedFile = (Path) pathElement;
+    public void onFilesDrop(List<Path> paths) {
+        for (Path droppedFile : paths) {
             if (droppedFile.toFile().getName().endsWith(".ogg")) {
                 Path customSoundsDirectory = ConfigurationManager.SOUNDS_DIRECTORY.resolve("custom");
                 customSoundsDirectory.toFile().mkdirs();

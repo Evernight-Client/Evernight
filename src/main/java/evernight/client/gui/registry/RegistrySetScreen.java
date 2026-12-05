@@ -38,7 +38,7 @@ public class RegistrySetScreen<E> extends ClientScreen {
         this.parentScreen = parentScreen;
         this.catalogEntries = RegistryEntryCatalog.entriesFor(registrySetting.getRegistry());
         for (E entry : registrySetting.getRegistry()) {
-            ResourceKey entryKey = registrySetting.getRegistry().getResourceKey(entry)
+            ResourceKey<E> entryKey = registrySetting.getRegistry().getResourceKey(entry)
                     .orElse(null);
             if (entryKey != null && !this.catalogEntries.contains(entry)) {
                 this.addEntryPair(entryKey.identifier(), entry, false);
@@ -46,7 +46,7 @@ public class RegistrySetScreen<E> extends ClientScreen {
         }
         for (Object catalogEntry : this.catalogEntries.orderedEntries()) {
             E entry = registrySetting.getRegistry().stream().filter(candidate -> candidate == catalogEntry).findFirst().orElse(null);
-            ResourceKey catalogEntryKey = entry == null ? null : registrySetting.getRegistry().getResourceKey(entry).orElse(null);
+            ResourceKey<E> catalogEntryKey = entry == null ? null : registrySetting.getRegistry().getResourceKey(entry).orElse(null);
             if (catalogEntryKey != null) {
                 this.addEntryPair(catalogEntryKey.identifier(), entry, true);
             }

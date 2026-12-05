@@ -155,7 +155,7 @@ public abstract class EntityMixin implements EntityMotionAccess {
     }
 
     @WrapOperation(method = "saveWithoutId", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;addAdditionalSaveData(Lnet/minecraft/world/level/storage/ValueOutput;)V"))
-    private void saveAdditionalDataForSidePlayer(Entity entity, ValueOutput output, Operation original) {
+    private void saveAdditionalDataForSidePlayer(Entity entity, ValueOutput output, Operation<Void> original) {
         if (output instanceof TagValueOutput tagOutput && tagOutput.buildResult().contains("evernight_side_player")) {
             try {
                 original.call(entity, output);
@@ -175,7 +175,7 @@ public abstract class EntityMixin implements EntityMotionAccess {
     }
 
     @Inject(method = "<init>", at = @At("TAIL"))
-    private void initializePreviousVelocity(EntityType entityType, Level level, CallbackInfo callback) {
+    private void initializePreviousVelocity(EntityType<?> entityType, Level level, CallbackInfo callback) {
         this.previousVelocity = Vec3.ZERO;
     }
 

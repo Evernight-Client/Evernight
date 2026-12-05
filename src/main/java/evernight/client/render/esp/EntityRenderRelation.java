@@ -11,7 +11,7 @@ public enum EntityRenderRelation {
     private final MeshBuffer meshBuffer = MeshBuffer.create()
             .setFormat(Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
 
-    public static void forEachMesh(BiConsumer consumer) {
+    public static void forEachMesh(BiConsumer<EntityRenderRelation, MeshBuffer> consumer) {
         for (EntityRenderRelation relation : values()) {
             consumer.accept(relation, relation.getMeshBuffer());
         }

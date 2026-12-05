@@ -57,7 +57,7 @@ public class EnchantmentListComponent extends AbstractItemListComponent<Enchantm
         Language language = Language.getInstance();
         String levelName = language.has(levelKey) ? language.getOrDefault(levelKey)
                 : Integer.toString(entry.level());
-        Enchantment enchantment = (Enchantment) EnchantmentUtils.getHolder(entry.enchantmentKey()).value();
+        Enchantment enchantment = EnchantmentUtils.getHolder(entry.enchantmentKey()).value();
         if (enchantment.getMaxLevel() == 1) {
             return entry.name();
         }

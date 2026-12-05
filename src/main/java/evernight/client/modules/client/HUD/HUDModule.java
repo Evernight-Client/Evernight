@@ -60,7 +60,7 @@ public class HUDModule extends Module {
     public final List<Setting<Color>> rawColorSettings;
     final InterpolatedFloat paddedChatInputHeight;
     public final InterpolatedFloat chatInputHeight;
-    private final Predicate hudEditorVisible = ignored -> {
+    private final Predicate<Boolean> hudEditorVisible = ignored -> {
         if (ClientAccess.evernightMinecraft.screen instanceof ClientScreen screen) {
             return screen.getParentScreen() == null;
         } else {
@@ -161,7 +161,7 @@ public class HUDModule extends Module {
         this.chatInputHeight = new InterpolatedFloat(1.5F);
         this.chatInputOverlay = new ChatInputOverlay(this);
         Setting<Integer> fadeOffsetVisibilitySetting = this.fadeOffsetSetting;
-        Predicate fadeOffsetVisibility = ignored -> {
+        Predicate<Object> fadeOffsetVisibility = ignored -> {
             Setting<HudColorMode> offsetVisibilityModeSetting = this.fadeSetting;
             if (offsetVisibilityModeSetting.getValue() == HudColorMode.NONE) {
                 ColorSetting rainbowColor = (ColorSetting) this.colorSetting;
@@ -269,11 +269,11 @@ public class HUDModule extends Module {
         if (iconModeSetting.getValue() == HUDModule.EffectIconMode.MOVE
                 && !(ClientAccess.evernightMinecraft.screen instanceof InventoryScreen)) {
             LocalPlayer player = ClientAccess.evernightMinecraft.player;
-            Collection activeEffects = player.getActiveEffects();
-            Iterator effects = activeEffects.iterator();
+            Collection<MobEffectInstance> activeEffects = player.getActiveEffects();
+            Iterator<MobEffectInstance> effects = activeEffects.iterator();
             while (effects.hasNext()) {
-                MobEffectInstance effectInstance = (MobEffectInstance) effects.next();
-                Holder effectHolder = effectInstance.getEffect();
+                MobEffectInstance effectInstance = effects.next();
+                Holder<MobEffect> effectHolder = effectInstance.getEffect();
                 NoRenderModule noRender = noRenderModule;
                 if (noRender.isToggled()) {
                     Setting<Boolean> darknessSetting = noRenderModule.darknessSetting;
@@ -285,8 +285,8 @@ public class HUDModule extends Module {
                 if (effectRows == 0) {
                     effectRows++;
                 }
-                Holder classifiedEffectHolder = effectInstance.getEffect();
-                MobEffect effect = (MobEffect) classifiedEffectHolder.value();
+                Holder<MobEffect> classifiedEffectHolder = effectInstance.getEffect();
+                MobEffect effect = classifiedEffectHolder.value();
                 if (!effect.isBeneficial()) {
                     effectRows = 2;
                 }

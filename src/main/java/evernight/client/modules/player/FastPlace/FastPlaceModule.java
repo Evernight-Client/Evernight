@@ -148,15 +148,15 @@ public class FastPlaceModule extends Module {
     }
 
     private boolean isRightClickTool(ItemStack stack) {
-        TagKey axes = ItemTags.AXES;
+        TagKey<Item> axes = ItemTags.AXES;
         if (stack.is(axes)) {
             return true;
         }
-        TagKey shovels = ItemTags.SHOVELS;
+        TagKey<Item> shovels = ItemTags.SHOVELS;
         if (stack.is(shovels)) {
             return true;
         }
-        TagKey hoes = ItemTags.HOES;
+        TagKey<Item> hoes = ItemTags.HOES;
         return stack.is(hoes);
     }
 

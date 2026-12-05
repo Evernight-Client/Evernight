@@ -7,7 +7,6 @@ import evernight.client.events.player.RotationRequestEvent;
 import evernight.client.events.bus.EventBus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.util.thread.BlockableEventLoop;
 
 import java.util.*;
 

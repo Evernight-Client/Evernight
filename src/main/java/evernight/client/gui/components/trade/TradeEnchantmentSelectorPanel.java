@@ -34,7 +34,7 @@ public class TradeEnchantmentSelectorPanel extends TradeSelectorPanel<Enchantmen
 
     private boolean matchesEnchantment(EnchantmentListEntry entry) {
         ItemStack stack = this.isFromSide() ? this.tradeItems.getFromStack() : this.tradeItems.getToStack();
-        Enchantment enchantment = (Enchantment) EnchantmentUtils.getHolder(entry.enchantmentKey()).value();
+        Enchantment enchantment = EnchantmentUtils.getHolder(entry.enchantmentKey()).value();
         boolean supported = enchantment.isSupportedItem(stack);
         if (stack.is(Items.ENCHANTED_BOOK) || stack.is(Items.BOOK)) {
             supported = true;

@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
+import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import evernight.client.ClientContext;
 import evernight.client.NamedFeature;
@@ -19,7 +20,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
-public class ModuleArgumentType implements ArgumentType {
+public class ModuleArgumentType implements ArgumentType<Module> {
     private static final DynamicCommandExceptionType UNKNOWN_MODULE;
 
     static {
@@ -41,18 +42,18 @@ public class ModuleArgumentType implements ArgumentType {
             }
             return false;
         };
-        Optional matchingModule = registry.findFirst(moduleMatches);
+        Optional<Module> matchingModule = registry.findFirst(moduleMatches);
         if (matchingModule.isEmpty()) {
             String unmatchedName = moduleName;
             DynamicCommandExceptionType exceptionType = UNKNOWN_MODULE;
             throw exceptionType.create(unmatchedName);
         } else {
-            return (Module) matchingModule.get();
+            return matchingModule.get();
         }
     }
 
     @Override
-    public CompletableFuture listSuggestions(CommandContext context, SuggestionsBuilder builder) {
+    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
         ModuleRegistry modules = ClientContext.moduleRegistry;
         Stream<String> moduleNames = modules.getRegistry().stream().filter(Module::isAvailable).map(NamedFeature::getName);
         return SharedSuggestionProvider.suggest(moduleNames, builder);

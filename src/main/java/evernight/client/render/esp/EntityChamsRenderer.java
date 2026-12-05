@@ -89,7 +89,7 @@ public final class EntityChamsRenderer implements ClientAccess {
     private static void onModelFeatureRendererRenderModelEvent(ModelFeatureRendererRenderModelEvent event) {
         if (isRenderingEntity()) {
             boolean skipDraw = event.getStage() == EventStage.Pre;
-            EntityModel model = event.getModel();
+            EntityModel<?> model = event.getModel();
             if (model instanceof VillagerModel) {
                 setModelPartSkipDraw(model, "hat_rim", skipDraw);
             }
@@ -109,7 +109,7 @@ public final class EntityChamsRenderer implements ClientAccess {
         }
     }
 
-    private static void setModelPartSkipDraw(EntityModel model, String partName, boolean skipDraw) {
+    private static void setModelPartSkipDraw(EntityModel<?> model, String partName, boolean skipDraw) {
         setModelPartSkipDraw(model.root(), partName, skipDraw);
     }
 
@@ -124,9 +124,10 @@ public final class EntityChamsRenderer implements ClientAccess {
         double x = Mth.lerp(partialTick, entity.xOld, entity.getX()) - cameraPosition.x;
         double y = Mth.lerp(partialTick, entity.yOld, entity.getY()) - cameraPosition.y;
         double z = Mth.lerp(partialTick, entity.zOld, entity.getZ()) - cameraPosition.z;
-        EntityRenderer renderer = ClientAccess.evernightMinecraft.getEntityRenderDispatcher().getRenderer(entity);
-        EntityRenderState renderState = renderer.createRenderState(entity, partialTick);
+        EntityRenderer<? super Entity, ?> entityRenderer = ClientAccess.evernightMinecraft.getEntityRenderDispatcher().getRenderer(entity);
+        EntityRenderState renderState = entityRenderer.createRenderState(entity, partialTick);
         prepareRenderState(renderState);
+        EntityRenderer<?, ? super EntityRenderState> renderer = ClientAccess.evernightMinecraft.getEntityRenderDispatcher().getRenderer(renderState);
         Vec3 renderOffset = renderer.getRenderOffset(renderState);
         double renderX = x + renderOffset.x();
         double renderY = y + renderOffset.y();

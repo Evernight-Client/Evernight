@@ -9,7 +9,6 @@ import evernight.client.utils.network.PacketSender;
 import net.minecraft.core.Direction.Axis;
 
 import static evernight.client.utils.math.MathConstants.FULL_TURN_DEGREES;
-import evernight.client.utils.math.MathConstants;
 
 public class PacketElytraFlyHandler extends ElytraFlyModeHandler {
     private final ElapsedTimer idleMovementTimer = new ElapsedTimer();

@@ -7,6 +7,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SubmitNodeCollection;
 import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.block.MovingBlockRenderState;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.BlockStateModel;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.EntityRenderState.LeashState;
@@ -44,7 +45,7 @@ public class ColorSubmitNodeStorage extends SubmitNodeStorage {
         }
 
         @Override
-        public void submitShadow(PoseStack poseStack, float shadowRadius, List shadowPieces) {
+        public void submitShadow(PoseStack poseStack, float shadowRadius, List<EntityRenderState.ShadowPiece> shadowPieces) {
         }
 
         @Override
@@ -64,8 +65,8 @@ public class ColorSubmitNodeStorage extends SubmitNodeStorage {
         }
 
         @Override
-        public void submitModel(
-                Model model, Object state, PoseStack poseStack, RenderType renderType, int packedLight, int packedOverlay, int tintColor, TextureAtlasSprite sprite, int outlineColor, CrumblingOverlay crumblingOverlay
+        public <S> void submitModel(
+                Model<? super S> model, S state, PoseStack poseStack, RenderType renderType, int packedLight, int packedOverlay, int tintColor, TextureAtlasSprite sprite, int outlineColor, CrumblingOverlay crumblingOverlay
         ) {
             super.submitModel(model, state, poseStack, renderType, packedLight, packedOverlay,
                     ColorSubmitNodeStorage.this.colorArgb, sprite, 0, crumblingOverlay);
@@ -96,7 +97,7 @@ public class ColorSubmitNodeStorage extends SubmitNodeStorage {
         }
 
         @Override
-        public void submitItem(PoseStack poseStack, ItemDisplayContext displayContext, int packedLight, int packedOverlay, int outlineColor, int[] tintColors, List quads, RenderType renderType, FoilType foilType) {
+        public void submitItem(PoseStack poseStack, ItemDisplayContext displayContext, int packedLight, int packedOverlay, int outlineColor, int[] tintColors, List<BakedQuad> quads, RenderType renderType, FoilType foilType) {
             if (ColorSubmitNodeStorage.this.itemTintColors == null
                     || ColorSubmitNodeStorage.this.itemTintColors[0]
                     != ColorSubmitNodeStorage.this.colorArgb) {

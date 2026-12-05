@@ -23,16 +23,16 @@ import java.util.function.Supplier;
 import java.util.stream.Stream;
 import evernight.client.commands.CommandStringReader;
 
-public class PresetArgumentType implements ArgumentType {
-    public static PresetData getPreset(CommandContext context, String categoryArgumentName, String presetArgumentName) throws CommandSyntaxException {
-        PresetCategory category = (PresetCategory) context.getArgument(categoryArgumentName, PresetCategory.class);
-        String presetName = (String) context.getArgument(presetArgumentName, String.class);
+public class PresetArgumentType implements ArgumentType<String> {
+    public static PresetData getPreset(CommandContext<?> context, String categoryArgumentName, String presetArgumentName) throws CommandSyntaxException {
+        PresetCategory category = context.getArgument(categoryArgumentName, PresetCategory.class);
+        String presetName = context.getArgument(presetArgumentName, String.class);
         ConfigurationManager configurationManager = ClientContext.configurationManager;
         PresetRegistry registryForLookup = configurationManager.getPresetRegistry(category);
         Predicate<PresetData> presetFilter = candidate -> {
             return candidate.getName().equalsIgnoreCase(presetName);
         };
-        Optional presetResult = registryForLookup.findFirst(presetFilter);
+        Optional<PresetData> presetResult = registryForLookup.findFirst(presetFilter);
         if (presetResult.isEmpty()) {
             DynamicCommandExceptionType notFoundException = new DynamicCommandExceptionType(missingName -> {
                 String missingNameText = String.valueOf(missingName);
@@ -42,7 +42,7 @@ public class PresetArgumentType implements ArgumentType {
             );
             throw notFoundException.create(presetName);
         } else {
-            return (PresetData) presetResult.get();
+            return presetResult.get();
         }
     }
 
@@ -52,10 +52,10 @@ public class PresetArgumentType implements ArgumentType {
     }
 
     @Override
-    public CompletableFuture listSuggestions(CommandContext context, SuggestionsBuilder builder) {
+    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
         Supplier<Suggestions> suggestionsSupplier = () -> {
             ConfigurationManager configurationManager = ClientContext.configurationManager;
-            PresetCategory category = (PresetCategory) context.getArgument("category", PresetCategory.class);
+            PresetCategory category = context.getArgument("category", PresetCategory.class);
             PresetRegistry presetRegistry = configurationManager.getPresetRegistry(category);
             try {
                 presetRegistry.loadPresets();
@@ -63,8 +63,8 @@ public class PresetArgumentType implements ArgumentType {
             }
             Stream<String> presetNames = presetRegistry.getRegistry().stream().map(PresetData::getName);
             try {
-                CompletableFuture suggestionsFuture = SharedSuggestionProvider.suggest(presetNames, builder);
-                return (Suggestions) suggestionsFuture.get();
+                CompletableFuture<Suggestions> suggestionsFuture = SharedSuggestionProvider.suggest(presetNames, builder);
+                return suggestionsFuture.get();
             } catch (Exception ignoredSuggestionFailure) {
                 return null;
             }

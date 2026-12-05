@@ -31,9 +31,9 @@ public final class StringSetSetting extends SetSetting<String> {
             Set<String> values = this.getValue();
             values.clear();
             JsonArray array = json.getAsJsonArray();
-            Iterator entries = array.iterator();
+            Iterator<JsonElement> entries = array.iterator();
             while (entries.hasNext()) {
-                JsonElement entry = (JsonElement) entries.next();
+                JsonElement entry = entries.next();
                 String text = entry.getAsString();
                 values.add(text);
             }

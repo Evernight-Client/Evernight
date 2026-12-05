@@ -12,13 +12,13 @@ import evernight.client.modules.render.Blur.BlurModule;
 import evernight.client.render.text.Translations;
 import evernight.client.settings.core.Setting;
 import evernight.client.utils.chat.ChatUtils;
-import it.unimi.dsi.fastutil.booleans.BooleanConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.network.chat.Component;
 
 import java.util.Iterator;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class DefaultsCommand extends Command {
     public DefaultsCommand() {
@@ -34,17 +34,17 @@ public final class DefaultsCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder commandBuilder) {
-        com.mojang.brigadier.Command<Object> resetCommand = context -> {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> commandBuilder) {
+        com.mojang.brigadier.Command<SharedSuggestionProvider> resetCommand = context -> {
             ConfirmScreen confirmationScreen = new ConfirmScreen(confirmed -> {
                 if (confirmed) {
                     ModuleRegistry moduleRegistry = ClientContext.moduleRegistry;
-                    Iterator moduleIterator = moduleRegistry.getRegistry().iterator();
+                    Iterator<Module> moduleIterator = moduleRegistry.getRegistry().iterator();
                     while (moduleIterator.hasNext()) {
-                        Module module = (Module) moduleIterator.next();
-                        Iterator settingIterator = module.getSettings().iterator();
+                        Module module = moduleIterator.next();
+                        Iterator<Setting<?>> settingIterator = module.getSettings().iterator();
                         while (settingIterator.hasNext()) {
-                            Setting<?> setting = (Setting<?>) settingIterator.next();
+                            Setting<?> setting = settingIterator.next();
                             setting.reset();
                         }
                         if (module instanceof UIModule) {

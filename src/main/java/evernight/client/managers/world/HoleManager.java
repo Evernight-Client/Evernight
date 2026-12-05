@@ -23,7 +23,6 @@ import net.minecraft.world.phys.AABB;
 import java.util.*;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
-import java.util.function.IntFunction;
 import java.util.stream.Stream;
 
 public final class HoleManager implements ClientAccess {
@@ -151,11 +150,11 @@ public final class HoleManager implements ClientAccess {
         );
     }
 
-    public List getHoles() {
+    public List<HoleInfo> getHoles() {
         return this.holes;
     }
 
-    public void setHoles(List updatedHoles) {
+    public void setHoles(List<HoleInfo> updatedHoles) {
         this.holes = updatedHoles;
     }
 

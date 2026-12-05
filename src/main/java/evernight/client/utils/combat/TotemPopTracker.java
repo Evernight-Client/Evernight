@@ -27,8 +27,8 @@ import evernight.client.events.player.LocalPlayerTickEvent;
 import evernight.client.events.player.PlayerTotemEvent;
 
 public final class TotemPopTracker implements ClientAccess {
-    private final Map popCounts = new ConcurrentHashMap();
-    private final Map disconnectTimes = new ConcurrentHashMap();
+    private final Map<String, Integer> popCounts = new ConcurrentHashMap<>();
+    private final Map<String, Long> disconnectTimes = new ConcurrentHashMap<>();
 
     public TotemPopTracker() {
         ClientAccess.eventBus.subscribe(this);
@@ -41,15 +41,15 @@ public final class TotemPopTracker implements ClientAccess {
 
     @EventHandler
     private void onLocalPlayerTickEvent(LocalPlayerTickEvent event) {
-        Iterator players = ClientAccess.evernightMinecraft.level.players().iterator();
+        Iterator<? extends Player> players = ClientAccess.evernightMinecraft.level.players().iterator();
         while (players.hasNext()) {
-            Player player = (Player) players.next();
+            Player player = players.next();
             if (player != null) {
                 if (!(EntityUtils.getHealthWithAbsorption(player) > 0.0F)) {
                     Component playerName = player.getName();
                     String name = playerName.getString();
                     if (this.popCounts.containsKey(name)) {
-                        int count = (Integer) this.popCounts.get(name);
+                        int count = this.popCounts.get(name);
                         this.popCounts.remove(name);
                         EventBus eventBus = ClientAccess.eventBus;
                         PlayerTotemEvent deathEvent = new PlayerTotemEvent(player, count, PlayerTotemEvent.Kind.DEATH);
@@ -59,13 +59,13 @@ public final class TotemPopTracker implements ClientAccess {
             }
         }
         String lastExpiredName = null;
-        Iterator disconnectIterator = this.disconnectTimes.entrySet().iterator();
+        Iterator<Entry<String, Long>> disconnectIterator = this.disconnectTimes.entrySet().iterator();
         while (disconnectIterator.hasNext()) {
-            Entry entry = (Entry) disconnectIterator.next();
-            long expiresAt = (Long) entry.getValue();
+            Entry<String, Long> entry = disconnectIterator.next();
+            long expiresAt = entry.getValue();
             expiresAt += 120000L;
             if (expiresAt < System.currentTimeMillis()) {
-                lastExpiredName = (String) entry.getKey();
+                lastExpiredName = entry.getKey();
                 this.popCounts.remove(entry.getKey());
             }
         }
@@ -86,7 +86,7 @@ public final class TotemPopTracker implements ClientAccess {
     }
 
     public int getPopCount(String name) {
-        return (Integer) this.popCounts.getOrDefault(name, Integer.valueOf(0));
+        return this.popCounts.getOrDefault(name, Integer.valueOf(0));
     }
 
     @EventHandler
@@ -107,34 +107,34 @@ public final class TotemPopTracker implements ClientAccess {
                 if (eventId == 35) {
                     if (entityEventPacket.getEntity(ClientAccess.evernightMinecraft.level) instanceof Player player) {
                         String playerName = player.getGameProfile().name();
-                        Map counts = this.popCounts;
+                        Map<String, Integer> counts = this.popCounts;
                         BiFunction<String, Integer, Integer> incrementCount =
                                 (ignoredKey, previousCount) -> previousCount == null ? 1 : previousCount + 1;
                         counts.compute(playerName, incrementCount);
                         EventBus eventBus = ClientAccess.eventBus;
-                        PlayerTotemEvent popEvent = new PlayerTotemEvent(player, (Integer) this.popCounts.get(playerName), PlayerTotemEvent.Kind.TOTEM_POP);
+                        PlayerTotemEvent popEvent = new PlayerTotemEvent(player, this.popCounts.get(playerName), PlayerTotemEvent.Kind.TOTEM_POP);
                         eventBus.post(popEvent);
                     }
                 }
             }
             if (incomingPacket instanceof ClientboundPlayerInfoUpdatePacket playerInfoUpdatePacket) {
-                Iterator joinedEntries = playerInfoUpdatePacket.newEntries().iterator();
+                Iterator<ClientboundPlayerInfoUpdatePacket.Entry> joinedEntries = playerInfoUpdatePacket.newEntries().iterator();
                 while (joinedEntries.hasNext()) {
-                    ClientboundPlayerInfoUpdatePacket.Entry joinedEntry = (ClientboundPlayerInfoUpdatePacket.Entry) joinedEntries.next();
-                    Map joinedDisconnectTimes = this.disconnectTimes;
+                    ClientboundPlayerInfoUpdatePacket.Entry joinedEntry = joinedEntries.next();
+                    Map<String, Long> joinedDisconnectTimes = this.disconnectTimes;
                     GameProfile joinedProfile = joinedEntry.profile();
                     String joinedName = joinedProfile.name();
                     joinedDisconnectTimes.remove(joinedName);
                 }
             }
             if (incomingPacket instanceof ClientboundPlayerInfoRemovePacket(java.util.List<UUID> profileIds)) {
-                Iterator removedProfiles = profileIds.iterator();
+                Iterator<UUID> removedProfiles = profileIds.iterator();
                 while (removedProfiles.hasNext()) {
-                    UUID removedId = (UUID) removedProfiles.next();
+                    UUID removedId = removedProfiles.next();
                     ClientPacketListener listener = ClientAccess.evernightMinecraft.player.connection;
                     PlayerInfo playerInfo = listener.getPlayerInfo(removedId);
                     if (playerInfo != null) {
-                        Map removedDisconnectTimes = this.disconnectTimes;
+                        Map<String, Long> removedDisconnectTimes = this.disconnectTimes;
                         GameProfile removedProfile = playerInfo.getProfile();
                         String removedName = removedProfile.name();
                         long disconnectedAt = System.currentTimeMillis();

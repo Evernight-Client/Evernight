@@ -47,12 +47,6 @@ import evernight.client.gui.components.setting.ActionSettingComponent;
 import evernight.client.gui.components.setting.SettingComponent;
 import evernight.client.gui.components.setting.SoundSettingComponent;
 import evernight.client.gui.components.setting.StringSettingComponent;
-import evernight.client.settings.types.BooleanSetting;
-import evernight.client.settings.types.ColorSetting;
-import evernight.client.settings.types.EnumSetting;
-import evernight.client.settings.types.IdentifierSetting;
-import evernight.client.settings.types.NumberSetting;
-import evernight.client.settings.types.StringSetting;
 
 public class ModuleComponent extends AbstractComponent implements CloseState {
     public final ArrayList<GuiElement> children = new ArrayList<>();

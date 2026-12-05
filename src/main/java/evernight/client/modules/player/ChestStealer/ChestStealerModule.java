@@ -107,7 +107,7 @@ public class ChestStealerModule extends Module {
 
     public ChestStealerModule() {
         super("ChestStealer", ModuleCategory.PLAYER, createAliases());
-        DefaultedRegistry itemRegistry = BuiltInRegistries.ITEM;
+        DefaultedRegistry<Item> itemRegistry = BuiltInRegistries.ITEM;
         Item[] emptyItems = new Item[0];
         String itemsLabel = "Items";
         RegistrySetSetting<Item> itemsRegistration = new RegistrySetSetting<>(itemsLabel, itemRegistry, emptyItems);
@@ -128,7 +128,7 @@ public class ChestStealerModule extends Module {
         String selectLabel = "Select";
         EnumSetting<ListFilterMode> selectRegistration = new EnumSetting<>(selectLabel, defaultSelection);
         this.selectSetting = this.add(selectRegistration);
-        Predicate lookForPredicate = ignoredValue -> this.selectSetting.getValue() != ListFilterMode.ANY;
+        Predicate<Object> lookForPredicate = ignoredValue -> this.selectSetting.getValue() != ListFilterMode.ANY;
         ChestStealerLookForChoice defaultLookFor = ChestStealerLookForChoice.ITEM;
         String lookForLabel = "LookFor";
         EnumSetting<ChestStealerLookForChoice> lookForRegistration = new EnumSetting<>(lookForLabel, defaultLookFor, lookForPredicate);
@@ -161,12 +161,12 @@ public class ChestStealerModule extends Module {
         String fullLabel = "Full";
         Setting<Boolean> fullWithDependency = (new BooleanSetting(fullLabel, fullDefault)).dependsOn(registeredAuto);
         this.fullSetting = this.add(fullWithDependency);
-        Predicate closePredicate = ignoredValue -> !this.fullSetting.getValue();
+        Predicate<Object> closePredicate = ignoredValue -> !this.fullSetting.getValue();
         Boolean closeDefault = false;
         String closeLabel = "Close";
         Setting<Boolean> closeWithDependency = (new BooleanSetting(closeLabel, closeDefault, closePredicate)).dependsOn(registeredAuto);
         this.closeSetting = this.add(closeWithDependency);
-        Predicate returnPredicate = ignoredValue -> !this.fullSetting.getValue();
+        Predicate<Object> returnPredicate = ignoredValue -> !this.fullSetting.getValue();
         Boolean returnDefault = false;
         String returnLabel = "Return";
         Setting<Boolean> returnWithDependency = (new BooleanSetting(returnLabel, returnDefault, returnPredicate)).dependsOn(registeredAuto);
@@ -192,7 +192,7 @@ public class ChestStealerModule extends Module {
         Runnable clearAnimations = this.transferAnimations::clear;
         itemsOption.setChangeCallback(clearAnimations);
         itemsOption = this.modeSetting;
-        Predicate modeVisibility = ignoredValue -> {
+        Predicate<Object> modeVisibility = ignoredValue -> {
             Boolean buttonsEnabled = this.onlyButtonsSetting.getValue();
             return !buttonsEnabled;
         };
@@ -201,7 +201,7 @@ public class ChestStealerModule extends Module {
                 this.onlyButtonsSetting.getValue()
                         || this.modeSetting.getValue() == ChestStealerModeChoice.DROP;
         this.dropDirectionSetting.addVisibilityPredicate(dropDirectionVisibility);
-        Event afterInitEvent = ScreenEvents.AFTER_INIT;
+        Event<ScreenEvents.AfterInit> afterInitEvent = ScreenEvents.AFTER_INIT;
         ChestStealerScreenInitializer screenInitializer = new ChestStealerScreenInitializer(this);
         afterInitEvent.register(screenInitializer);
     }
@@ -281,22 +281,22 @@ public class ChestStealerModule extends Module {
             return false;
         }
         Slot sourceSlot = menu.getSlot(sourceSlotIndex);
-        Iterator profileEntries = profile.getItemsBySlot().entrySet().iterator();
+        Iterator<Entry<Integer, Kit.ItemDescriptor>> profileEntries = profile.getItemsBySlot().entrySet().iterator();
         while (profileEntries.hasNext()) {
-            Entry profileEntry = (Entry) profileEntries.next();
-            if (((Kit.ItemDescriptor) profileEntry.getValue()).matches(stack)) {
-                boolean hotbarSwap = (((Integer) profileEntry.getKey())) < (9);
+            Entry<Integer, Kit.ItemDescriptor> profileEntry = profileEntries.next();
+            if (profileEntry.getValue().matches(stack)) {
+                boolean hotbarSwap = profileEntry.getKey() < (9);
                 int destinationOffset;
                 if (hotbarSwap) {
-                    Integer hotbarKey = (Integer) profileEntry.getKey();
+                    Integer hotbarKey = profileEntry.getKey();
                     destinationOffset = hotbarKey + (27);
                 } else {
-                    destinationOffset = (((Integer) profileEntry.getKey())) - (9);
+                    destinationOffset = profileEntry.getKey() - (9);
                 }
                 int destinationSlotIndex = containerSlotCount + destinationOffset;
                 if (!this.isSlotCoolingDown(destinationSlotIndex)) {
                     ItemStack destinationStack = menu.getSlot(destinationSlotIndex).getItem();
-                    Kit.ItemDescriptor destinationDescriptor = (Kit.ItemDescriptor) profileEntry.getValue();
+                    Kit.ItemDescriptor destinationDescriptor = profileEntry.getValue();
                     if (!destinationDescriptor.matches(destinationStack)) {
                         Item destinationItem = destinationStack.getItem();
                         if (!ItemUtils.isShulkerBox(destinationItem) || !(menu instanceof ShulkerBoxMenu)) {
@@ -304,7 +304,7 @@ public class ChestStealerModule extends Module {
                             ItemStack transferredStack = sourceSlot.getItem();
                             this.recordTransferAnimation(sourceSlot, destinationSlot, transferredStack);
                             if (hotbarSwap) {
-                                Integer hotbarKey = (Integer) profileEntry.getKey();
+                                Integer hotbarKey = profileEntry.getKey();
                                 int hotbarButton = hotbarKey;
                                 ClickType swapType = ClickType.SWAP;
                                 InventoryUtils.clickSlot(sourceSlotIndex, hotbarButton, swapType);
@@ -517,7 +517,7 @@ public class ChestStealerModule extends Module {
                 return capacitiesByStack;
             }
             int candidateSlotIndex = relativeSlotIndex + startSlot;
-            NonNullList slots = ClientAccess.evernightMinecraft.player.containerMenu.slots;
+            NonNullList<Slot> slots = ClientAccess.evernightMinecraft.player.containerMenu.slots;
             if (candidateSlotIndex < slots.size()) {
                 int menuSlotIndex = startSlot + relativeSlotIndex;
                 ItemStack stack = ClientAccess.evernightMinecraft.player.containerMenu.getSlot(menuSlotIndex).getItem();
@@ -759,25 +759,25 @@ public class ChestStealerModule extends Module {
         for (int relativeSlotIndex = startSlot; relativeSlotIndex < startSlot + slotCount; relativeSlotIndex++) {
             if (!this.isSlotCoolingDown(relativeSlotIndex)) {
                 ItemStack sourceStack = menu.getSlot(relativeSlotIndex).getItem();
-                Iterator profileEntries = profile.getItemsBySlot().entrySet().iterator();
+                Iterator<Entry<Integer, Kit.ItemDescriptor>> profileEntries = profile.getItemsBySlot().entrySet().iterator();
                 while (profileEntries.hasNext()) {
-                    Entry profileEntry = (Entry) profileEntries.next();
-                    if (((Kit.ItemDescriptor) profileEntry.getValue()).matches(sourceStack)) {
-                        boolean hotbarDestination = (((Integer) profileEntry.getKey())) < 9;
+                    Entry<Integer, Kit.ItemDescriptor> profileEntry = profileEntries.next();
+                    if (profileEntry.getValue().matches(sourceStack)) {
+                        boolean hotbarDestination = profileEntry.getKey() < 9;
                         int destinationOffset;
                         if (hotbarDestination) {
-                            destinationOffset = (((Integer) profileEntry.getKey())) + 27;
+                            destinationOffset = profileEntry.getKey() + 27;
                         } else {
-                            destinationOffset = (((Integer) profileEntry.getKey())) - (9);
+                            destinationOffset = profileEntry.getKey() - (9);
                         }
                         int destinationSlotIndex = slotCount + destinationOffset;
                         if (!this.isSlotCoolingDown(destinationSlotIndex)) {
                             ItemStack destinationStack = menu.getSlot(destinationSlotIndex).getItem();
-                            Kit.ItemDescriptor destinationDescriptor = (Kit.ItemDescriptor) profileEntry.getValue();
+                            Kit.ItemDescriptor destinationDescriptor = profileEntry.getValue();
                             if (!destinationDescriptor.matches(destinationStack)) {
                                 Item destinationItem = destinationStack.getItem();
                                 if (!ItemUtils.isShulkerBox(destinationItem)) {
-                                    if (((Kit.ItemDescriptor) profileEntry.getValue()).itemId() != 0) {
+                                    if (profileEntry.getValue().itemId() != 0) {
                                         return true;
                                     }
                                 }

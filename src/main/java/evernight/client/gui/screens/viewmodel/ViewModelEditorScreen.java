@@ -196,7 +196,7 @@ public final class ViewModelEditorScreen extends ClientScreen {
         float screenHeight = ClientAccess.evernightMinecraft.getWindow().getScreenHeight();
         RenderUtils.INSTANCE.fillRect(poseStack, screenWidth / 2.0F - 1.0F, 0.0F, screenWidth / 2.0F
                 + 1.0F, 48.0F, OVERLAY_COLOR);
-        List instructions = List.of(
+        List<String> instructions = List.of(
                 Translations.ui("gui.Left Click - Rotate"),
                 Translations.ui("gui.Right Click - Move"),
                 Translations.ui("gui.Middle Click - Scale"),
@@ -209,8 +209,7 @@ public final class ViewModelEditorScreen extends ClientScreen {
                 Translations.ui("gui.Delete - Reset to defaults")
         );
         int textY = 2;
-        for (Object instructionObject : instructions) {
-            String instruction = (String) instructionObject;
+        for (String instruction : instructions) {
             float textWidth = FontRenderer.INSTANCE.getWidth(instruction);
             FontRenderer.INSTANCE.drawWithShadow(poseStack, instruction, (screenWidth - textWidth)
                     / 2.0F, (50) + textY, ColorUtils.withAlpha(Color.white, 180));

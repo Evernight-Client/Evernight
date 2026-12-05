@@ -104,10 +104,10 @@ public class SkeletonModule extends Module {
             Color color = this.colorSetting.getValue();
             Vec3 relativePosition = this.getCameraRelativePosition(player, partialTick);
             EntityRenderDispatcher selectedDispatcher = ClientAccess.evernightMinecraft.getEntityRenderDispatcher();
-            AvatarRenderer renderer = (AvatarRenderer) selectedDispatcher.getRenderer(player);
-            PlayerModel model = (PlayerModel) renderer.getModel();
+            AvatarRenderer<AbstractClientPlayer> renderer = selectedDispatcher.getPlayerRenderer(player);
+            PlayerModel model = renderer.getModel();
             float statePartialTick = event.getPartialTick();
-            AvatarRenderState renderState = (AvatarRenderState) renderer.createRenderState(player, statePartialTick);
+            AvatarRenderState renderState = renderer.createRenderState(player, statePartialTick);
             model.setupAnim(renderState);
             float bodyYaw = renderState.bodyRot;
             float targetSwimPitch;

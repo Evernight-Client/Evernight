@@ -1,7 +1,6 @@
 package evernight.client.modules.render.VaultESP;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import evernight.client.ClientAccess;
 import evernight.client.events.core.EventHandler;
 import evernight.client.events.network.MinecraftDisconnectEvent;
 import evernight.client.events.network.MultiPlayerGameModeUseItemOnEvent;

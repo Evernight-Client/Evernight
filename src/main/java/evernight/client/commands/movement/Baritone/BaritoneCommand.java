@@ -33,6 +33,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class BaritoneCommand extends Command {
     private static final String COMPLETION_PREFIX = "#";
@@ -55,10 +56,10 @@ public final class BaritoneCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder root) {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> root) {
         StringArgumentType argumentType = StringArgumentType.greedyString();
-        RequiredArgumentBuilder commandArgument = Command.argument("command", argumentType);
-        SuggestionProvider<Object> suggestionProvider = (context, builder) -> {
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> commandArgument = Command.argument("command", argumentType);
+        SuggestionProvider<SharedSuggestionProvider> suggestionProvider = (context, builder) -> {
             if (!ClientContext.baritoneBridge.isAvailable()) {
                 return builder.buildFuture();
             }
@@ -96,7 +97,7 @@ public final class BaritoneCommand extends Command {
             }
         };
         commandArgument = commandArgument.suggests(suggestionProvider);
-        com.mojang.brigadier.Command<Object> commandAction = context -> {
+        com.mojang.brigadier.Command<SharedSuggestionProvider> commandAction = context -> {
             if (!ClientContext.baritoneBridge.isAvailable()) {
                 ChatUtils.printChat(Component.literal(Translations.ui("commands.Baritone.NotInstalled")), ChatUtils.DEFAULT_SIGNATURE);
                 return 0;
@@ -132,7 +133,7 @@ public final class BaritoneCommand extends Command {
                 return 1;
             }
         };
-        ArgumentBuilder commandWithAction = commandArgument.executes(commandAction);
+        ArgumentBuilder<SharedSuggestionProvider, ?> commandWithAction = commandArgument.executes(commandAction);
         root.then(commandWithAction);
     }
 

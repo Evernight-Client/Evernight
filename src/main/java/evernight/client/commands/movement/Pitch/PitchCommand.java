@@ -14,6 +14,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
 import evernight.client.commands.arguments.RelativeFloatArgument;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class PitchCommand extends Command {
     public PitchCommand() {
@@ -21,11 +22,11 @@ public final class PitchCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder builder) {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
         String rotationArgumentName = "pitch";
         RelativeFloatArgument argumentType = RelativeFloatArgument.relativeFloatArg();
-        RequiredArgumentBuilder argumentBuilder = Command.argument(rotationArgumentName, argumentType);
-        com.mojang.brigadier.Command<Object> rotationAction = commandContext -> {
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> argumentBuilder = Command.argument(rotationArgumentName, argumentType);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> rotationAction = commandContext -> {
             RelativeFloatArgument.RelativeFloat argument = commandContext.getArgument("pitch", RelativeFloatArgument.RelativeFloat.class);
             float pitch = argument.value();
             if (argument.relative()) {
@@ -42,7 +43,7 @@ public final class PitchCommand extends Command {
             ChatUtils.printChat(message, signature);
             return 1;
         };
-        ArgumentBuilder rotation = argumentBuilder.executes(rotationAction);
+        ArgumentBuilder<SharedSuggestionProvider, ?> rotation = argumentBuilder.executes(rotationAction);
         builder.then(rotation);
     }
 }

@@ -34,8 +34,8 @@ public final class KitRegistry extends evernight.client.managers.registry.Regist
         DataComponentType<PotionContents> potionContentsType = DataComponents.POTION_CONTENTS;
         PotionContents potionContents = stack.get(potionContentsType);
         if (potionContents != null) {
-            ArrayList effectSignatures = new ArrayList();
-            Consumer effectConsumer = (java.util.function.Consumer<net.minecraft.world.effect.MobEffectInstance>) (effect -> {
+            ArrayList<String> effectSignatures = new ArrayList<>();
+            Consumer<net.minecraft.world.effect.MobEffectInstance> effectConsumer = (effect -> {
                 String descriptionId = effect.getDescriptionId();
                 int displayedAmplifier = effect.getAmplifier() + 1;
                 effectSignatures.add(descriptionId + " " + displayedAmplifier);
@@ -75,19 +75,19 @@ public final class KitRegistry extends evernight.client.managers.registry.Regist
         if (root.has("current")) {
             this.setCurrentKitName(root.get("current").getAsString());
         }
-        Iterator kitEntries = root.entrySet().iterator();
+        Iterator<Entry<String, JsonElement>> kitEntries = root.entrySet().iterator();
         while (kitEntries.hasNext()) {
-            Entry kitEntry = (Entry) kitEntries.next();
-            JsonElement kitJsonForCheck = (JsonElement) kitEntry.getValue();
+            Entry<String, JsonElement> kitEntry = kitEntries.next();
+            JsonElement kitJsonForCheck = kitEntry.getValue();
             if (!kitJsonForCheck.isJsonArray()) {
                 continue;
             }
-            Kit kit = new Kit((String) kitEntry.getKey());
-            JsonElement kitJson = (JsonElement) kitEntry.getValue();
+            Kit kit = new Kit(kitEntry.getKey());
+            JsonElement kitJson = kitEntry.getValue();
             JsonArray itemArray = kitJson.getAsJsonArray();
-            Iterator items = itemArray.iterator();
+            Iterator<JsonElement> items = itemArray.iterator();
             while (items.hasNext()) {
-                JsonElement itemJson = (JsonElement) items.next();
+                JsonElement itemJson = items.next();
                 if (!itemJson.isJsonObject()) {
                     continue;
                 }
@@ -103,9 +103,9 @@ public final class KitRegistry extends evernight.client.managers.registry.Regist
                             loadedItemId = itemObject.get("id").getAsInt();
                         } catch (NumberFormatException nonNumericItemId) {
                             String itemIdentifier = itemObject.get("id").getAsString();
-                            DefaultedRegistry itemRegistry = BuiltInRegistries.ITEM;
+                            DefaultedRegistry<Item> itemRegistry = BuiltInRegistries.ITEM;
                             Identifier parsedIdentifier = Identifier.parse(itemIdentifier);
-                            Item resolvedItem = (Item) itemRegistry.getValue(parsedIdentifier);
+                            Item resolvedItem = itemRegistry.getValue(parsedIdentifier);
                             loadedItemId = Item.getId(resolvedItem);
                         }
                         String potionSignature = null;
@@ -121,7 +121,7 @@ public final class KitRegistry extends evernight.client.managers.registry.Regist
                     }
                 }
                 if (descriptor != null) {
-                    Map itemsBySlot = kit.getItemsBySlot();
+                    Map<Integer, Kit.ItemDescriptor> itemsBySlot = kit.getItemsBySlot();
                     int slot = slotObject.get("slot").getAsInt();
                     itemsBySlot.put(slot, descriptor);
                 }
@@ -145,8 +145,8 @@ public final class KitRegistry extends evernight.client.managers.registry.Regist
                 JsonObject itemObject = new JsonObject();
                 int itemId = descriptor.itemId();
                 Item item = Item.byId(itemId);
-                Optional itemResourceKey = BuiltInRegistries.ITEM.getResourceKey(item);
-                itemResourceKey.ifPresent((Consumer<ResourceKey>) resourceKey -> {
+                Optional<ResourceKey<Item>> itemResourceKey = BuiltInRegistries.ITEM.getResourceKey(item);
+                itemResourceKey.ifPresent((Consumer<ResourceKey<Item>>) resourceKey -> {
                     Identifier identifier = resourceKey.identifier();
                     String identifierText = identifier.toString();
                     itemObject.addProperty("id", identifierText);
@@ -177,10 +177,10 @@ public final class KitRegistry extends evernight.client.managers.registry.Regist
         int slot = 0;
         LocalPlayer player = ClientAccess.evernightMinecraft.player;
         Inventory inventory = player.getInventory();
-        NonNullList inventoryItems = inventory.getNonEquipmentItems();
-        for (Iterator stacks = inventoryItems.iterator(); stacks.hasNext(); slot++) {
-            ItemStack stack = (ItemStack) stacks.next();
-            Map itemsBySlot = kit.getItemsBySlot();
+        NonNullList<ItemStack> inventoryItems = inventory.getNonEquipmentItems();
+        for (Iterator<ItemStack> stacks = inventoryItems.iterator(); stacks.hasNext(); slot++) {
+            ItemStack stack = stacks.next();
+            Map<Integer, Kit.ItemDescriptor> itemsBySlot = kit.getItemsBySlot();
             Integer boxedSlot = slot;
             itemsBySlot.put(boxedSlot, new Kit.ItemDescriptor(capturedItemId(stack), getPotionSignature(stack)));
         }

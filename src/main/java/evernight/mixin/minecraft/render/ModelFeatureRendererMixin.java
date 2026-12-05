@@ -19,9 +19,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class ModelFeatureRendererMixin {
     @Inject(method = "renderModel", at = @At("HEAD"))
     private void postBeforeEntityModelRender(
-            ModelSubmit submission, RenderType renderType, VertexConsumer vertices, OutlineBufferSource outlineBuffers, BufferSource buffers, CallbackInfo callback
+            ModelSubmit<?> submission, RenderType renderType, VertexConsumer vertices, OutlineBufferSource outlineBuffers, BufferSource buffers, CallbackInfo callback
     ) {
-        if (submission.model() instanceof EntityModel entityModel) {
+        if (submission.model() instanceof EntityModel<?> entityModel) {
             ModelFeatureRendererRenderModelEvent event = new ModelFeatureRendererRenderModelEvent(entityModel, EventStage.Pre);
             ClientAccess.eventBus.post(event);
         }
@@ -29,9 +29,9 @@ public class ModelFeatureRendererMixin {
 
     @Inject(method = "renderModel", at = @At("RETURN"))
     private void postAfterEntityModelRender(
-            ModelSubmit submission, RenderType renderType, VertexConsumer vertices, OutlineBufferSource outlineBuffers, BufferSource buffers, CallbackInfo callback
+            ModelSubmit<?> submission, RenderType renderType, VertexConsumer vertices, OutlineBufferSource outlineBuffers, BufferSource buffers, CallbackInfo callback
     ) {
-        if (submission.model() instanceof EntityModel entityModel) {
+        if (submission.model() instanceof EntityModel<?> entityModel) {
             ModelFeatureRendererRenderModelEvent event = new ModelFeatureRendererRenderModelEvent(entityModel, EventStage.Post);
             ClientAccess.eventBus.post(event);
         }

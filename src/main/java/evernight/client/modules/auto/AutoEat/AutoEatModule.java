@@ -70,7 +70,7 @@ public class AutoEatModule extends Module {
 
     public AutoEatModule() {
         super("AutoEat", ModuleCategory.AUTO);
-        DefaultedRegistry itemRegistry = CustomItemRegistries.foodItems;
+        DefaultedRegistry<Item> itemRegistry = CustomItemRegistries.foodItems;
         Item[] defaultItems = new Item[]{Items.GOLDEN_APPLE, Items.ENCHANTED_GOLDEN_APPLE};
         this.itemsSetting = this.add(new RegistrySetSetting<>("Items", itemRegistry, defaultItems));
         this.modeSetting = this.add(new EnumSetting<>("Mode", ListFilterMode.ANY));

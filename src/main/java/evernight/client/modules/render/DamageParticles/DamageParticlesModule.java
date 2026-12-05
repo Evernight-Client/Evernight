@@ -181,7 +181,7 @@ public class DamageParticlesModule extends Module implements ClientAccess {
             int argb = ((Math.round(alpha * 255.0F) & 0xFF) << 24) | (popup.color() & 0xFFFFFF);
             poses.pushPose();
             try {
-                poses.translate((float) (this.projected.x - textWidth * 0.5F), (float) this.projected.y, 0.0F);
+                poses.translate(this.projected.x - textWidth * 0.5F, this.projected.y, 0.0F);
                 poses.scale(scale, scale, 1.0F);
                 FontRenderer.INSTANCE.drawWithShadow(poses, Component.literal(popup.text()), 0.0F, 0.0F, argb);
             } finally {

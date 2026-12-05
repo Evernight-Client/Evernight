@@ -22,7 +22,7 @@ public class MaterialMixin {
     private Identifier atlasLocation;
 
     @Inject(method = "renderType", at = @At("HEAD"), cancellable = true)
-    private void applyTranslucentHandMaterial(Function renderTypeFactory, CallbackInfoReturnable<RenderType> callback) {
+    private void applyTranslucentHandMaterial(Function<Identifier, RenderType> renderTypeFactory, CallbackInfoReturnable<RenderType> callback) {
         if (MixinModuleRefs.noRender.getHandOpacity() != 1.0F && RenderUtils.getRenderColor()[3] != 255) {
             callback.setReturnValue(RenderTypes.entityTranslucent(this.atlasLocation));
             callback.cancel();

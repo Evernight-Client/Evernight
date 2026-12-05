@@ -18,6 +18,7 @@ import java.util.List;
 import evernight.client.commands.arguments.ChatFilterArgumentType;
 import evernight.client.commands.arguments.FancyStringArgument;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class ChatfilterCommand extends Command {
     public ChatfilterCommand() {
@@ -25,21 +26,21 @@ public final class ChatfilterCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder commandBuilder) {
-        LiteralArgumentBuilder branchBuilder = Command.literal("add");
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> commandBuilder) {
+        LiteralArgumentBuilder<SharedSuggestionProvider> branchBuilder = Command.literal("add");
         FancyStringArgument idTypeArgument = FancyStringArgument.fancyString();
-        RequiredArgumentBuilder idArgument = Command.argument("id", idTypeArgument);
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> idArgument = Command.argument("id", idTypeArgument);
         StringArgumentType filterTypeArgument = StringArgumentType.greedyString();
-        RequiredArgumentBuilder filterBuilder = Command.argument("filter", filterTypeArgument);
-        com.mojang.brigadier.Command<Object> addCommand = addContext -> {
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> filterBuilder = Command.argument("filter", filterTypeArgument);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> addCommand = addContext -> {
             Class<String> idType = String.class;
             String idKey = "id";
-            CommandContext idContext = addContext;
-            String filterId = (String) (idContext.getArgument(idKey, idType));
+            CommandContext<SharedSuggestionProvider> idContext = addContext;
+            String filterId = (idContext.getArgument(idKey, idType));
             Class<String> filterType = String.class;
             String filterKey = "filter";
-            CommandContext filterContext = addContext;
-            String filterText = (String) (filterContext.getArgument(filterKey, filterType));
+            CommandContext<SharedSuggestionProvider> filterContext = addContext;
+            String filterText = (filterContext.getArgument(filterKey, filterType));
             ChatFilterRegistry registryCapture = ClientContext.chatFilterRegistry;
             String capturedFilterId = filterId;
             ChatFilterRegistry containsRegistry = registryCapture;
@@ -61,18 +62,18 @@ public final class ChatfilterCommand extends Command {
             }
             return 1;
         };
-        ArgumentBuilder filterArgumentBranch = filterBuilder.executes(addCommand);
-        ArgumentBuilder addArguments = idArgument.then(filterArgumentBranch);
-        ArgumentBuilder addBranch = branchBuilder.then(addArguments);
-        LiteralArgumentBuilder parentBuilder = (LiteralArgumentBuilder) commandBuilder.then(addBranch);
+        ArgumentBuilder<SharedSuggestionProvider, ?> filterArgumentBranch = filterBuilder.executes(addCommand);
+        ArgumentBuilder<SharedSuggestionProvider, ?> addArguments = idArgument.then(filterArgumentBranch);
+        ArgumentBuilder<SharedSuggestionProvider, ?> addBranch = branchBuilder.then(addArguments);
+        LiteralArgumentBuilder<SharedSuggestionProvider> parentBuilder = commandBuilder.then(addBranch);
         branchBuilder = Command.literal("remove");
         ChatFilterArgumentType entryTypeArgument = new ChatFilterArgumentType();
-        RequiredArgumentBuilder removeArgument = Command.argument("id", entryTypeArgument);
-        com.mojang.brigadier.Command<Object> removeCommand = removeContext -> {
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> removeArgument = Command.argument("id", entryTypeArgument);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> removeCommand = removeContext -> {
             Class<ChatFilterEntry> entryType = ChatFilterEntry.class;
             String entryKey = "id";
-            CommandContext entryContext = removeContext;
-            ChatFilterEntry selectedEntry = (ChatFilterEntry) (entryContext.getArgument(entryKey, entryType));
+            CommandContext<SharedSuggestionProvider> entryContext = removeContext;
+            ChatFilterEntry selectedEntry = (entryContext.getArgument(entryKey, entryType));
             ChatFilterEntry entryToRemove = selectedEntry;
             ChatFilterRegistry removeRegistry = ClientContext.chatFilterRegistry;
             removeRegistry.remove(entryToRemove);
@@ -84,11 +85,11 @@ public final class ChatfilterCommand extends Command {
             ChatUtils.printChat(removedMessage, removedSignature);
             return 1;
         };
-        ArgumentBuilder removeArgumentBranch = removeArgument.executes(removeCommand);
-        ArgumentBuilder removeBranch = branchBuilder.then(removeArgumentBranch);
-        parentBuilder = (LiteralArgumentBuilder) parentBuilder.then(removeBranch);
-        LiteralArgumentBuilder listBuilder = Command.literal("list");
-        com.mojang.brigadier.Command<Object> listCommand = listContext -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> removeArgumentBranch = removeArgument.executes(removeCommand);
+        ArgumentBuilder<SharedSuggestionProvider, ?> removeBranch = branchBuilder.then(removeArgumentBranch);
+        parentBuilder = parentBuilder.then(removeBranch);
+        LiteralArgumentBuilder<SharedSuggestionProvider> listBuilder = Command.literal("list");
+        com.mojang.brigadier.Command<SharedSuggestionProvider> listCommand = listContext -> {
             Object[] countMessageArgumentArray = new Object[1];
             ChatFilterRegistry countRegistryCapture = ClientContext.chatFilterRegistry;
             int filterCount = countRegistryCapture.size();
@@ -99,10 +100,10 @@ public final class ChatfilterCommand extends Command {
             ChatUtils.printChat(countMessage, countSignature);
             int rowSignatureId = -3469852;
             ChatFilterRegistry listRegistryCapture = ClientContext.chatFilterRegistry;
-            List filterDescriptions = listRegistryCapture.describeFilters();
-            Iterator descriptionIterator = filterDescriptions.iterator();
+            List<String> filterDescriptions = listRegistryCapture.describeFilters();
+            Iterator<String> descriptionIterator = filterDescriptions.iterator();
             while (descriptionIterator.hasNext()) {
-                String description = (String) descriptionIterator.next();
+                String description = descriptionIterator.next();
                 Component descriptionMessage = Component.nullToEmpty(description);
                 rowSignatureId++;
                 MessageSignature descriptionSignature = ChatUtils.createSignature(rowSignatureId);
@@ -110,7 +111,7 @@ public final class ChatfilterCommand extends Command {
             }
             return 1;
         };
-        ArgumentBuilder listBranch = listBuilder.executes(listCommand);
+        ArgumentBuilder<SharedSuggestionProvider, ?> listBranch = listBuilder.executes(listCommand);
         parentBuilder.then(listBranch);
     }
 }

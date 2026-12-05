@@ -1,7 +1,6 @@
 package evernight.client.modules.render.Tooltips;
 
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.DataResult.Success;
 import evernight.client.ClientAccess;
 import evernight.client.ClientContext;
 import evernight.client.gui.screens.misc.ShulkerPreviewScreen;
@@ -41,6 +40,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ShulkerBoxMenu;
 import net.minecraft.world.inventory.Slot;
@@ -118,7 +118,7 @@ public class TooltipsModule extends Module {
         }
         Boolean bundlesEnabled = this.bundleContentSetting.getValue();
         if (bundlesEnabled) {
-            TagKey bundleTag = ItemTags.BUNDLES;
+            TagKey<Item> bundleTag = ItemTags.BUNDLES;
             return stack.is(bundleTag);
         }
         return false;
@@ -262,7 +262,7 @@ public class TooltipsModule extends Module {
                         Iterator<Occupant> beeIterator = occupants.iterator();
                         while (beeIterator.hasNext()) {
                             Occupant beeOccupant = beeIterator.next();
-                            TypedEntityData entityData = beeOccupant.entityData();
+                            TypedEntityData<EntityType<?>> entityData = beeOccupant.entityData();
                             CompoundTag beeTag = entityData.copyTagWithoutId();
                             // 1.21.x stores the bee's flower position under "flower_pos".
                             String flowerCheckKey = "flower_pos";
@@ -286,11 +286,12 @@ public class TooltipsModule extends Module {
                     CountingDataOutput counter = new CountingDataOutput();
                     Provider tooltipRegistries = ClientAccess.evernightMinecraft.player.registryAccess();
                     NbtOps tooltipNbtOps = NbtOps.INSTANCE;
-                    RegistryOps registryOps = tooltipRegistries.createSerializationContext(tooltipNbtOps);
+                    RegistryOps<Tag> registryOps = tooltipRegistries.createSerializationContext(tooltipNbtOps);
                     Codec<ItemStack> itemCodec = ItemStack.CODEC;
-                    if (itemCodec.encodeStart(registryOps, hoveredStack) instanceof Success encodedItem) {
+                    Optional<Tag> encodedItem = itemCodec.encodeStart(registryOps, hoveredStack).result();
+                    if (encodedItem.isPresent()) {
                         try {
-                            Tag serializedItem = (Tag) encodedItem.value();
+                            Tag serializedItem = encodedItem.get();
                             serializedItem.write(counter);
                             long serializedBytes = counter.getByteCount();
                             String formattedSize = this.formatSize(serializedBytes);
@@ -370,7 +371,7 @@ public class TooltipsModule extends Module {
     private void readLegacyContainerItems(ItemStack stack, List<ItemStack> slots) {
         LocalPlayer player = ClientAccess.evernightMinecraft.player;
         Provider registries = player.registryAccess();
-        RegistryOps registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
+        RegistryOps<Tag> registryOps = registries.createSerializationContext(NbtOps.INSTANCE);
         CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
         if (customData == null) {
             return;
@@ -391,8 +392,9 @@ public class TooltipsModule extends Module {
             if (itemId.equals("minecraft:air")) {
                 continue;
             }
-            if (ItemStack.CODEC.parse(registryOps, itemTag) instanceof Success parsed) {
-                ItemStack item = (ItemStack) parsed.value();
+            Optional<ItemStack> parsedItem = ItemStack.CODEC.parse(registryOps, itemTag).result();
+            if (parsedItem.isPresent()) {
+                ItemStack item = parsedItem.get();
                 if (itemTag.contains("Count")) {
                     byte count = itemTag.getByteOr("Count", (byte) 0);
                     if (count <= 0) {

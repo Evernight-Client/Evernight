@@ -87,7 +87,7 @@ public class NukerModule extends Module {
 
     public NukerModule() {
         super("Nuker", ModuleCategory.PLAYER);
-        DefaultedRegistry blockRegistry = BuiltInRegistries.BLOCK;
+        DefaultedRegistry<Block> blockRegistry = BuiltInRegistries.BLOCK;
         Block[] defaultBlocks = new Block[0];
         this.blocksSetting = this.add(new RegistrySetSetting<>("Blocks", blockRegistry, defaultBlocks));
         NukerModeChoice defaultMode = NukerModeChoice.SHULKERS;

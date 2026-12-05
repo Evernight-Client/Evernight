@@ -15,13 +15,11 @@ import net.minecraft.client.renderer.texture.SimpleTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
-import java.nio.file.OpenOption;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -29,6 +27,8 @@ import java.util.Iterator;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
+import java.util.Set;
 
 public final class ReloadCommand extends Command {
     private static final byte[] PNG_SIGNATURE;
@@ -46,7 +46,7 @@ public final class ReloadCommand extends Command {
         PNG_SIGNATURE = signature;
     }
 
-    private CompletableFuture reloadFuture;
+    private CompletableFuture<Void> reloadFuture;
 
     public ReloadCommand() {
         super("reload");
@@ -65,9 +65,9 @@ public final class ReloadCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder commandBuilder) {
-        commandBuilder.executes((com.mojang.brigadier.Command<Object>) commandContext -> {
-                    CompletableFuture previousReload = this.reloadFuture;
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> commandBuilder) {
+        commandBuilder.executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) commandContext -> {
+                    CompletableFuture<Void> previousReload = this.reloadFuture;
                     if (!previousReload.isDone()) {
                         return 0;
                     }
@@ -100,23 +100,23 @@ public final class ReloadCommand extends Command {
         directoryManager.prepareDirectories();
         SoundManager soundManager = ClientContext.soundManager;
         soundManager.reload();
-        CompletableFuture<HashSet> textureSnapshotFuture = new CompletableFuture<>();
+        CompletableFuture<Set<Identifier>> textureSnapshotFuture = new CompletableFuture<>();
         ClientAccess.evernightMinecraft.execute(() -> {
-            HashSet mountedSnapshot = new HashSet();
-            Iterator textureIterator = ((TextureManagerAccessor) ClientAccess.evernightMinecraft.getTextureManager())
+            Set<Identifier> mountedSnapshot = new HashSet<>();
+            Iterator<Identifier> textureIterator = ((TextureManagerAccessor) ClientAccess.evernightMinecraft.getTextureManager())
                     .getAllTextures().keySet().iterator();
             while (textureIterator.hasNext()) {
-                Identifier texture = (Identifier) textureIterator.next();
+                Identifier texture = textureIterator.next();
                 if (texture.getNamespace().equals("evernight-mount")) {
                     mountedSnapshot.add(texture);
                 }
             }
             textureSnapshotFuture.complete(mountedSnapshot);
         });
-        HashSet mountedTextures = textureSnapshotFuture.join();
-        Iterator textures = mountedTextures.iterator();
+        Set<Identifier> mountedTextures = textureSnapshotFuture.join();
+        Iterator<Identifier> textures = mountedTextures.iterator();
         while (textures.hasNext()) {
-            Identifier mountedTexture = (Identifier) textures.next();
+            Identifier mountedTexture = textures.next();
             Path dataDirectory = ConfigurationManager.ROOT_DIRECTORY;
             Path imagePath = dataDirectory.resolve(mountedTexture.getPath());
             try {

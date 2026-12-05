@@ -120,30 +120,30 @@ public final class ModuleCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder builder) {
-        ArgumentType stateArgumentType = BoolArgumentType.bool();
-        RequiredArgumentBuilder stateSuggestionsBuilder = Command.argument("state", stateArgumentType);
-        SuggestionProvider<Object> stateSuggestions = (suggestionContext, suggestionBuilder) -> {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+        ArgumentType<?> stateArgumentType = BoolArgumentType.bool();
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> stateSuggestionsBuilder = Command.argument("state", stateArgumentType);
+        SuggestionProvider<SharedSuggestionProvider> stateSuggestions = (suggestionContext, suggestionBuilder) -> {
             return suggestionBuilder.buildFuture();
         };
-        ArgumentBuilder stateActionBuilder = stateSuggestionsBuilder.suggests(stateSuggestions);
-        com.mojang.brigadier.Command<Object> stateAction = stateContext -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> stateActionBuilder = stateSuggestionsBuilder.suggests(stateSuggestions);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> stateAction = stateContext -> {
             Module moduleForStateChange = this.module;
             Boolean requestedState = stateContext.getArgument("state", Boolean.class);
             boolean stateToSet = requestedState;
             moduleForStateChange.setToggled(stateToSet);
             return 1;
         };
-        ArgumentBuilder stateArgument = stateActionBuilder.executes(stateAction);
-        LiteralArgumentBuilder rootWithState = (LiteralArgumentBuilder) builder.then(stateArgument);
-        ArgumentType settingArgumentType = new ModuleSettingArgumentType(this.module);
-        RequiredArgumentBuilder settingArgument = Command.argument("setting", settingArgumentType);
+        ArgumentBuilder<SharedSuggestionProvider, ?> stateArgument = stateActionBuilder.executes(stateAction);
+        LiteralArgumentBuilder<SharedSuggestionProvider> rootWithState = builder.then(stateArgument);
+        ArgumentType<?> settingArgumentType = new ModuleSettingArgumentType(this.module);
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> settingArgument = Command.argument("setting", settingArgumentType);
         String[] clearAliases = new String[1];
         clearAliases[0] = "clear";
-        RequiredArgumentBuilder clearSuggestionsBuilder = Command.aliasedLiteral(clearAliases);
-        SuggestionProvider<Object> clearSuggestions = this::suggestClearOperation;
-        ArgumentBuilder clearActionBuilder = clearSuggestionsBuilder.suggests(clearSuggestions);
-        com.mojang.brigadier.Command<Object> clearAction = clearContext -> {
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> clearSuggestionsBuilder = Command.aliasedLiteral(clearAliases);
+        SuggestionProvider<SharedSuggestionProvider> clearSuggestions = this::suggestClearOperation;
+        ArgumentBuilder<SharedSuggestionProvider, ?> clearActionBuilder = clearSuggestionsBuilder.suggests(clearSuggestions);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> clearAction = clearContext -> {
             Module moduleForLookup = this.module;
             Setting<?> setting = ModuleSettingArgumentType.getSetting(clearContext, moduleForLookup, "setting");
             if (setting instanceof SetSetting<?> setSetting) {
@@ -173,22 +173,22 @@ public final class ModuleCommand extends Command {
             }
             return 1;
         };
-        ArgumentBuilder clearSettingBranch = clearActionBuilder.executes(clearAction);
-        settingArgument = (RequiredArgumentBuilder) settingArgument.then(clearSettingBranch);
-        ArgumentType valueArgumentType = new SettingValueArgument(this.module, "setting");
-        ArgumentBuilder valueActionBuilder = Command.argument("value", valueArgumentType);
-        com.mojang.brigadier.Command<Object> valueAction = valueContext -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> clearSettingBranch = clearActionBuilder.executes(clearAction);
+        settingArgument = settingArgument.then(clearSettingBranch);
+        ArgumentType<?> valueArgumentType = new SettingValueArgument(this.module, "setting");
+        ArgumentBuilder<SharedSuggestionProvider, ?> valueActionBuilder = Command.argument("value", valueArgumentType);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> valueAction = valueContext -> {
             Module moduleForLookup = this.module;
             Setting<?> setting = ModuleSettingArgumentType.getSetting(valueContext, moduleForLookup, "setting");
             String requestedValue = valueContext.getArgument("value", String.class);
             try {
                 ChatFormatting changeFormatting = null;
                 if (setting instanceof RegistrySetSetting<?> registrySetSetting) {
-                    Registry registry = registrySetSetting.getRegistry();
+                    Registry<?> registry = registrySetSetting.getRegistry();
                     RegistryGroupMatcher registryMatcher = RegistryGroupMatcher.forRegistry(registry);
-                    Collection matchingEntries = registryMatcher.getGroupEntries(requestedValue);
+                    Collection<?> matchingEntries = registryMatcher.getGroupEntries(requestedValue);
                     if (!matchingEntries.isEmpty()) {
-                        Stream matchingEntryStream = matchingEntries.stream();
+                        Stream<NamedRegistryEntry> matchingEntryStream = matchingEntries.stream().map(entry -> (NamedRegistryEntry) entry);
                         Predicate<NamedRegistryEntry> registryEntriesPresent = entry -> {
                             String entryName = entry.name();
                             return registrySetSetting.containsParsedEntry(entryName);
@@ -198,14 +198,14 @@ public final class ModuleCommand extends Command {
                                 String entryName = entry.name();
                                 registrySetSetting.removeParsedEntry(entryName);
                             };
-                            matchingEntries.forEach(removeRegistryEntries);
+                            matchingEntries.forEach(entry -> removeRegistryEntries.accept((NamedRegistryEntry) entry));
                             changeFormatting = ChatFormatting.RED;
                         } else {
                             Consumer<NamedRegistryEntry> addRegistryEntries = entry -> {
                                 String entryName = entry.name();
                                 registrySetSetting.addParsedEntry(entryName);
                             };
-                            matchingEntries.forEach(addRegistryEntries);
+                            matchingEntries.forEach(entry -> addRegistryEntries.accept((NamedRegistryEntry) entry));
                             changeFormatting = ChatFormatting.GREEN;
                         }
                     }
@@ -257,18 +257,18 @@ public final class ModuleCommand extends Command {
             }
             return 1;
         };
-        ArgumentBuilder valueSettingBranch = valueActionBuilder.executes(valueAction);
-        settingArgument = (RequiredArgumentBuilder) settingArgument.then(valueSettingBranch);
-        ArgumentBuilder resetSettingActionBuilder = Command.literal("reset");
-        com.mojang.brigadier.Command<Object> resetSettingAction = resetSettingContext -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> valueSettingBranch = valueActionBuilder.executes(valueAction);
+        settingArgument = settingArgument.then(valueSettingBranch);
+        ArgumentBuilder<SharedSuggestionProvider, ?> resetSettingActionBuilder = Command.literal("reset");
+        com.mojang.brigadier.Command<SharedSuggestionProvider> resetSettingAction = resetSettingContext -> {
             Module moduleForLookup = this.module;
             Setting<?> setting = ModuleSettingArgumentType.getSetting(resetSettingContext, moduleForLookup, "setting");
             setting.reset();
             return 1;
         };
-        ArgumentBuilder resetSettingBranch = resetSettingActionBuilder.executes(resetSettingAction);
-        ArgumentBuilder querySettingActionBuilder = settingArgument.then(resetSettingBranch);
-        com.mojang.brigadier.Command<Object> querySettingAction = querySettingContext -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> resetSettingBranch = resetSettingActionBuilder.executes(resetSettingAction);
+        ArgumentBuilder<SharedSuggestionProvider, ?> querySettingActionBuilder = settingArgument.then(resetSettingBranch);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> querySettingAction = querySettingContext -> {
             Module moduleForLookup = this.module;
             Setting<?> setting = ModuleSettingArgumentType.getSetting(querySettingContext, moduleForLookup, "setting");
             Module moduleForName = this.module;
@@ -291,21 +291,21 @@ public final class ModuleCommand extends Command {
             ChatUtils.printChat(queryMessage, queryMessageSignature);
             return 1;
         };
-        ArgumentBuilder settingQueryBranch = querySettingActionBuilder.executes(querySettingAction);
-        rootWithState = (LiteralArgumentBuilder) rootWithState.then(settingQueryBranch);
-        LiteralArgumentBuilder enabledBuilder = Command.literal("Enabled");
-        ArgumentType enabledStateArgumentType = BoolArgumentType.bool();
-        ArgumentBuilder enabledStateActionBuilder = Command.argument("state", enabledStateArgumentType);
-        com.mojang.brigadier.Command<Object> enabledStateAction = enabledContext -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> settingQueryBranch = querySettingActionBuilder.executes(querySettingAction);
+        rootWithState = rootWithState.then(settingQueryBranch);
+        LiteralArgumentBuilder<SharedSuggestionProvider> enabledBuilder = Command.literal("Enabled");
+        ArgumentType<?> enabledStateArgumentType = BoolArgumentType.bool();
+        ArgumentBuilder<SharedSuggestionProvider, ?> enabledStateActionBuilder = Command.argument("state", enabledStateArgumentType);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> enabledStateAction = enabledContext -> {
             Module moduleForStateChange = this.module;
             Boolean requestedState = enabledContext.getArgument("state", Boolean.class);
             boolean stateToSet = requestedState;
             moduleForStateChange.setToggled(stateToSet);
             return 1;
         };
-        ArgumentBuilder enabledStateArgument = enabledStateActionBuilder.executes(enabledStateAction);
-        ArgumentBuilder enabledQueryActionBuilder = enabledBuilder.then(enabledStateArgument);
-        com.mojang.brigadier.Command<Object> enabledQueryAction = queryEnabledContext -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> enabledStateArgument = enabledStateActionBuilder.executes(enabledStateAction);
+        ArgumentBuilder<SharedSuggestionProvider, ?> enabledQueryActionBuilder = enabledBuilder.then(enabledStateArgument);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> enabledQueryAction = queryEnabledContext -> {
             MutableComponent enabledMessage = Component.literal(Translations.ui("commands.Module.EnabledPrefix"));
             Module moduleForName = this.module;
             String moduleName = moduleForName.getDisplayName();
@@ -344,9 +344,9 @@ public final class ModuleCommand extends Command {
             ChatUtils.printChat(enabledMessage, enabledMessageSignature);
             return 1;
         };
-        ArgumentBuilder enabledQueryBranch = enabledQueryActionBuilder.executes(enabledQueryAction);
-        ArgumentBuilder overviewActionBuilder = rootWithState.then(enabledQueryBranch);
-        com.mojang.brigadier.Command<Object> overviewAction = overviewContext -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> enabledQueryBranch = enabledQueryActionBuilder.executes(enabledQueryAction);
+        ArgumentBuilder<SharedSuggestionProvider, ?> overviewActionBuilder = rootWithState.then(enabledQueryBranch);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> overviewAction = overviewContext -> {
             MutableComponent overviewText = Component.empty();
             MutableComponent moduleTitle = this.createModuleTitle();
             MutableComponent titleForKeybind = overviewText.append(moduleTitle);
@@ -359,15 +359,15 @@ public final class ModuleCommand extends Command {
             String keybindText = " [%s - %s]".formatted(keybindArguments);
             titleForKeybind.append(keybindText);
             Module moduleForSettings = this.module;
-            List overviewSettings = moduleForSettings.getSettings();
-            Iterator settingsIterator = overviewSettings.iterator();
+            List<Setting<?>> overviewSettings = moduleForSettings.getSettings();
+            Iterator<Setting<?>> settingsIterator = overviewSettings.iterator();
             while (settingsIterator.hasNext()) {
-                Setting<?> setting = (Setting<?>) settingsIterator.next();
+                Setting<?> setting = settingsIterator.next();
                 String settingLabel = "\n" + setting.getName() + Translations.ui("commands.Module.SettingSeparator");
                 MutableComponent settingLine = Component.literal(settingLabel);
                 switch (setting) {
                     case EnumSetting<?> enumSetting:
-                        Enum enumValue = enumSetting.getValue();
+                        Enum<?> enumValue = enumSetting.getValue();
                         String enumName = FontRenderer.capitalize(enumValue.name());
                         MutableComponent enumText = Component.literal(enumName);
                         ChatFormatting enumFormatting = ChatFormatting.GRAY;
@@ -418,22 +418,22 @@ public final class ModuleCommand extends Command {
             return 1;
         };
         overviewActionBuilder.executes(overviewAction);
-        ArgumentBuilder resetModuleActionBuilder = Command.literal("reset");
-        com.mojang.brigadier.Command<Object> resetModuleAction = resetModuleContext -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> resetModuleActionBuilder = Command.literal("reset");
+        com.mojang.brigadier.Command<SharedSuggestionProvider> resetModuleAction = resetModuleContext -> {
             Module moduleForSettings = this.module;
-            List resetSettings = moduleForSettings.getSettings();
-            Iterator settingsIterator = resetSettings.iterator();
+            List<Setting<?>> resetSettings = moduleForSettings.getSettings();
+            Iterator<Setting<?>> settingsIterator = resetSettings.iterator();
             while (settingsIterator.hasNext()) {
-                Setting<?> setting = (Setting<?>) settingsIterator.next();
+                Setting<?> setting = settingsIterator.next();
                 setting.reset();
             }
             return 1;
         };
-        ArgumentBuilder resetModuleBranch = resetModuleActionBuilder.executes(resetModuleAction);
+        ArgumentBuilder<SharedSuggestionProvider, ?> resetModuleBranch = resetModuleActionBuilder.executes(resetModuleAction);
         builder.then(resetModuleBranch);
     }
 
-    private CompletableFuture suggestClearOperation(CommandContext context, SuggestionsBuilder builder) {
+    private CompletableFuture<Suggestions> suggestClearOperation(CommandContext<SharedSuggestionProvider> context, SuggestionsBuilder builder) {
         try {
             Module moduleForLookup = this.module;
             Setting<?> setting = ModuleSettingArgumentType.getSetting(context, moduleForLookup, "setting");
@@ -460,7 +460,7 @@ public final class ModuleCommand extends Command {
             };
             text = settingColorText.withStyle(settingColorStyle);
         } else if (setting instanceof SetSetting<?> setSetting) {
-            Set setValues = setSetting.getFormattedValues();
+            Set<String> setValues = setSetting.getFormattedValues();
             MutableComponent settingSeparatorText = Component.literal(Translations.ui("commands.Module.ListSeparator"));
             UnaryOperator<Style> settingSeparatorStyle = separatorStyle -> {
                 ChatFormatting separatorFormatting = ChatFormatting.GRAY;

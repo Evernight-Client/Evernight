@@ -8,6 +8,7 @@ import evernight.client.utils.world.WorldUtils;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -23,7 +24,7 @@ final class SpeedMineRange {
             return eyePosition.distanceTo(blockCenter) <= range;
         }
         LocalPlayer scalePlayer = ClientAccess.evernightMinecraft.player;
-        Holder scaleAttribute = Attributes.SCALE;
+        Holder<Attribute> scaleAttribute = Attributes.SCALE;
         float playerScale = (float) scalePlayer.getAttributeValue(scaleAttribute);
         LocalPlayer player = ClientAccess.evernightMinecraft.player;
         Vec3 feetPosition = BoundingBoxUtils.getInterpolationBounds(player).getBottomCenter();

@@ -28,7 +28,6 @@ import evernight.client.events.player.LocalPlayerMoveEvent;
 import evernight.client.events.player.LocalPlayerPreTickEvent;
 import evernight.client.events.player.LocalPlayerSendPositionEvent;
 import evernight.client.events.player.LocalPlayerTickEvent;
-import evernight.client.utils.math.MathConstants;
 
 public class ControlElytraFlyHandler extends ElytraFlyModeHandler {
     private static ObstaclePasserModule obstaclePasserModule;

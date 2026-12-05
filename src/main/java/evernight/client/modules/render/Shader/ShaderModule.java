@@ -300,7 +300,7 @@ public class ShaderModule extends Module {
         float extractPartialTick = partialTick;
         EntityRenderState renderState = dispatcherForExtraction.extractEntity(entity, extractPartialTick);
         EntityRenderDispatcher dispatcherForRenderer = ClientAccess.evernightMinecraft.getEntityRenderDispatcher();
-        EntityRenderer entityRenderer = dispatcherForRenderer.getRenderer(renderState);
+        EntityRenderer<?, ? super EntityRenderState> entityRenderer = dispatcherForRenderer.getRenderer(renderState);
         Vec3 renderOffset = entityRenderer.getRenderOffset(renderState);
         poseStack.pushPose();
         double translatedX = relativeX + renderOffset.x;
@@ -325,8 +325,8 @@ public class ShaderModule extends Module {
     private void onWorldRender(WorldRenderEvent.Overlay event) {
         EntityCullingOverrides.disableCulling();
         (event.getPoseStack()).pushPose();
-        Supplier nameTagTargetSupplier = NameTagsModule.NAME_TAG_RENDER_TARGET;
-        RenderTarget nameTagTarget = (RenderTarget) nameTagTargetSupplier.get();
+        Supplier<RenderTarget> nameTagTargetSupplier = NameTagsModule.NAME_TAG_RENDER_TARGET;
+        RenderTarget nameTagTarget = nameTagTargetSupplier.get();
         ShaderModule.ShaderChoice shader = this.shaderSetting.getValue();
         String shaderId = shader.getId();
         ObjectArrayList<RenderTargetEntry> targetsToClear = this.renderTargets;

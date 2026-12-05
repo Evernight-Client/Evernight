@@ -28,7 +28,7 @@ public final class ComparatorInventorySortStrategy implements InventorySortStrat
 
     private final Comparator<Integer> primaryComparator;
 
-    public ComparatorInventorySortStrategy(Comparator primaryComparator) {
+    public ComparatorInventorySortStrategy(Comparator<Integer> primaryComparator) {
         this.primaryComparator = primaryComparator;
     }
 
@@ -53,11 +53,10 @@ public final class ComparatorInventorySortStrategy implements InventorySortStrat
         return tabs.size();
     }
 
-    private static InventorySortStrategy comparingStackProperty(Function property) {
-        Comparator<Integer> comparator = Comparator.comparing((Integer slotValue) -> {
-            int inventorySlot = slotValue;
-            return (Comparable) property.apply(InventorySortStrategy.getInventoryStack(inventorySlot));
-        });
+    private static <T extends Comparable<? super T>> InventorySortStrategy comparingStackProperty(
+            Function<ItemStack, T> property) {
+        Comparator<Integer> comparator = Comparator.comparing(
+                (Integer slotValue) -> property.apply(InventorySortStrategy.getInventoryStack(slotValue)));
         return new ComparatorInventorySortStrategy(comparator);
     }
 

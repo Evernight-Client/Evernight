@@ -19,6 +19,7 @@ import net.minecraft.core.Registry;
 
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -31,7 +32,7 @@ import evernight.client.settings.types.NumberSetting;
 import evernight.client.settings.types.RegistrySetSetting;
 import evernight.client.settings.types.SetSetting;
 
-public class SettingValueArgument implements ArgumentType, ClientAccess {
+public class SettingValueArgument implements ArgumentType<String>, ClientAccess {
     private final String settingArgumentName;
     private final Module module;
 
@@ -40,7 +41,7 @@ public class SettingValueArgument implements ArgumentType, ClientAccess {
         this.module = module;
     }
 
-    private static String getEnumSuggestionName(Enum value) {
+    private static String getEnumSuggestionName(Enum<?> value) {
         if (value instanceof NamedEntry namedValue) {
             String displayName = namedValue.getName();
             return displayName.toLowerCase();
@@ -63,7 +64,7 @@ public class SettingValueArgument implements ArgumentType, ClientAccess {
     }
 
     @Override
-    public CompletableFuture listSuggestions(CommandContext context, SuggestionsBuilder builder) {
+    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
         Setting<?> setting;
         try {
             Module capturedModule = this.module;
@@ -76,11 +77,10 @@ public class SettingValueArgument implements ArgumentType, ClientAccess {
             BooleanSettingArgument booleanArgument = BooleanSettingArgument.bool(booleanSetting);
             return booleanArgument.listSuggestions(context, builder);
         } else if (setting instanceof EnumSetting<?> enumSetting) {
-            Enum defaultEnumValue = enumSetting.getDefaultValue();
-            Class enumClass = defaultEnumValue.getDeclaringClass();
-            Enum[] enumConstants = (Enum[]) enumClass.getEnumConstants();
-            Stream<Enum> enumValues = Arrays.stream(enumConstants);
-            Function<Enum, String> enumNames = SettingValueArgument::getEnumSuggestionName;
+            Enum<?> defaultEnumValue = enumSetting.getDefaultValue();
+            Enum<?>[] enumConstants = defaultEnumValue.getDeclaringClass().getEnumConstants();
+            Stream<Enum<?>> enumValues = Arrays.stream(enumConstants);
+            Function<Enum<?>, String> enumNames = SettingValueArgument::getEnumSuggestionName;
             Stream<String> suggestedEnumNames = enumValues.map(enumNames);
             return SharedSuggestionProvider.suggest(suggestedEnumNames, builder);
         } else if (setting instanceof NumberSetting<?> numberSetting) {
@@ -108,19 +108,19 @@ public class SettingValueArgument implements ArgumentType, ClientAccess {
                 return numberArgument.listSuggestions(context, builder);
             }
         } else if (setting instanceof SetSetting<?> setSetting) {
-            Collection suggestedValues = setSetting.getFormattedAvailableEntries();
+            Collection<String> suggestedValues = setSetting.getFormattedAvailableEntries();
             if (setting instanceof RegistrySetSetting<?> registrySetting) {
-                Registry registry = registrySetting.getRegistry();
+                Registry<?> registry = registrySetting.getRegistry();
                 RegistryGroupMatcher registrySuggestions = RegistryGroupMatcher.forRegistry(registry);
                 if (registrySuggestions != RegistryGroupMatcher.EMPTY) {
-                    Collection groupNames = registrySuggestions.getGroupNames();
+                    Collection<String> groupNames = registrySuggestions.getGroupNames();
                     suggestedValues.addAll(groupNames);
                 }
             }
             return SharedSuggestionProvider.suggest(suggestedValues, builder);
         } else if (setting instanceof IdentifierSetting identifierSetting) {
             SoundManager capturedIdentifierRegistry = ClientContext.soundManager;
-            Collection soundIds = capturedIdentifierRegistry.getSoundIds();
+            Set<NamedIdentifier> soundIds = capturedIdentifierRegistry.getSoundIds();
             Stream<NamedIdentifier> identifiers = soundIds.stream();
             Function<NamedIdentifier, String> identifierName = identifier -> {
                 String identifierId = identifier.getCategory();

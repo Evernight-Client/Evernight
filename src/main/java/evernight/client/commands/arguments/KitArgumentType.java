@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
+import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import evernight.client.ClientContext;
 import evernight.client.managers.registry.KitRegistry;
@@ -18,14 +19,14 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 import evernight.client.commands.CommandStringReader;
 
-public class KitArgumentType implements ArgumentType {
+public class KitArgumentType implements ArgumentType<Kit> {
     @Override
     public Kit parse(StringReader reader) throws CommandSyntaxException {
         String requestedKitName = CommandStringReader.readString(reader);
         KitRegistry kitRegistry = ClientContext.kitRegistry;
-        Iterator kits = kitRegistry.getRegistry().iterator();
+        Iterator<Kit> kits = kitRegistry.getRegistry().iterator();
         while (kits.hasNext()) {
-            Kit kit = (Kit) kits.next();
+            Kit kit = kits.next();
             String kitName = kit.getName();
             if (kitName.equalsIgnoreCase(requestedKitName)) {
                 return kit;
@@ -40,7 +41,7 @@ public class KitArgumentType implements ArgumentType {
     }
 
     @Override
-    public CompletableFuture listSuggestions(CommandContext context, SuggestionsBuilder builder) {
+    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
         KitRegistry kitRegistry = ClientContext.kitRegistry;
         Stream<String> kitNames = kitRegistry.getRegistry().stream().map(Kit::getName);
         return SharedSuggestionProvider.suggest(kitNames, builder);

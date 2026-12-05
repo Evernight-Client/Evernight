@@ -106,7 +106,7 @@ public class ChestSearchController {
         poseStack.pushPose();
         graphics.nextStratum();
         AbstractContainerScreenAccessor accessor = (AbstractContainerScreenAccessor) screen;
-        if (!searchBox.getValue().isBlank() && screen instanceof AbstractContainerScreen containerScreen) {
+        if (!searchBox.getValue().isBlank() && screen instanceof AbstractContainerScreen<?> containerScreen) {
             var menu = containerScreen.getMenu();
             int containerX = accessor.getX();
             int containerY = accessor.getY();
@@ -156,7 +156,7 @@ public class ChestSearchController {
                 return;
             }
             Minecraft client = Minecraft.getInstance();
-            AbstractContainerScreen containerScreen = (AbstractContainerScreen) screen;
+            AbstractContainerScreen<?> containerScreen = (AbstractContainerScreen<?>) screen;
             AbstractContainerScreenAccessor accessor = (AbstractContainerScreenAccessor) containerScreen;
             Font font = client.font;
             int boxX = accessor.getX() + 77;

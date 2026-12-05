@@ -7,6 +7,7 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import evernight.client.utils.chat.ChatUtils;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class SayCommand extends Command {
     public SayCommand() {
@@ -14,18 +15,18 @@ public final class SayCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder commandBuilder) {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> commandBuilder) {
         StringArgumentType messageArgumentType = StringArgumentType.greedyString();
-        RequiredArgumentBuilder messageArgument = Command.argument("message", messageArgumentType);
-        com.mojang.brigadier.Command<Object> sendMessage = context -> {
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> messageArgument = Command.argument("message", messageArgumentType);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> sendMessage = context -> {
             Class<String> messageType = String.class;
             String messageKey = "message";
-            CommandContext messageContext = context;
-            String message = (String) (messageContext.getArgument(messageKey, messageType));
+            CommandContext<SharedSuggestionProvider> messageContext = context;
+            String message = (messageContext.getArgument(messageKey, messageType));
             ChatUtils.sendChatOrCommand(message);
             return 1;
         };
-        ArgumentBuilder messageBranch = messageArgument.executes(sendMessage);
+        ArgumentBuilder<SharedSuggestionProvider, ?> messageBranch = messageArgument.executes(sendMessage);
         commandBuilder.then(messageBranch);
     }
 }

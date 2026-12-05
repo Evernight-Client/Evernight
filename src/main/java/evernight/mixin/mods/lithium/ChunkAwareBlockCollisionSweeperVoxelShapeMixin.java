@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Pseudo
 @Mixin(targets = "net/caffeinemc/mods/lithium/common/entity/movement/ChunkAwareBlockCollisionSweeperVoxelShape", remap = false)
-public abstract class ChunkAwareBlockCollisionSweeperVoxelShapeMixin extends ChunkAwareBlockCollisionSweeper {
+public abstract class ChunkAwareBlockCollisionSweeperVoxelShapeMixin extends ChunkAwareBlockCollisionSweeper<VoxelShape> {
     public ChunkAwareBlockCollisionSweeperVoxelShapeMixin(Level level, @Nullable Entity entity, AABB bounds, boolean collisionFlag) {
         super(level, entity, bounds, collisionFlag);
     }

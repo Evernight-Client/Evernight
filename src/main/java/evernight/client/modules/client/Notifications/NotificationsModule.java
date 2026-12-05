@@ -74,25 +74,25 @@ public class NotificationsModule extends Module {
         this.totemPopsSetting = this.add(popsOption);
         this.selfSetting = this.add(new BooleanSetting("Self", false)
                 .dependsOn(this.totemPopsSetting));
-        Predicate primaryVisibility = ignored -> this.totemPopsSetting.isExpanded();
+        Predicate<Object> primaryVisibility = ignored -> this.totemPopsSetting.isExpanded();
         this.primarySetting = this.add(new ColorSetting("Primary", new Color(-2828, true), primaryVisibility));
-        Predicate secondaryVisibility = ignored -> this.totemPopsSetting.isExpanded();
+        Predicate<Object> secondaryVisibility = ignored -> this.totemPopsSetting.isExpanded();
         this.secondarySetting = this.add(new ColorSetting("Secondary", new Color(-4351489, true), secondaryVisibility));
-        Predicate sayChatVisibility = ignored -> this.totemPopsSetting.isExpanded();
+        Predicate<Object> sayChatVisibility = ignored -> this.totemPopsSetting.isExpanded();
         BooleanSetting sayChatOption = new BooleanSetting("SayChat", false, sayChatVisibility);
         sayChatOption.markVisibilityDependency();
         this.sayChatSetting = this.add(sayChatOption);
-        Predicate pathVisibility = ignored -> this.totemPopsSetting.isExpanded() && this.sayChatSetting.isExpanded();
+        Predicate<Object> pathVisibility = ignored -> this.totemPopsSetting.isExpanded() && this.sayChatSetting.isExpanded();
         this.pathSetting = this.add(new StringSetting(("Path"), "totempop.txt", pathVisibility));
-        Predicate delayVisibility = ignored -> this.totemPopsSetting.isExpanded() && this.sayChatSetting.isExpanded();
+        Predicate<Object> delayVisibility = ignored -> this.totemPopsSetting.isExpanded() && this.sayChatSetting.isExpanded();
         NumberSetting<Float> delayOption = new NumberSetting<>("Delay", 0.0F, 0.0F, 15.0F, delayVisibility);
         delayOption.withUnit(("s"));
         this.delaySetting = this.add(delayOption);
         this.onlyEnemiesSetting = this.add(new BooleanSetting("OnlyEnemies", false)
                 .dependsOn(this.totemPopsSetting, this.sayChatSetting));
-        Predicate randomVisibility = ignored -> this.totemPopsSetting.isExpanded() && this.sayChatSetting.isExpanded();
+        Predicate<Object> randomVisibility = ignored -> this.totemPopsSetting.isExpanded() && this.sayChatSetting.isExpanded();
         this.randomSetting = this.add(new BooleanSetting("Random", true, randomVisibility));
-        Predicate refreshVisibility = ignored -> this.totemPopsSetting.isExpanded() && this.sayChatSetting.isExpanded();
+        Predicate<Object> refreshVisibility = ignored -> this.totemPopsSetting.isExpanded() && this.sayChatSetting.isExpanded();
         this.refreshSetting = this.add(new BooleanSetting("Refresh", false, refreshVisibility));
         this.totemMessageIndex = 0;
         this.totemMessages = new ArrayList<>();
@@ -128,7 +128,7 @@ public class NotificationsModule extends Module {
 
     private void printTotemNotification(String playerName, String actionText, int popCount) {
         Options options = ClientAccess.evernightMinecraft.options;
-        OptionInstance visibilityOption = options.chatVisibility();
+        OptionInstance<ChatVisiblity> visibilityOption = options.chatVisibility();
         if (visibilityOption.get() != ChatVisiblity.HIDDEN) {
             MutableComponent messageBuilder = Component.empty();
             messageBuilder = messageBuilder.append(Component.literal(playerName).withStyle(lambdaStyle -> {

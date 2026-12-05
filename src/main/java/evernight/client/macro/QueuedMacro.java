@@ -15,7 +15,7 @@ public class QueuedMacro extends Macro {
             return;
         }
         this.nextCommandIndex = this.nextCommandIndex % this.commands.size();
-        String commandGroup = (String) this.commands.get(this.nextCommandIndex);
+        String commandGroup = this.commands.get(this.nextCommandIndex);
         String[] commands = commandGroup.split(";");
         for (String command : commands) {
             Macro.executeCommands(command);

@@ -175,7 +175,7 @@ public abstract class MultiPlayerGameModeInteractionMixin implements ClientAcces
     // Mojang leaves the use-item packet prediction lambda unnamed.
     @Inject(method = "method_41929(Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/entity/player/Player;Lorg/apache/commons/lang3/mutable/MutableObject;I)Lnet/minecraft/network/protocol/Packet;", at = @At("TAIL"))
     private void markImportantUseItemPacket(
-            InteractionHand hand, Player actingPlayer, MutableObject result, int sequence, CallbackInfoReturnable<Packet<?>> callback, @Local ServerboundUseItemPacket packet
+            InteractionHand hand, Player actingPlayer, MutableObject<InteractionResult> result, int sequence, CallbackInfoReturnable<Packet<?>> callback, @Local ServerboundUseItemPacket packet
     ) {
         if (actingPlayer.isUsingItem() || ItemUtils.isFood(actingPlayer.getItemInHand(hand))) {
             PacketSender.markImportant(packet);
@@ -221,7 +221,7 @@ public abstract class MultiPlayerGameModeInteractionMixin implements ClientAcces
     }
 
     @WrapWithCondition(method = "stopDestroyBlock", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientPacketListener;send(Lnet/minecraft/network/protocol/Packet;)V"))
-    private boolean allowStopDestroyBlockPacket(ClientPacketListener connection, Packet packet) {
+    private boolean allowStopDestroyBlockPacket(ClientPacketListener connection, Packet<?> packet) {
         return !speedmine.isToggled();
     }
 

@@ -27,6 +27,7 @@ import evernight.client.commands.arguments.KitArgumentType;
 import evernight.client.commands.arguments.PresetArgumentType;
 import evernight.client.commands.arguments.PresetCategoryArgument;
 import evernight.client.commands.Command;
+import com.mojang.brigadier.suggestion.Suggestions;
 
 public final class AutopresetCommand extends Command {
     public AutopresetCommand() {
@@ -39,10 +40,10 @@ public final class AutopresetCommand extends Command {
         command.setAliases(capturedAliases);
     }
 
-    private int addPreset(CommandContext context) {
-        String server = (String) (context.getArgument("server", String.class));
-        PresetCategory category = (PresetCategory) (context.getArgument("category", PresetCategory.class));
-        String preset = (String) (context.getArgument("preset", String.class));
+    private int addPreset(CommandContext<SharedSuggestionProvider> context) {
+        String server = (context.getArgument("server", String.class));
+        PresetCategory category = (context.getArgument("category", PresetCategory.class));
+        String preset = (context.getArgument("preset", String.class));
         AutoPresetRegistry capturedAutopresets = ClientContext.autoPresetRegistry;
         Locale locale = Locale.ROOT;
         String normalizedServer = server.toLowerCase(locale);
@@ -50,9 +51,9 @@ public final class AutopresetCommand extends Command {
         return 1;
     }
 
-    private int addKit(CommandContext context) {
-        String server = (String) (context.getArgument("server", String.class));
-        Kit kit = (Kit) (context.getArgument("value", Kit.class));
+    private int addKit(CommandContext<SharedSuggestionProvider> context) {
+        String server = (context.getArgument("server", String.class));
+        Kit kit = (context.getArgument("value", Kit.class));
         AutoPresetRegistry capturedAutopresets = ClientContext.autoPresetRegistry;
         Locale locale = Locale.ROOT;
         String normalizedServer = server.toLowerCase(locale);
@@ -62,64 +63,64 @@ public final class AutopresetCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder root) {
-        LiteralArgumentBuilder operationLiteral = Command.literal("add");
-        ArgumentType addServerNodeType = FancyStringArgument.fancyString();
-        RequiredArgumentBuilder currentServerSuggestionsBuilder = Command.argument("server", addServerNodeType);
-        SuggestionProvider currentServerSuggestionsProvider = (SuggestionProvider<Object>) this::suggestCurrentServer;
-        RequiredArgumentBuilder serverArgument = currentServerSuggestionsBuilder.suggests(currentServerSuggestionsProvider);
-        ArgumentType addCategoryNodeType = new PresetCategoryArgument();
-        RequiredArgumentBuilder categoryArgument = Command.argument("category", addCategoryNodeType);
-        ArgumentType presetNodeType = new PresetArgumentType();
-        ArgumentBuilder addPresetActionBuilder = Command.argument("preset", presetNodeType);
-        com.mojang.brigadier.Command addPresetActionCallback = (com.mojang.brigadier.Command<Object>) this::addPreset;
-        ArgumentBuilder presetAction = addPresetActionBuilder.executes(addPresetActionCallback);
-        ArgumentBuilder categoryBranch = categoryArgument.then(presetAction);
-        serverArgument = (RequiredArgumentBuilder) serverArgument.then(categoryBranch);
-        LiteralArgumentBuilder kitLiteral = Command.literal("kit");
-        ArgumentType kitValueNodeType = new KitArgumentType();
-        ArgumentBuilder addKitActionBuilder = Command.argument("value", kitValueNodeType);
-        com.mojang.brigadier.Command addKitActionCallback = (com.mojang.brigadier.Command<Object>) this::addKit;
-        ArgumentBuilder kitAction = addKitActionBuilder.executes(addKitActionCallback);
-        ArgumentBuilder kitBranch = kitLiteral.then(kitAction);
-        ArgumentBuilder addServerBranch = serverArgument.then(kitBranch);
-        ArgumentBuilder addBranch = operationLiteral.then(addServerBranch);
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> root) {
+        LiteralArgumentBuilder<SharedSuggestionProvider> operationLiteral = Command.literal("add");
+        ArgumentType<?> addServerNodeType = FancyStringArgument.fancyString();
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> currentServerSuggestionsBuilder = Command.argument("server", addServerNodeType);
+        SuggestionProvider<SharedSuggestionProvider> currentServerSuggestionsProvider = this::suggestCurrentServer;
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> serverArgument = currentServerSuggestionsBuilder.suggests(currentServerSuggestionsProvider);
+        ArgumentType<?> addCategoryNodeType = new PresetCategoryArgument();
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> categoryArgument = Command.argument("category", addCategoryNodeType);
+        ArgumentType<?> presetNodeType = new PresetArgumentType();
+        ArgumentBuilder<SharedSuggestionProvider, ?> addPresetActionBuilder = Command.argument("preset", presetNodeType);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> addPresetActionCallback = this::addPreset;
+        ArgumentBuilder<SharedSuggestionProvider, ?> presetAction = addPresetActionBuilder.executes(addPresetActionCallback);
+        ArgumentBuilder<SharedSuggestionProvider, ?> categoryBranch = categoryArgument.then(presetAction);
+        serverArgument = serverArgument.then(categoryBranch);
+        LiteralArgumentBuilder<SharedSuggestionProvider> kitLiteral = Command.literal("kit");
+        ArgumentType<?> kitValueNodeType = new KitArgumentType();
+        ArgumentBuilder<SharedSuggestionProvider, ?> addKitActionBuilder = Command.argument("value", kitValueNodeType);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> addKitActionCallback = this::addKit;
+        ArgumentBuilder<SharedSuggestionProvider, ?> kitAction = addKitActionBuilder.executes(addKitActionCallback);
+        ArgumentBuilder<SharedSuggestionProvider, ?> kitBranch = kitLiteral.then(kitAction);
+        ArgumentBuilder<SharedSuggestionProvider, ?> addServerBranch = serverArgument.then(kitBranch);
+        ArgumentBuilder<SharedSuggestionProvider, ?> addBranch = operationLiteral.then(addServerBranch);
         root.then(addBranch);
         operationLiteral = Command.literal("delete");
-        ArgumentType deleteServerNodeType = FancyStringArgument.fancyString();
-        RequiredArgumentBuilder configuredServerSuggestionsBuilder = Command.argument("server", deleteServerNodeType);
-        SuggestionProvider configuredServerSuggestionsProvider = (SuggestionProvider<Object>) this::suggestConfiguredServers;
+        ArgumentType<?> deleteServerNodeType = FancyStringArgument.fancyString();
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> configuredServerSuggestionsBuilder = Command.argument("server", deleteServerNodeType);
+        SuggestionProvider<SharedSuggestionProvider> configuredServerSuggestionsProvider = this::suggestConfiguredServers;
         serverArgument = configuredServerSuggestionsBuilder.suggests(configuredServerSuggestionsProvider);
-        ArgumentType deleteCategoryNodeType = new PresetCategoryArgument();
-        ArgumentBuilder removePresetActionBuilder = Command.argument("category", deleteCategoryNodeType);
-        com.mojang.brigadier.Command removePresetActionCallback = (com.mojang.brigadier.Command<Object>) this::removePreset;
-        ArgumentBuilder deleteCategoryAction = removePresetActionBuilder.executes(removePresetActionCallback);
-        serverArgument = (RequiredArgumentBuilder) serverArgument.then(deleteCategoryAction);
-        ArgumentBuilder removeKitActionBuilder = Command.literal("kit");
-        com.mojang.brigadier.Command removeKitActionCallback = (com.mojang.brigadier.Command<Object>) this::removeKit;
-        ArgumentBuilder deleteKitAction = removeKitActionBuilder.executes(removeKitActionCallback);
-        ArgumentBuilder removeServerActionBuilder = serverArgument.then(deleteKitAction);
-        com.mojang.brigadier.Command removeServerActionCallback = (com.mojang.brigadier.Command<Object>) this::removeServer;
-        ArgumentBuilder deleteServerAction = removeServerActionBuilder.executes(removeServerActionCallback);
-        ArgumentBuilder deleteBranch = operationLiteral.then(deleteServerAction);
+        ArgumentType<?> deleteCategoryNodeType = new PresetCategoryArgument();
+        ArgumentBuilder<SharedSuggestionProvider, ?> removePresetActionBuilder = Command.argument("category", deleteCategoryNodeType);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> removePresetActionCallback = this::removePreset;
+        ArgumentBuilder<SharedSuggestionProvider, ?> deleteCategoryAction = removePresetActionBuilder.executes(removePresetActionCallback);
+        serverArgument = serverArgument.then(deleteCategoryAction);
+        ArgumentBuilder<SharedSuggestionProvider, ?> removeKitActionBuilder = Command.literal("kit");
+        com.mojang.brigadier.Command<SharedSuggestionProvider> removeKitActionCallback = this::removeKit;
+        ArgumentBuilder<SharedSuggestionProvider, ?> deleteKitAction = removeKitActionBuilder.executes(removeKitActionCallback);
+        ArgumentBuilder<SharedSuggestionProvider, ?> removeServerActionBuilder = serverArgument.then(deleteKitAction);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> removeServerActionCallback = this::removeServer;
+        ArgumentBuilder<SharedSuggestionProvider, ?> deleteServerAction = removeServerActionBuilder.executes(removeServerActionCallback);
+        ArgumentBuilder<SharedSuggestionProvider, ?> deleteBranch = operationLiteral.then(deleteServerAction);
         root.then(deleteBranch);
     }
 
-    private CompletableFuture suggestCurrentServer(CommandContext context, SuggestionsBuilder builder) {
+    private CompletableFuture<Suggestions> suggestCurrentServer(CommandContext<SharedSuggestionProvider> context, SuggestionsBuilder builder) {
         ServerStateManager capturedServerState = ClientContext.serverStateManager;
         ServerData serverData = capturedServerState.getServerData();
         if (serverData == null) {
             return builder.buildFuture();
         } else {
             String serverAddress = serverData.ip;
-            Iterable currentAddressEntries = Collections.singleton(serverAddress);
+            Iterable<String> currentAddressEntries = Collections.singleton(serverAddress);
             return SharedSuggestionProvider.suggest(currentAddressEntries, builder);
         }
     }
 
-    private int removePreset(CommandContext context) {
-        String server = (String) (context.getArgument("server", String.class));
-        PresetCategory category = (PresetCategory) (context.getArgument("category", PresetCategory.class));
+    private int removePreset(CommandContext<SharedSuggestionProvider> context) {
+        String server = (context.getArgument("server", String.class));
+        PresetCategory category = (context.getArgument("category", PresetCategory.class));
         PresetCategory categoryToRemove = category;
         String serverToUpdate = server;
         AutoPresetRegistry autopresets = ClientContext.autoPresetRegistry;
@@ -139,14 +140,14 @@ public final class AutopresetCommand extends Command {
         return 1;
     }
 
-    private CompletableFuture suggestConfiguredServers(CommandContext context, SuggestionsBuilder builder) {
+    private CompletableFuture<Suggestions> suggestConfiguredServers(CommandContext<SharedSuggestionProvider> context, SuggestionsBuilder builder) {
         AutoPresetRegistry autopresets = ClientContext.autoPresetRegistry;
-        Iterable configuredServersEntries = autopresets.getServers();
+        Iterable<String> configuredServersEntries = autopresets.getServers();
         return SharedSuggestionProvider.suggest(configuredServersEntries, builder);
     }
 
-    private int removeKit(CommandContext context) {
-        String server = (String) (context.getArgument("server", String.class));
+    private int removeKit(CommandContext<SharedSuggestionProvider> context) {
+        String server = (context.getArgument("server", String.class));
         AutoPresetRegistry capturedAutopresets = ClientContext.autoPresetRegistry;
         Locale locale = Locale.ROOT;
         String serverToUpdate = server.toLowerCase(locale);
@@ -154,8 +155,8 @@ public final class AutopresetCommand extends Command {
         return 1;
     }
 
-    private int removeServer(CommandContext context) {
-        String server = (String) (context.getArgument("server", String.class));
+    private int removeServer(CommandContext<SharedSuggestionProvider> context) {
+        String server = (context.getArgument("server", String.class));
         AutoPresetRegistry capturedAutopresets = ClientContext.autoPresetRegistry;
         boolean removed = capturedAutopresets.removeServer((server));
         if (removed) {

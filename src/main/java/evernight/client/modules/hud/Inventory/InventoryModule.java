@@ -15,12 +15,10 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ItemLike;
 
 import java.awt.*;
 import java.util.*;
 import java.util.List;
-import java.util.Map.Entry;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import evernight.client.render.color.ColorUtils;
@@ -63,7 +61,7 @@ public class InventoryModule extends HudWidgetModule {
                 10, 10, 10, 100)));
         this.visibilityAnimation = new FloatAnimation();
         Setting<?> settingForVisibility = this.itemsSetting;
-        Predicate showForFilteredSelection = setting -> {
+        Predicate<Object> showForFilteredSelection = setting -> {
             Setting<ListFilterMode> selectionForVisibility = this.selectionSetting;
             return selectionForVisibility.getValue() != ListFilterMode.ANY;
         };
@@ -79,9 +77,9 @@ public class InventoryModule extends HudWidgetModule {
         this.setRenderer(widget);
     }
 
-    private Collection getDisplayedStacks() {
+    private Collection<ItemStack> getDisplayedStacks() {
         Setting<ListFilterMode> selectionOption = this.selectionSetting;
-        Collection stacks;
+        Collection<ItemStack> stacks;
         if (selectionOption.getValue() == ListFilterMode.ANY) {
             stacks = this.getSlotStacks();
         } else {
@@ -90,11 +88,11 @@ public class InventoryModule extends HudWidgetModule {
         return stacks;
     }
 
-    private Collection getSlotStacks() {
-        ArrayList stacks = new ArrayList();
+    private Collection<ItemStack> getSlotStacks() {
+        ArrayList<ItemStack> stacks = new ArrayList<>();
         LocalPlayer player = ClientAccess.evernightMinecraft.player;
         Inventory inventory = player.getInventory();
-        NonNullList inventorySlots = inventory.getNonEquipmentItems();
+        NonNullList<ItemStack> inventorySlots = inventory.getNonEquipmentItems();
         int index = 0;
         while (true) {
             int slotCount = inventorySlots.size();
@@ -107,12 +105,12 @@ public class InventoryModule extends HudWidgetModule {
         }
     }
 
-    private Collection getSelectedItemTotals() {
-        HashMap itemCounts = new HashMap();
+    private Collection<ItemStack> getSelectedItemTotals() {
+        HashMap<Item, Integer> itemCounts = new HashMap<>();
         LocalPlayer player = ClientAccess.evernightMinecraft.player;
-        Iterator stacks = player.getInventory().iterator();
+        Iterator<ItemStack> stacks = player.getInventory().iterator();
         while (stacks.hasNext()) {
-            ItemStack stack = (ItemStack) stacks.next();
+            ItemStack stack = stacks.next();
             Item item = stack.getItem();
             if (!stack.isEmpty()) {
                 Setting<ListFilterMode> selectionOption = this.selectionSetting;
@@ -120,15 +118,15 @@ public class InventoryModule extends HudWidgetModule {
                 Setting<Set<Item>> itemsOption = this.itemsSetting;
                 if (ListFilterMode.matches(selectionMode, item, itemsOption)) {
                     byte zeroCount = 0;
-                    Integer previousCount = (Integer) itemCounts.getOrDefault(item, Integer.valueOf(zeroCount));
+                    Integer previousCount = itemCounts.getOrDefault(item, Integer.valueOf(zeroCount));
                     int previousCountValue = previousCount;
                     int totalCount = previousCountValue + stack.getCount();
                     itemCounts.put(item, totalCount);
                 }
             }
         }
-        return itemCounts.entrySet().stream().map((Function<Entry, ItemStack>) entry -> {
-            return new ItemStack((ItemLike) entry.getKey(), (Integer) entry.getValue());
+        return itemCounts.entrySet().stream().map(entry -> {
+            return new ItemStack(entry.getKey(), entry.getValue());
         }).sorted(Comparator.comparing((Function<ItemStack, String>) stack -> {
             Item item = stack.getItem();
             return item.getDescriptionId();
@@ -156,9 +154,9 @@ public class InventoryModule extends HudWidgetModule {
     }
 
     private boolean isEmpty() {
-        Iterator stacks = this.getDisplayedStacks().iterator();
+        Iterator<ItemStack> stacks = this.getDisplayedStacks().iterator();
         while (stacks.hasNext()) {
-            ItemStack stack = (ItemStack) stacks.next();
+            ItemStack stack = stacks.next();
             if (!stack.isEmpty()) {
                 Setting<ListFilterMode> selectionOption = this.selectionSetting;
                 ListFilterMode selectionMode = selectionOption.getValue();

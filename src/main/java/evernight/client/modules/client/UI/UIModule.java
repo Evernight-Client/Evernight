@@ -298,8 +298,8 @@ public final class UIModule extends Module {
     }
 
     @Override
-    public void modifyKeybind(Function modifier) {
-        Keybind updated = (Keybind) modifier.apply(this.getKeybind());
+    public void modifyKeybind(Function<Keybind, Keybind> modifier) {
+        Keybind updated = modifier.apply(this.getKeybind());
         this.clickGuiMode = updated.mode();
         ClientKeybinds.setClickGuiKeybind(updated);
     }

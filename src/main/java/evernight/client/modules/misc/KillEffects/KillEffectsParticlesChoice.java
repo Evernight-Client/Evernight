@@ -58,8 +58,8 @@ public enum KillEffectsParticlesChoice implements ClientAccess, NamedEntry {
     }
 
     private ParticleOptions selectCustomParticle(KillEffectsModule module) {
-        ArrayList particleTypes = new ArrayList(module.particleTypesSetting.getValue());
-        Predicate<ParticleType> invalidParticleType = type -> !(type instanceof ParticleOptions);
+        ArrayList<ParticleType<?>> particleTypes = new ArrayList<>(module.particleTypesSetting.getValue());
+        Predicate<ParticleType<?>> invalidParticleType = type -> !(type instanceof ParticleOptions);
         particleTypes.removeIf(invalidParticleType);
         if (particleTypes.isEmpty()) {
             return null;

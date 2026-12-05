@@ -15,7 +15,6 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Iterator;
-import java.util.Set;
 
 enum NukerModeChoice implements NamedEntry {
     WHITELIST("WhiteList") {
@@ -63,7 +62,7 @@ enum NukerModeChoice implements NamedEntry {
         public boolean matchesBlock(BlockPos blockPos, Block block, NukerModule nukerModule) {
             if (block instanceof BedBlock) {
                 BlockState stateSnapshot = ClientAccess.evernightMinecraft.level.getBlockState(blockPos);
-                EnumProperty partProperty = BedBlock.PART;
+                EnumProperty<BedPart> partProperty = BedBlock.PART;
                 return stateSnapshot.getValue(partProperty) == BedPart.HEAD;
             }
             return false;

@@ -29,7 +29,6 @@ import evernight.client.utils.movement.MovementPhysics;
 import evernight.client.utils.network.InteractPacketUtils;
 import evernight.client.utils.network.PacketSender;
 import evernight.client.utils.world.WorldUtils;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.LocalPlayer;
@@ -473,7 +472,7 @@ public final class AutoMaceModule extends Module {
     }
 
     private boolean isChestArmor(ItemStack stack) {
-        TagKey chestArmorTag = ItemTags.CHEST_ARMOR;
+        TagKey<Item> chestArmorTag = ItemTags.CHEST_ARMOR;
         return stack.is(chestArmorTag);
     }
 

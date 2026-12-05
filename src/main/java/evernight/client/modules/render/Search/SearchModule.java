@@ -139,7 +139,7 @@ public class SearchModule extends Module {
         this.ancientCitySetting = this.add(new BooleanSetting("AncientCity", false).dependsOn(this.blocksSetting, this.ignoreNaturalSetting));
         this.trialChambersSetting = this.add(new BooleanSetting("TrialChambers", true).dependsOn(this.blocksSetting, this.ignoreNaturalSetting));
         this.entitiesSetting = this.add(new BooleanSetting("Entities", false).markVisibilityDependency());
-        this.selectedEntitiesSetting = this.add(new RegistrySetSetting<>("Selected", BuiltInRegistries.ENTITY_TYPE, new EntityType[0])
+        this.selectedEntitiesSetting = this.add(new RegistrySetSetting<>("Selected", BuiltInRegistries.ENTITY_TYPE, new EntityType<?>[0])
                 .dependsOn(this.entitiesSetting));
         this.ignoreVehiclesSetting = this.add(new BooleanSetting("IgnoreVehicles", false).dependsOn(this.entitiesSetting));
         this.ignoreNakedsSetting = this.add(new BooleanSetting("IgnoreNakeds", false).dependsOn(this.entitiesSetting));
@@ -612,7 +612,7 @@ public class SearchModule extends Module {
         }
 
         static SearchModule.SearchResult create(BlockPos position, BlockState state) {
-            TagKey shulkerTag = BlockTags.SHULKER_BOXES;
+            TagKey<Block> shulkerTag = BlockTags.SHULKER_BOXES;
             VoxelShape selectedShape;
             if (state.is(shulkerTag)) {
                 selectedShape = Shapes.block();

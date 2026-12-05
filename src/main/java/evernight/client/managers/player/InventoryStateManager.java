@@ -87,7 +87,7 @@ public final class InventoryStateManager implements ClientAccess {
     }
 
     public void close() {
-        Packet packet = new ServerboundContainerClosePacket(ClientAccess.evernightMinecraft.player.containerMenu.containerId);
+        Packet<?> packet = new ServerboundContainerClosePacket(ClientAccess.evernightMinecraft.player.containerMenu.containerId);
         PacketSender.send(packet);
         this.containerOpen = false;
     }

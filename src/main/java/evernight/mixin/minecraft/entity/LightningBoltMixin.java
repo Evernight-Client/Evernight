@@ -16,7 +16,7 @@ public final class LightningBoltMixin implements ClientLightningState {
     private boolean clientLightning;
 
     @Inject(method = "<init>", at = @At("RETURN"))
-    private void initializeClientLightningState(EntityType entityType, Level level, CallbackInfo callback) {
+    private void initializeClientLightningState(EntityType<?> entityType, Level level, CallbackInfo callback) {
         this.clientLightning = false;
     }
 

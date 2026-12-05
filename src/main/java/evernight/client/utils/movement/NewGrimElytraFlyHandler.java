@@ -32,7 +32,6 @@ import java.util.Iterator;
 
 import static evernight.client.utils.math.MathConstants.FORTY_FIVE_DEGREES;
 import static evernight.client.utils.math.MathConstants.NINETY_DEGREES;
-import evernight.client.utils.math.MathConstants;
 
 public class NewGrimElytraFlyHandler extends ElytraFlyModeHandler {
     private static AutoMaceModule autoMaceModule;

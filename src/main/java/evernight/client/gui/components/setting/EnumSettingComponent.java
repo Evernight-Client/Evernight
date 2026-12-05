@@ -159,8 +159,7 @@ public class EnumSettingComponent<E extends Enum<E> & NamedEntry> extends Settin
                      enumIndex
                              < (this.setting.getValue()).getDeclaringClass().getEnumConstants().length;
                      enumIndex++) {
-                    Enum candidate = ((Enum[]) (this.setting.getValue()).getDeclaringClass()
-                            .getEnumConstants())[enumIndex];
+                    E candidate = this.setting.getValue().getDeclaringClass().getEnumConstants()[enumIndex];
                     if (candidate == this.setting.getValue()) {
                         this.selectedIndex = selectableIndex;
                         break;

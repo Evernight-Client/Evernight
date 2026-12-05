@@ -21,15 +21,15 @@ public final class BlockUpdateBatch implements Iterable<BlockUpdateBatch.Update>
 
     private final Iterable<Update> updates;
 
-    public BlockUpdateBatch(Packet packet) {
+    public BlockUpdateBatch(Packet<?> packet) {
         this.updates = extractUpdates(packet);
     }
 
-    public static boolean isSupportedPacket(Packet packet) {
+    public static boolean isSupportedPacket(Packet<?> packet) {
         return packet instanceof ClientboundSectionBlocksUpdatePacket || packet instanceof ClientboundBlockUpdatePacket;
     }
 
-    private static Iterable<Update> extractUpdates(Packet packet) {
+    private static Iterable<Update> extractUpdates(Packet<?> packet) {
         if (packet instanceof ClientboundBlockUpdatePacket singlePacket) {
             BlockPos singlePosition = singlePacket.getPos();
             BlockPos immutableSinglePosition = singlePosition.immutable();

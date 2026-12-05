@@ -33,6 +33,7 @@ import evernight.client.commands.arguments.RegistryArgumentType;
 import evernight.client.commands.arguments.RegistryEntryArgument;
 import evernight.client.managers.registry.Registry;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class TradeCommand extends Command {
     public TradeCommand() {
@@ -55,16 +56,16 @@ public final class TradeCommand extends Command {
         return component;
     }
 
-    private int openNewTradeEditor(CommandContext context) {
-        String name = (String) context.getArgument("name", String.class);
+    private int openNewTradeEditor(CommandContext<SharedSuggestionProvider> context) {
+        String name = context.getArgument("name", String.class);
         TradeEditorScreen editor = new TradeEditorScreen(name);
         TradeCommand command = this;
         return command.scheduleScreenChange(editor);
     }
 
-    private int deleteTrade(CommandContext context) {
-        TradeDefinition trade = (TradeDefinition) context.getArgument("trade", TradeDefinition.class);
-        evernight.client.managers.registry.Registry registry = ClientContext.tradeRegistry;
+    private int deleteTrade(CommandContext<SharedSuggestionProvider> context) {
+        TradeDefinition trade = context.getArgument("trade", TradeDefinition.class);
+        Registry<TradeDefinition> registry = ClientContext.tradeRegistry;
         registry.unregisterEntry(trade);
         String message = Translations.format("commands.Trade.Deleted", trade.getName());
         MutableComponent component = Component.literal(message);
@@ -73,8 +74,8 @@ public final class TradeCommand extends Command {
         return 1;
     }
 
-    private int clearEnchantments(CommandContext context) {
-        TradeDefinition trade = (TradeDefinition) context.getArgument("trade", TradeDefinition.class);
+    private int clearEnchantments(CommandContext<SharedSuggestionProvider> context) {
+        TradeDefinition trade = context.getArgument("trade", TradeDefinition.class);
         List<TradeEnchantmentEntry> enchantments = trade.enchants();
         enchantments.clear();
         String message = Translations.format("commands.Trade.EnchantsCleared", trade.getName());
@@ -85,68 +86,68 @@ public final class TradeCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder root) {
-        LiteralArgumentBuilder literalBranch = Command.literal("new");
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> root) {
+        LiteralArgumentBuilder<SharedSuggestionProvider> literalBranch = Command.literal("new");
         FancyStringArgument nameArgumentType = FancyStringArgument.fancyString();
-        RequiredArgumentBuilder argumentBranch = Command.argument("name", nameArgumentType);
-        DefaultedRegistry fromRegistry = BuiltInRegistries.ITEM;
-        ArgumentType fromItemType = RegistryEntryArgument.registry(fromRegistry);
-        RequiredArgumentBuilder fromArgument = Command.argument("from", fromItemType);
-        DefaultedRegistry toRegistry = BuiltInRegistries.ITEM;
-        ArgumentType toItemType = RegistryEntryArgument.registry(toRegistry);
-        RequiredArgumentBuilder toArgument = Command.argument("to", toItemType);
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> argumentBranch = Command.argument("name", nameArgumentType);
+        DefaultedRegistry<Item> fromRegistry = BuiltInRegistries.ITEM;
+        ArgumentType<?> fromItemType = RegistryEntryArgument.registry(fromRegistry);
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> fromArgument = Command.argument("from", fromItemType);
+        DefaultedRegistry<Item> toRegistry = BuiltInRegistries.ITEM;
+        ArgumentType<?> toItemType = RegistryEntryArgument.registry(toRegistry);
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> toArgument = Command.argument("to", toItemType);
         IntegerArgumentType priceType = IntegerArgumentType.integer(1, 64);
-        RequiredArgumentBuilder priceArgument = Command.argument("max_price", priceType);
-        com.mojang.brigadier.Command<Object> priceCallback = this::createTrade;
-        ArgumentBuilder priceBranch = priceArgument.executes(priceCallback);
-        RequiredArgumentBuilder createTradeBranchBuilder = (RequiredArgumentBuilder) toArgument.then(priceBranch);
-        com.mojang.brigadier.Command<Object> createTradeBranchCallback = this::createTrade;
-        ArgumentBuilder createTradeBranch = createTradeBranchBuilder.executes(createTradeBranchCallback);
-        ArgumentBuilder itemsBranch = fromArgument.then(createTradeBranch);
-        RequiredArgumentBuilder newEditorBranchBuilder = (RequiredArgumentBuilder) argumentBranch.then(itemsBranch);
-        com.mojang.brigadier.Command<Object> newEditorBranchCallback = this::openNewTradeEditor;
-        ArgumentBuilder newEditorBranch = newEditorBranchBuilder.executes(newEditorBranchCallback);
-        ArgumentBuilder newBranch = literalBranch.then(newEditorBranch);
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> priceArgument = Command.argument("max_price", priceType);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> priceCallback = this::createTrade;
+        ArgumentBuilder<SharedSuggestionProvider, ?> priceBranch = priceArgument.executes(priceCallback);
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> createTradeBranchBuilder = toArgument.then(priceBranch);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> createTradeBranchCallback = this::createTrade;
+        ArgumentBuilder<SharedSuggestionProvider, ?> createTradeBranch = createTradeBranchBuilder.executes(createTradeBranchCallback);
+        ArgumentBuilder<SharedSuggestionProvider, ?> itemsBranch = fromArgument.then(createTradeBranch);
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> newEditorBranchBuilder = argumentBranch.then(itemsBranch);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> newEditorBranchCallback = this::openNewTradeEditor;
+        ArgumentBuilder<SharedSuggestionProvider, ?> newEditorBranch = newEditorBranchBuilder.executes(newEditorBranchCallback);
+        ArgumentBuilder<SharedSuggestionProvider, ?> newBranch = literalBranch.then(newEditorBranch);
         root.then(newBranch);
         literalBranch = Command.literal("edit");
         TradeRegistry capturedEditRegistry = ClientContext.tradeRegistry;
         RegistryArgumentType editArgumentType = RegistryArgumentType.create(capturedEditRegistry);
-        RequiredArgumentBuilder editArgument = Command.argument("trade", editArgumentType);
-        com.mojang.brigadier.Command<Object> editCallback = this::editTrade;
-        ArgumentBuilder editTradeBranch = editArgument.executes(editCallback);
-        ArgumentBuilder editBranch = literalBranch.then(editTradeBranch);
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> editArgument = Command.argument("trade", editArgumentType);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> editCallback = this::editTrade;
+        ArgumentBuilder<SharedSuggestionProvider, ?> editTradeBranch = editArgument.executes(editCallback);
+        ArgumentBuilder<SharedSuggestionProvider, ?> editBranch = literalBranch.then(editTradeBranch);
         root.then(editBranch);
         literalBranch = Command.literal("delete");
         TradeRegistry capturedDeleteRegistry = ClientContext.tradeRegistry;
         RegistryArgumentType deleteArgumentType = RegistryArgumentType.create(capturedDeleteRegistry);
-        RequiredArgumentBuilder deleteArgument = Command.argument("trade", deleteArgumentType);
-        com.mojang.brigadier.Command<Object> deleteCallback = this::deleteTrade;
-        ArgumentBuilder deleteTradeBranch = deleteArgument.executes(deleteCallback);
-        ArgumentBuilder deleteBranch = literalBranch.then(deleteTradeBranch);
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> deleteArgument = Command.argument("trade", deleteArgumentType);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> deleteCallback = this::deleteTrade;
+        ArgumentBuilder<SharedSuggestionProvider, ?> deleteTradeBranch = deleteArgument.executes(deleteCallback);
+        ArgumentBuilder<SharedSuggestionProvider, ?> deleteBranch = literalBranch.then(deleteTradeBranch);
         root.then(deleteBranch);
         literalBranch = Command.literal("enchant");
         TradeRegistry capturedEnchantRegistry = ClientContext.tradeRegistry;
         RegistryArgumentType enchantArgumentType = RegistryArgumentType.create(capturedEnchantRegistry);
         argumentBranch = Command.argument("trade", enchantArgumentType);
-        LiteralArgumentBuilder clearBuilder = Command.literal("clear");
-        com.mojang.brigadier.Command<Object> clearCallback = this::clearEnchantments;
-        ArgumentBuilder clearBranch = clearBuilder.executes(clearCallback);
-        argumentBranch = (RequiredArgumentBuilder) argumentBranch.then(clearBranch);
+        LiteralArgumentBuilder<SharedSuggestionProvider> clearBuilder = Command.literal("clear");
+        com.mojang.brigadier.Command<SharedSuggestionProvider> clearCallback = this::clearEnchantments;
+        ArgumentBuilder<SharedSuggestionProvider, ?> clearBranch = clearBuilder.executes(clearCallback);
+        argumentBranch = argumentBranch.then(clearBranch);
         EnchantmentIdArgumentType enchantmentType = new EnchantmentIdArgumentType();
-        RequiredArgumentBuilder enchantmentArgument = Command.argument("enchantment", enchantmentType);
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> enchantmentArgument = Command.argument("enchantment", enchantmentType);
         IntegerArgumentType levelType = IntegerArgumentType.integer();
-        RequiredArgumentBuilder levelArgument = Command.argument("lvl", levelType);
-        com.mojang.brigadier.Command<Object> enchantmentCallback = this::addEnchantment;
-        ArgumentBuilder levelBranch = levelArgument.executes(enchantmentCallback);
-        ArgumentBuilder addEnchantmentBranch = enchantmentArgument.then(levelBranch);
-        ArgumentBuilder enchantsBranch = argumentBranch.then(addEnchantmentBranch);
-        ArgumentBuilder enchantBranch = literalBranch.then(enchantsBranch);
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> levelArgument = Command.argument("lvl", levelType);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> enchantmentCallback = this::addEnchantment;
+        ArgumentBuilder<SharedSuggestionProvider, ?> levelBranch = levelArgument.executes(enchantmentCallback);
+        ArgumentBuilder<SharedSuggestionProvider, ?> addEnchantmentBranch = enchantmentArgument.then(levelBranch);
+        ArgumentBuilder<SharedSuggestionProvider, ?> enchantsBranch = argumentBranch.then(addEnchantmentBranch);
+        ArgumentBuilder<SharedSuggestionProvider, ?> enchantBranch = literalBranch.then(enchantsBranch);
         root.then(enchantBranch);
-        LiteralArgumentBuilder listBuilder = Command.literal("list");
-        com.mojang.brigadier.Command<Object> listCallback = this::listTrades;
-        ArgumentBuilder listBranch = listBuilder.executes(listCallback);
+        LiteralArgumentBuilder<SharedSuggestionProvider> listBuilder = Command.literal("list");
+        com.mojang.brigadier.Command<SharedSuggestionProvider> listCallback = this::listTrades;
+        ArgumentBuilder<SharedSuggestionProvider, ?> listBranch = listBuilder.executes(listCallback);
         root.then(listBranch);
-        com.mojang.brigadier.Command<Object> screenCallback = context -> {
+        com.mojang.brigadier.Command<SharedSuggestionProvider> screenCallback = context -> {
             TradeManagerScreen tradeScreen = new TradeManagerScreen();
             TradeCommand command = this;
             return command.scheduleScreenChange(tradeScreen);
@@ -154,13 +155,13 @@ public final class TradeCommand extends Command {
         root.executes(screenCallback);
     }
 
-    private int createTrade(CommandContext context) {
-        String name = (String) context.getArgument("name", String.class);
-        Item fromItem = (Item) context.getArgument("from", Item.class);
-        Item toItem = (Item) context.getArgument("to", Item.class);
+    private int createTrade(CommandContext<SharedSuggestionProvider> context) {
+        String name = context.getArgument("name", String.class);
+        Item fromItem = context.getArgument("from", Item.class);
+        Item toItem = context.getArgument("to", Item.class);
         int maxPrice;
         try {
-            Integer priceValue = (Integer) context.getArgument("max_price", Integer.class);
+            Integer priceValue = context.getArgument("max_price", Integer.class);
             maxPrice = priceValue;
         } catch (IllegalArgumentException missingPrice) {
             maxPrice = 64;
@@ -175,17 +176,17 @@ public final class TradeCommand extends Command {
         return 1;
     }
 
-    private int editTrade(CommandContext context) {
-        TradeDefinition trade = (TradeDefinition) context.getArgument("trade", TradeDefinition.class);
+    private int editTrade(CommandContext<SharedSuggestionProvider> context) {
+        TradeDefinition trade = context.getArgument("trade", TradeDefinition.class);
         TradeEditorScreen editor = new TradeEditorScreen(trade);
         TradeCommand command = this;
         return command.scheduleScreenChange(editor);
     }
 
-    private int addEnchantment(CommandContext context) {
-        TradeDefinition trade = (TradeDefinition) context.getArgument("trade", TradeDefinition.class);
-        String enchantment = (String) context.getArgument("enchantment", String.class);
-        int level = (Integer) context.getArgument("lvl", Integer.class);
+    private int addEnchantment(CommandContext<SharedSuggestionProvider> context) {
+        TradeDefinition trade = context.getArgument("trade", TradeDefinition.class);
+        String enchantment = context.getArgument("enchantment", String.class);
+        int level = context.getArgument("lvl", Integer.class);
         List<TradeEnchantmentEntry> enchantments = trade.enchants();
         TradeEnchantmentEntry enchantmentEntry = new TradeEnchantmentEntry(enchantment, level);
         enchantments.add(enchantmentEntry);
@@ -196,7 +197,7 @@ public final class TradeCommand extends Command {
         return 1;
     }
 
-    private int listTrades(CommandContext context) {
+    private int listTrades(CommandContext<SharedSuggestionProvider> context) {
         TradeRegistry registry = ClientContext.tradeRegistry;
         List<TradeDefinition> trades = registry.getRegistry();
         Stream<TradeDefinition> tradeStream = trades.stream();

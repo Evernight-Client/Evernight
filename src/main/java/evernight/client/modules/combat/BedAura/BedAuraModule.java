@@ -20,7 +20,6 @@ import evernight.client.utils.inventory.InventoryUtils;
 import evernight.client.utils.network.PacketSender;
 import evernight.client.utils.world.BlockInteractionUtils;
 import evernight.client.utils.world.WorldUtils;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -209,7 +208,7 @@ public final class BedAuraModule extends Module {
     boolean isBedPart(BlockPos position, BedPart part) {
         BlockState state = ClientAccess.evernightMinecraft.level.getBlockState(position);
         if (state.getBlock() instanceof BedBlock) {
-            EnumProperty partProperty = BedBlock.PART;
+            EnumProperty<BedPart> partProperty = BedBlock.PART;
             return state.getValue(partProperty) == part;
         }
         return false;

@@ -24,6 +24,7 @@ import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -51,8 +52,8 @@ public final class BlockBreakTracker implements ClientAccess {
         if (miningPickaxe == null) {
             miningPickaxe = new ItemStack(Items.NETHERITE_PICKAXE);
             ItemStack pickaxe = miningPickaxe;
-            ResourceKey efficiency = Enchantments.EFFICIENCY;
-            Holder enchantment = EnchantmentUtils.getHolder(efficiency);
+            ResourceKey<Enchantment> efficiency = Enchantments.EFFICIENCY;
+            Holder<Enchantment> enchantment = EnchantmentUtils.getHolder(efficiency);
             pickaxe.enchant(enchantment, 5);
         }
         return miningPickaxe;

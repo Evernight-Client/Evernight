@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
+import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import evernight.client.ClientContext;
 import evernight.client.NamedFeature;
@@ -16,17 +17,16 @@ import net.minecraft.network.chat.Component;
 
 import java.util.Iterator;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.Function;
 import java.util.stream.Stream;
 
-public class MacroArgumentType implements ArgumentType {
+public class MacroArgumentType implements ArgumentType<Macro> {
     @Override
     public Macro parse(StringReader reader) throws CommandSyntaxException {
         String requestedName = reader.readString();
         MacroRegistry macroRegistry = ClientContext.macroRegistry;
-        Iterator macros = macroRegistry.getRegistry().iterator();
+        Iterator<Macro> macros = macroRegistry.getRegistry().iterator();
         while (macros.hasNext()) {
-            Macro macro = (Macro) macros.next();
+            Macro macro = macros.next();
             String macroName = macro.getName();
             if (macroName.equalsIgnoreCase(requestedName)) {
                 return macro;
@@ -41,9 +41,9 @@ public class MacroArgumentType implements ArgumentType {
     }
 
     @Override
-    public CompletableFuture listSuggestions(CommandContext unusedContext, SuggestionsBuilder suggestions) {
+    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> unusedContext, SuggestionsBuilder suggestions) {
         MacroRegistry macroRegistry = ClientContext.macroRegistry;
-        Stream names = macroRegistry.getRegistry().stream().map(NamedFeature::getName);
+        Stream<String> names = macroRegistry.getRegistry().stream().map(NamedFeature::getName);
         return SharedSuggestionProvider.suggest(names, suggestions);
     }
 }

@@ -17,10 +17,10 @@ public record AnchorTargetDamage(Player target, double damage) implements Client
     static AnchorTargetDamage calculateForBase(AnchorAuraModule module, BlockPos position) {
         boolean ignoreMiningBlock = module.shouldIgnoreMiningBlock();
         AnchorTargetDamage bestDamage = null;
-        List playerList = ClientAccess.evernightMinecraft.level.players();
-        Iterator players = playerList.iterator();
+        List<? extends Player> playerList = ClientAccess.evernightMinecraft.level.players();
+        Iterator<? extends Player> players = playerList.iterator();
         while (players.hasNext()) {
-            Player candidate = (Player) players.next();
+            Player candidate = players.next();
             double validationRange = (module.targetRangeSetting.getValue()).floatValue();
             if (!AnchorTargetDamage.isInvalidTarget(candidate, validationRange)) {
                 Vec3 explosionPositionSnapshot = position.getCenter();

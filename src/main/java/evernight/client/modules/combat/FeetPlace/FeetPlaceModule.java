@@ -438,7 +438,7 @@ public class FeetPlaceModule extends PlacementModule {
     }
 
     @Override
-    protected void sortPlacementPositions(List positions) {
+    protected void sortPlacementPositions(List<BlockPos> positions) {
         positions.sort(this.getPlacementComparator());
     }
 
@@ -507,7 +507,7 @@ public class FeetPlaceModule extends PlacementModule {
     }
 
     @Override
-    public List getPlacementPositions() {
+    public List<BlockPos> getPlacementPositions() {
         Boolean fireworkValue = this.fireworkSetting.getValue();
         Set<BlockPos> trackedPositions;
         if (fireworkValue) {

@@ -51,9 +51,9 @@ final class AutoCrystalTargeting {
                 ? this.module.previousTarget : this.module.target;
         if (proximityTarget == null) {
             double nearestDistance = 1.7976931348623157e+308D;
-            Iterator players = this.snapshot().iterator();
+            Iterator<LivingEntity> players = this.snapshot().iterator();
             while (players.hasNext()) {
-                LivingEntity candidate = (LivingEntity) players.next();
+                LivingEntity candidate = players.next();
                 double distance = ClientAccess.evernightMinecraft.player.distanceTo(candidate);
                 if (!this.module.isInvalidTarget(candidate) && !(distance > nearestDistance)) {
                     nearestDistance = distance;
@@ -69,9 +69,9 @@ final class AutoCrystalTargeting {
     }
 
     boolean hasObsidianDropNear(LivingEntity proximityTarget) {
-        Iterator entities = ClientAccess.evernightMinecraft.level.entitiesForRendering().iterator();
+        Iterator<Entity> entities = ClientAccess.evernightMinecraft.level.entitiesForRendering().iterator();
         while (entities.hasNext()) {
-            Entity entity = (Entity) entities.next();
+            Entity entity = entities.next();
             if (entity instanceof ItemEntity item) {
                 ItemStack itemStack = item.getItem();
                 if (itemStack.getItem() == Items.OBSIDIAN) {

@@ -7,36 +7,38 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 import java.util.Iterator;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
-import evernight.client.commands.Command;
 
-public final class CommandAliasBuilder extends LiteralArgumentBuilder {
+public final class CommandAliasBuilder extends LiteralArgumentBuilder<SharedSuggestionProvider> {
     public CommandAliasBuilder(String literal) {
         super(literal);
     }
 
     @Override
-    public LiteralCommandNode build() {
+    public LiteralCommandNode<SharedSuggestionProvider> build() {
         CommandAliasBuilder.CommandAliasNode node = new CommandAliasBuilder.CommandAliasNode(
                 getLiteral(), getCommand(), getRequirement(), getRedirect(), getRedirectModifier(), isFork());
-        Iterator children = this.getArguments().iterator();
+        Iterator<CommandNode<SharedSuggestionProvider>> children = this.getArguments().iterator();
         while (children.hasNext()) {
-            CommandNode child = (CommandNode) children.next();
+            CommandNode<SharedSuggestionProvider> child = children.next();
             node.addChild(child);
         }
         return node;
     }
 
-    public static class CommandAliasNode extends LiteralCommandNode {
-        public CommandAliasNode(String literal, com.mojang.brigadier.Command command, Predicate requirement, CommandNode redirect, RedirectModifier redirectModifier, boolean forks) {
+    public static class CommandAliasNode extends LiteralCommandNode<SharedSuggestionProvider> {
+        public CommandAliasNode(String literal, com.mojang.brigadier.Command<SharedSuggestionProvider> command,
+                Predicate<SharedSuggestionProvider> requirement, CommandNode<SharedSuggestionProvider> redirect,
+                RedirectModifier<SharedSuggestionProvider> redirectModifier, boolean forks) {
             super(literal, command, requirement, redirect, redirectModifier, forks);
         }
 
         @Override
-        public CompletableFuture listSuggestions(CommandContext context, SuggestionsBuilder builder) {
+        public CompletableFuture<Suggestions> listSuggestions(CommandContext<SharedSuggestionProvider> context, SuggestionsBuilder builder) {
             String literalName = this.getName();
             String remaining = builder.getRemainingLowerCase();
             if (literalName.startsWith(remaining)) {

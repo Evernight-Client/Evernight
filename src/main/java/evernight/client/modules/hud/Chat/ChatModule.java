@@ -29,8 +29,8 @@ public class ChatModule extends HudWidgetModule {
 
     private float getChatScale() {
         Options options = ClientAccess.evernightMinecraft.options;
-        OptionInstance chatScale = options.chatScale();
-        Double scale = (Double) chatScale.get();
+        OptionInstance<Double> chatScale = options.chatScale();
+        Double scale = chatScale.get();
         return scale.floatValue();
     }
 
@@ -46,8 +46,8 @@ public class ChatModule extends HudWidgetModule {
     public float[] calculateDimensions() {
         float[] dimensions = new float[2];
         Options options = ClientAccess.evernightMinecraft.options;
-        OptionInstance chatWidth = options.chatWidth();
-        Double widthOption = (Double) chatWidth.get();
+        OptionInstance<Double> chatWidth = options.chatWidth();
+        Double widthOption = chatWidth.get();
         float sizeValue = widthOption.floatValue();
         sizeValue *= 280.0F;
         sizeValue += 40.0F;
@@ -60,8 +60,8 @@ public class ChatModule extends HudWidgetModule {
 
     private float getUnfocusedChatHeight() {
         Options options = ClientAccess.evernightMinecraft.options;
-        OptionInstance unfocusedHeight = options.chatHeightUnfocused();
-        Double heightOption = (Double) unfocusedHeight.get();
+        OptionInstance<Double> unfocusedHeight = options.chatHeightUnfocused();
+        Double heightOption = unfocusedHeight.get();
         double roundedHeight = heightOption.floatValue();
         return ChatComponent.getHeight(roundedHeight);
     }

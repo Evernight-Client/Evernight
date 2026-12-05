@@ -19,7 +19,6 @@ import evernight.client.utils.core.ElapsedTimer;
 import evernight.client.utils.inventory.*;
 import evernight.client.utils.world.BlockInteractionUtils;
 import evernight.client.utils.world.WorldUtils;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;

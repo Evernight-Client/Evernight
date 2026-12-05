@@ -21,7 +21,6 @@ import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.EntityHitResult;
 
@@ -31,7 +30,6 @@ import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 import evernight.client.commands.arguments.ArrayArgumentType;
 import evernight.client.commands.arguments.EnumArgumentType;
@@ -48,9 +46,9 @@ public final class EnemyFriendCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder root) {
-        LiteralArgumentBuilder commandBuilder = (LiteralArgumentBuilder) Command.literal("add")
-                .executes((com.mojang.brigadier.Command<Object>) context -> {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> root) {
+        LiteralArgumentBuilder<SharedSuggestionProvider> commandBuilder = Command.literal("add")
+                .executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
                     if (ClientAccess.evernightMinecraft.hitResult instanceof EntityHitResult hit) {
                         if (hit.getEntity() instanceof Player player) {
                             GameProfile profile = player.getGameProfile();
@@ -82,8 +80,8 @@ public final class EnemyFriendCommand extends Command {
                     }
                     return 1;
                 });
-        ArgumentBuilder addNamesCommand = Command.argument("names", new ArrayArgumentType(new PlayerNameArgumentType()))
-                .executes((com.mojang.brigadier.Command<Object>) context -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> addNamesCommand = Command.argument("names", new ArrayArgumentType(new PlayerNameArgumentType()))
+                .executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
                     String[] names = context.getArgument("names", String[].class);
                     ArrayList<String> addedNames = new ArrayList<>();
                     ArrayList<String> existingNames = new ArrayList<>();
@@ -126,13 +124,13 @@ public final class EnemyFriendCommand extends Command {
                     }
                     return 1;
                 });
-        ArgumentBuilder addBranch = commandBuilder.then(addNamesCommand);
+        ArgumentBuilder<SharedSuggestionProvider, ?> addBranch = commandBuilder.then(addNamesCommand);
         root.then(addBranch);
         String[] aliases = new String[3];
         aliases[0] = "remove";
         aliases[1] = "delete";
         aliases[(2)] = "del";
-        RequiredArgumentBuilder removeBuilder = (RequiredArgumentBuilder) Command.aliasedLiteral(aliases).executes((com.mojang.brigadier.Command<Object>) context -> {
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> removeBuilder = Command.aliasedLiteral(aliases).executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
             if (ClientAccess.evernightMinecraft.hitResult instanceof EntityHitResult hit) {
                 if (hit.getEntity() instanceof Player player) {
                     GameProfile profile = player.getGameProfile();
@@ -159,9 +157,9 @@ public final class EnemyFriendCommand extends Command {
             }
             return 1;
         });
-        ArgumentBuilder removeNamesCommand = Command.argument("names", StringArgumentType.greedyString())
-                .suggests((com.mojang.brigadier.suggestion.SuggestionProvider<Object>) this::suggestRegisteredNames)
-                .executes((com.mojang.brigadier.Command<Object>) context -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> removeNamesCommand = Command.argument("names", StringArgumentType.greedyString())
+                .suggests((com.mojang.brigadier.suggestion.SuggestionProvider<SharedSuggestionProvider>) this::suggestRegisteredNames)
+                .executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
                     String capturedInput = context.getArgument("names", String.class);
                     String[] names = capturedInput.split(" ");
                     ArrayList<String> removedNames = new ArrayList<>();
@@ -198,10 +196,10 @@ public final class EnemyFriendCommand extends Command {
                     }
                     return 1;
                 });
-        ArgumentBuilder removeBranch = removeBuilder.then(removeNamesCommand);
+        ArgumentBuilder<SharedSuggestionProvider, ?> removeBranch = removeBuilder.then(removeNamesCommand);
         root.then(removeBranch);
-        ArgumentBuilder listCommand = Command.literal("list")
-                .executes((com.mojang.brigadier.Command<Object>) context -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> listCommand = Command.literal("list")
+                .executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
                     SocialRegistry socials = ClientContext.socialRegistry;
                     List<Component> nameComponents = socials.getRegistry().stream().filter(entry -> {
                         return entry.role() == this.role;
@@ -219,8 +217,8 @@ public final class EnemyFriendCommand extends Command {
         root.then(listCommand);
         if (this.role != SocialRole.ENEMY) {
             commandBuilder = Command.literal("sync");
-            ArgumentBuilder importerCommand = Command.argument("importer", new EnumArgumentType(FriendImportFormat.class, "importer"))
-                    .executes((com.mojang.brigadier.Command<Object>) context -> {
+            ArgumentBuilder<SharedSuggestionProvider, ?> importerCommand = Command.argument("importer", new EnumArgumentType<>(FriendImportFormat.class, "importer"))
+                    .executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
                         FriendImportFormat importer = context.getArgument("importer", FriendImportFormat.class);
                         List<String> importedNames;
                         try {
@@ -269,7 +267,7 @@ public final class EnemyFriendCommand extends Command {
                         ChatUtils.printChat(completionMessage, ChatUtils.createSignature(-1));
                         return 1;
                     });
-            ArgumentBuilder syncBranch = commandBuilder.then(importerCommand);
+            ArgumentBuilder<SharedSuggestionProvider, ?> syncBranch = commandBuilder.then(importerCommand);
             root.then(syncBranch);
         }
     }
@@ -293,7 +291,7 @@ public final class EnemyFriendCommand extends Command {
     }
 
     private CompletableFuture<Suggestions> suggestRegisteredNames(
-            CommandContext unusedContext, SuggestionsBuilder builder) {
+            CommandContext<SharedSuggestionProvider> unusedContext, SuggestionsBuilder builder) {
         int offset;
         findSuggestionOffset:
         {

@@ -43,7 +43,7 @@ public class ZoomOptionsUpdater implements ClientAccess {
     }
 
     private void applyFov(ZoomModule module) {
-        OptionInstance fovOption = ClientAccess.evernightMinecraft.options.fov();
+        OptionInstance<Integer> fovOption = ClientAccess.evernightMinecraft.options.fov();
         Integer fovValue = module.calculateFov();
         GameOptionsOverrides.forceSetOptionValue(fovOption, fovValue);
     }

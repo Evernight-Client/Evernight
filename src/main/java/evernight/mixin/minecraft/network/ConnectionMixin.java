@@ -46,7 +46,7 @@ public class ConnectionMixin {
     }
 
     @Inject(method = "channelRead0*", at = @At("HEAD"), cancellable = true)
-    public void onPacketReceive(ChannelHandlerContext context, Packet packet, CallbackInfo callback) {
+    public void onPacketReceive(ChannelHandlerContext context, Packet<?> packet, CallbackInfo callback) {
         if (this.channel.isOpen() && packet != null) {
             try {
                 PacketEvent.Receive event = new PacketEvent.Receive(packet);
@@ -61,7 +61,7 @@ public class ConnectionMixin {
 
     @Inject(method = "sendPacket", at = @At("HEAD"), cancellable = true)
     private void onPacketSend(
-            Packet packet, ChannelFutureListener listener, boolean flush, CallbackInfo callback) {
+            Packet<?> packet, ChannelFutureListener listener, boolean flush, CallbackInfo callback) {
         if (this.receiving == PacketFlow.CLIENTBOUND) {
             try {
                 PacketEvent.Send event = new PacketEvent.Send(packet);
@@ -76,7 +76,7 @@ public class ConnectionMixin {
 
     @Inject(method = "doSendPacket", at = @At("TAIL"))
     private void onPacketPostSend(
-            Packet packet, ChannelFutureListener listener, boolean flush, CallbackInfo callback) {
+            Packet<?> packet, ChannelFutureListener listener, boolean flush, CallbackInfo callback) {
         if (this.receiving == PacketFlow.CLIENTBOUND) {
             try {
                 PacketEvent.PostSend event = new PacketEvent.PostSend(packet);

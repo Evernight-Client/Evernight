@@ -25,12 +25,12 @@ public final class ModulePresetCodec {
         JsonObject presetJson = parsedJson.getAsJsonObject();
         String moduleConfigName = LegacyConfigMigrations.canonicalModuleName(
                 LegacyConfigMigrations.presetModuleName(presetJson));
-        AbstractRegistry registry = ClientContext.moduleRegistry;
+        AbstractRegistry<Module> registry = ClientContext.moduleRegistry;
         Predicate<Module> matchesModule = candidateModule -> {
             String candidateName = candidateModule.getConfigName();
             return candidateName.equals(moduleConfigName);
         };
-        Module module = (Module) registry.findFirstOrNull(matchesModule);
+        Module module = registry.findFirstOrNull(matchesModule);
         if (module == null) {
             throw new IllegalArgumentException();
         }

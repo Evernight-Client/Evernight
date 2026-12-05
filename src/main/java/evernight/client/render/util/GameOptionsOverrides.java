@@ -17,7 +17,7 @@ public final class GameOptionsOverrides implements ClientAccess {
     private GameOptionsOverrides() {
     }
 
-    public static void forceSetOptionValue(OptionInstance option, Object value) {
+    public static void forceSetOptionValue(OptionInstance<?> option, Object value) {
         OptionValueAccess optionValue = (OptionValueAccess) (Object) option;
         optionValue.forceSetValue(value);
     }

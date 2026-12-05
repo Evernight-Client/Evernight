@@ -24,6 +24,7 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTab.Type;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 public class InventoryTweaksModule extends Module {
@@ -79,7 +80,7 @@ public class InventoryTweaksModule extends Module {
             return false;
         }
         ItemStack carriedStack = ClientAccess.evernightMinecraft.player.containerMenu.getCarried();
-        TagKey bundleTag = ItemTags.BUNDLES;
+        TagKey<Item> bundleTag = ItemTags.BUNDLES;
         if (carriedStack.is(bundleTag)) {
             ItemStack targetStack = slot.getItem();
             if (!targetStack.isEmpty()) {
@@ -88,7 +89,7 @@ public class InventoryTweaksModule extends Module {
         }
         if (!carriedStack.isEmpty()) {
             ItemStack targetBundleStack = slot.getItem();
-            TagKey targetBundleTag = ItemTags.BUNDLES;
+            TagKey<Item> targetBundleTag = ItemTags.BUNDLES;
             return targetBundleStack.is(targetBundleTag);
         }
         return false;

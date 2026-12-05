@@ -16,14 +16,14 @@ import evernight.client.render.util.RenderUtils;
 
 public class HudAnchorGroup implements ClientAccess, GuiElement {
     private static final HUDModule hud = ClientContext.getModule(HUDModule.class);
-    private final List widgets = new ArrayList();
+    private final List<HudWidgetRenderer> widgets = new ArrayList<>();
     private final HudAnchor anchor;
 
     public HudAnchorGroup(HudAnchor anchor) {
         this.anchor = anchor;
     }
 
-    public List getWidgets() {
+    public List<HudWidgetRenderer> getWidgets() {
         return this.widgets;
     }
 
@@ -59,7 +59,7 @@ public class HudAnchorGroup implements ClientAccess, GuiElement {
             this.applyHudTranslation(poseStack);
         }
         for (int widgetIndex = 0; widgetIndex < this.widgets.size(); widgetIndex++) {
-            HudWidgetRenderer widget = (HudWidgetRenderer) this.widgets.get(widgetIndex);
+            HudWidgetRenderer widget = this.widgets.get(widgetIndex);
             widget.updateEnabledAnimation();
             float enabledProgress = widget.getEnabledProgress();
             boolean visible = widget.isEnabled() || enabledProgress > 0.0F;
@@ -87,7 +87,7 @@ public class HudAnchorGroup implements ClientAccess, GuiElement {
             }
             if (widgetIndex < this.widgets.size() - 1 && this.anchor != HudAnchor.NONE
                     && this.anchor.getVerticalAlignment() != HudVerticalAlignment.BOTTOM) {
-                ((HudWidgetRenderer) this.widgets.get(widgetIndex + 1)).setY(widget.getY() + size[1], true);
+                this.widgets.get(widgetIndex + 1).setY(widget.getY() + size[1], true);
             }
         }
         poseStack.popPose();
@@ -110,7 +110,7 @@ public class HudAnchorGroup implements ClientAccess, GuiElement {
             widget.setY(this.calculateY(size[1], this.anchor.getHorizontalAlignment(), this.anchor
                     .getVerticalAlignment()), true);
         } else if (this.anchor == HudAnchor.BOTTOM_LEFT || this.anchor == HudAnchor.BOTTOM_RIGHT) {
-            widget.setY(((HudWidgetRenderer) this.widgets.get(widgetIndex - 1)).getY() - size[1], true);
+            widget.setY(this.widgets.get(widgetIndex - 1).getY() - size[1], true);
         }
     }
 

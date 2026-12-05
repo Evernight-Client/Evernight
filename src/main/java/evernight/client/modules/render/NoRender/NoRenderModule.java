@@ -168,7 +168,7 @@ public class NoRenderModule extends Module {
         this.rangeSetting = this.add(new NumberSetting<>("Range", 3.0F, 0.1F, 10.0F).dependsOn(this.fogSetting, this.worldGroupSetting));
         this.skySetting = this.add(new BooleanSetting("Sky", false).dependsOn(this.fogSetting, this.worldGroupSetting));
         this.particlesSetting = this.add(new BooleanSetting("Particles", false).markVisibilityDependency().dependsOn(this.worldGroupSetting));
-        this.particleTypesSetting = this.add(new RegistrySetSetting<>("ParticleTypes", BuiltInRegistries.PARTICLE_TYPE, new ParticleType[0])
+        this.particleTypesSetting = this.add(new RegistrySetSetting<>("ParticleTypes", BuiltInRegistries.PARTICLE_TYPE, new ParticleType<?>[0])
                 .dependsOn(this.particlesSetting, this.worldGroupSetting));
         this.particleSelectionSetting = this.add(new EnumSetting<>("Selection", ListFilterMode.BLACKLIST).dependsOn(this.particlesSetting, this.worldGroupSetting));
         this.blockBreakingParticlesSetting = this.add(new BooleanSetting("NoBlockBreaking", false).dependsOn(this.particlesSetting, this.worldGroupSetting));
@@ -191,12 +191,12 @@ public class NoRenderModule extends Module {
         this.itemsSetting = this.add(new BooleanSetting("Items", false).markVisibilityDependency().dependsOn(this.entityGroupSetting));
         this.limitSetting = this.add(new NumberSetting<>("Limit", 128, 0, 256).dependsOn(this.entityGroupSetting, this.itemsSetting));
         this.tileEntitiesSetting = this.add(new BooleanSetting("TileEntities", false).markVisibilityDependency().dependsOn(this.entityGroupSetting));
-        this.tileTypesSetting = this.add(new RegistrySetSetting<>("TileTypes", BuiltInRegistries.BLOCK_ENTITY_TYPE, new BlockEntityType[0])
+        this.tileTypesSetting = this.add(new RegistrySetSetting<>("TileTypes", BuiltInRegistries.BLOCK_ENTITY_TYPE, new BlockEntityType<?>[0])
                 .dependsOn(this.entityGroupSetting, this.tileEntitiesSetting));
         this.blockEntitySelectionSetting = this.add(new EnumSetting<>("Selection", ListFilterMode.BLACKLIST).dependsOn(this.entityGroupSetting, this.tileEntitiesSetting));
         this.tileDistanceSetting = this.add(new NumberSetting<>("TileDistance", 64, 1, 256).withUnit("m").dependsOn(this.entityGroupSetting, this.tileEntitiesSetting));
         this.entitiesSetting = this.add(new BooleanSetting("Entities", false).markVisibilityDependency().dependsOn(this.entityGroupSetting));
-        this.entityTypesSetting = this.add(new RegistrySetSetting<>("EntityTypes", BuiltInRegistries.ENTITY_TYPE, new EntityType[0])
+        this.entityTypesSetting = this.add(new RegistrySetSetting<>("EntityTypes", BuiltInRegistries.ENTITY_TYPE, new EntityType<?>[0])
                 .dependsOn(this.entitiesSetting, this.entityGroupSetting));
         this.removalSetting = this.add(new EnumSetting<>("Removal", RemovalChoice.PARTIAL).dependsOn(this.entityGroupSetting, this.entitiesSetting));
         this.entitySelectionSetting = this.add(new EnumSetting<>("Selection", ListFilterMode.BLACKLIST).dependsOn(this.entityGroupSetting, this.entitiesSetting));
@@ -235,7 +235,7 @@ public class NoRenderModule extends Module {
     }
 
     public boolean shouldHideEntity(Entity entity) {
-        EntityType type = entity.getType();
+        EntityType<?> type = entity.getType();
         return this.shouldHideEntityType(type);
     }
 
@@ -440,12 +440,12 @@ public class NoRenderModule extends Module {
         }
     }
 
-    public boolean shouldHideEntityType(EntityType type) {
+    public boolean shouldHideEntityType(EntityType<?> type) {
         if (!this.isToggled()) return false;
         if (!(this.entitiesSetting.getValue())) return false;
         Setting<ListFilterMode> entitySelectionSetting = this.entitySelectionSetting;
         ListFilterMode selection = entitySelectionSetting.getValue();
-        Collection selectedTypes = this.entityTypesSetting.getValue();
+        Collection<EntityType<?>> selectedTypes = this.entityTypesSetting.getValue();
         return !ListFilterMode.matches(selection, type, selectedTypes);
     }
 
@@ -453,16 +453,16 @@ public class NoRenderModule extends Module {
         if (!this.isToggled()) return false;
         if (!(this.particlesSetting.getValue())) return false;
         ListFilterMode selection = this.particleSelectionSetting.getValue();
-        ParticleType type = options.getType();
-        Collection selectedTypes = this.particleTypesSetting.getValue();
+        ParticleType<?> type = options.getType();
+        Collection<ParticleType<?>> selectedTypes = this.particleTypesSetting.getValue();
         return !ListFilterMode.matches(selection, type, selectedTypes);
     }
 
-    public boolean shouldHideBlockEntityType(BlockEntityType type) {
+    public boolean shouldHideBlockEntityType(BlockEntityType<?> type) {
         if (!this.isToggled()) return false;
         if (!(this.tileEntitiesSetting.getValue())) return false;
         ListFilterMode selection = this.blockEntitySelectionSetting.getValue();
-        Collection selectedTypes = this.tileTypesSetting.getValue();
+        Collection<BlockEntityType<?>> selectedTypes = this.tileTypesSetting.getValue();
         return !ListFilterMode.matches(selection, type, selectedTypes);
     }
 

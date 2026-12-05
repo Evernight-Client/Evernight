@@ -3,7 +3,6 @@ package evernight.client.commands.social.Plugins;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.suggestion.Suggestion;
 import com.mojang.brigadier.suggestion.Suggestions;
-import com.mojang.brigadier.tree.CommandNode;
 import evernight.client.ClientAccess;
 import evernight.client.events.core.EventHandler;
 import evernight.client.events.network.PacketEvent;
@@ -24,6 +23,7 @@ import net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket;
 import java.util.HashSet;
 import java.util.List;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class PluginsCommand extends Command {
     private final ElapsedTimer stopwatch = new ElapsedTimer();
@@ -37,8 +37,8 @@ public final class PluginsCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder root) {
-        com.mojang.brigadier.Command<Object> fetchAction = context -> {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> root) {
+        com.mojang.brigadier.Command<SharedSuggestionProvider> fetchAction = context -> {
             PacketSender.send(new ServerboundCommandSuggestionPacket(0, "/"));
             MutableComponent fetchingMessage = Component.literal(Translations.ui("commands.Plugins.Fetching"));
             ChatUtils.printChat(fetchingMessage, ChatUtils.createSignature(-3));
@@ -75,7 +75,7 @@ public final class PluginsCommand extends Command {
                 ClientPacketListener connection = ClientAccess.evernightMinecraft.player.connection;
                 var dispatcher = connection.getCommands();
                 var commandRoot = dispatcher.getRoot();
-                List<String> commandNames = commandRoot.getChildren().stream().map(CommandNode::getName)
+                List<String> commandNames = commandRoot.getChildren().stream().map(commandNode -> commandNode.getName())
                         .filter(commandName -> !commandName.contains("fabric-command-api-v2"))
                         .toList();
                 if (commandNames.isEmpty()) {

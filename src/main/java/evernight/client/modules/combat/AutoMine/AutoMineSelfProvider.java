@@ -9,8 +9,6 @@ import evernight.client.utils.inventory.AutoMineCandidates;
 import evernight.client.utils.inventory.AutoMineProviderBase;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Position;
-import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -43,7 +41,7 @@ public final class AutoMineSelfProvider extends AutoMineProviderBase {
         if (open) {
             return false;
         }
-        EnumProperty halfProperty = TrapDoorBlock.HALF;
+        EnumProperty<Half> halfProperty = TrapDoorBlock.HALF;
         return state.getValue(halfProperty) != Half.BOTTOM;
     }
 

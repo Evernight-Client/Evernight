@@ -7,6 +7,7 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import evernight.client.ClientAccess;
 import evernight.client.ClientContext;
@@ -33,7 +34,6 @@ import java.util.Arrays;
 import java.util.Iterator;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -49,6 +49,7 @@ import evernight.client.config.preset.PresetData;
 import evernight.client.config.preset.PresetUndoAction;
 import evernight.client.config.preset.PresetUndoState;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class PresetCommand extends Command {
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
@@ -65,9 +66,9 @@ public final class PresetCommand extends Command {
         MutableComponent message = Component.empty();
         message.append(Translations.ui("commands.Preset.BindsHeader"));
         ModuleRegistry moduleRegistry = ClientContext.moduleRegistry;
-        Iterator modules = moduleRegistry.getRegistry().iterator();
+        Iterator<Module> modules = moduleRegistry.getRegistry().iterator();
         while (modules.hasNext()) {
-            Module module = (Module) modules.next();
+            Module module = modules.next();
             Keybind keybind = module.getKeybind();
             if (!keybind.isUnbound()) {
                 message.append("\n");
@@ -85,53 +86,53 @@ public final class PresetCommand extends Command {
         ChatUtils.printChat(message, -2);
     }
 
-    private static void registerPresetCommands(PresetCommand command, LiteralArgumentBuilder root) {
-        RequiredArgumentBuilder categoryArgument = Command.argument("category", new PresetCategoryArgument());
-        LiteralArgumentBuilder operationLiteral = Command.literal("save");
-        ArgumentBuilder saveNameBranch = Command.argument("preset", FancyStringArgument.fancyString())
-                .suggests((com.mojang.brigadier.suggestion.SuggestionProvider<Object>) command::suggestPresetNames)
-                .executes((com.mojang.brigadier.Command<Object>) PresetCommand::savePreset);
-        ArgumentBuilder saveTree = operationLiteral.then(saveNameBranch);
-        categoryArgument = (RequiredArgumentBuilder) categoryArgument.then(saveTree);
+    private static void registerPresetCommands(PresetCommand command, LiteralArgumentBuilder<SharedSuggestionProvider> root) {
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> categoryArgument = Command.argument("category", new PresetCategoryArgument());
+        LiteralArgumentBuilder<SharedSuggestionProvider> operationLiteral = Command.literal("save");
+        ArgumentBuilder<SharedSuggestionProvider, ?> saveNameBranch = Command.argument("preset", FancyStringArgument.fancyString())
+                .suggests((com.mojang.brigadier.suggestion.SuggestionProvider<SharedSuggestionProvider>) command::suggestPresetNames)
+                .executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) PresetCommand::savePreset);
+        ArgumentBuilder<SharedSuggestionProvider, ?> saveTree = operationLiteral.then(saveNameBranch);
+        categoryArgument = categoryArgument.then(saveTree);
         operationLiteral = Command.literal("delete");
-        ArgumentBuilder deletePresetBranch = Command.argument("preset", new PresetArgumentType()).executes((com.mojang.brigadier.Command<Object>) PresetCommand::deletePreset);
-        ArgumentBuilder deleteTree = operationLiteral.then(deletePresetBranch);
-        categoryArgument = (RequiredArgumentBuilder) categoryArgument.then(deleteTree);
+        ArgumentBuilder<SharedSuggestionProvider, ?> deletePresetBranch = Command.argument("preset", new PresetArgumentType()).executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) PresetCommand::deletePreset);
+        ArgumentBuilder<SharedSuggestionProvider, ?> deleteTree = operationLiteral.then(deletePresetBranch);
+        categoryArgument = categoryArgument.then(deleteTree);
         operationLiteral = Command.literal("rename");
-        RequiredArgumentBuilder operationArgument = Command.argument("preset", new PresetArgumentType());
-        ArgumentBuilder renameTargetBranch = Command.argument("name", StringArgumentType.string()).executes((com.mojang.brigadier.Command<Object>) PresetCommand::renamePreset);
-        ArgumentBuilder renamePresetBranch = operationArgument.then(renameTargetBranch);
-        ArgumentBuilder renameTree = operationLiteral.then(renamePresetBranch);
-        categoryArgument = (RequiredArgumentBuilder) categoryArgument.then(renameTree);
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> operationArgument = Command.argument("preset", new PresetArgumentType());
+        ArgumentBuilder<SharedSuggestionProvider, ?> renameTargetBranch = Command.argument("name", StringArgumentType.string()).executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) PresetCommand::renamePreset);
+        ArgumentBuilder<SharedSuggestionProvider, ?> renamePresetBranch = operationArgument.then(renameTargetBranch);
+        ArgumentBuilder<SharedSuggestionProvider, ?> renameTree = operationLiteral.then(renamePresetBranch);
+        categoryArgument = categoryArgument.then(renameTree);
         operationLiteral = Command.literal("load");
-        ArgumentBuilder loadPresetBranch = Command.argument("preset", new PresetArgumentType()).executes((com.mojang.brigadier.Command<Object>) context -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> loadPresetBranch = Command.argument("preset", new PresetArgumentType()).executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
             ConfigurationManager configurationManager = ClientContext.configurationManager;
             return loadPreset(command, context, configurationManager);
         });
-        ArgumentBuilder loadTree = operationLiteral.then(loadPresetBranch);
-        categoryArgument = (RequiredArgumentBuilder) categoryArgument.then(loadTree);
+        ArgumentBuilder<SharedSuggestionProvider, ?> loadTree = operationLiteral.then(loadPresetBranch);
+        categoryArgument = categoryArgument.then(loadTree);
         operationLiteral = Command.literal("specific");
         operationArgument = Command.argument("preset", new PresetArgumentType());
-        ArgumentBuilder moduleCategoryBranch = Command.argument("module_category", new ModuleCategoryArgumentType()).executes((com.mojang.brigadier.Command<Object>) context -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> moduleCategoryBranch = Command.argument("module_category", new ModuleCategoryArgumentType()).executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
             ConfigurationManager configurationManager = ClientContext.configurationManager;
             return loadCategoryPreset(command, context, configurationManager);
         });
-        operationArgument = (RequiredArgumentBuilder) operationArgument.then(moduleCategoryBranch);
-        ArgumentBuilder modulesBranch = Command.argument("modules", new ArrayArgumentType(new ModuleArgumentType(), Module.class)).executes((com.mojang.brigadier.Command<Object>) context -> {
+        operationArgument = operationArgument.then(moduleCategoryBranch);
+        ArgumentBuilder<SharedSuggestionProvider, ?> modulesBranch = Command.argument("modules", new ArrayArgumentType(new ModuleArgumentType(), Module.class)).executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
             ConfigurationManager configurationManager = ClientContext.configurationManager;
             return loadSelectedModulePresets(command, context, configurationManager);
         });
-        ArgumentBuilder specificTree = operationArgument.then(modulesBranch);
-        ArgumentBuilder categoryTree = operationLiteral.then(specificTree);
-        categoryArgument = (RequiredArgumentBuilder) categoryArgument.then(categoryTree);
-        ArgumentBuilder listBranch = Command.literal("list").executes((com.mojang.brigadier.Command<Object>) PresetCommand::listPresets);
-        ArgumentBuilder listTree = categoryArgument.then(listBranch);
-        LiteralArgumentBuilder rootWithCategories = (LiteralArgumentBuilder) root.then(listTree);
-        LiteralArgumentBuilder exportLiteralBuilder = Command.literal("export");
-        ArgumentBuilder exportModuleBranch = Command.argument("module", new ModuleArgumentType()).executes((com.mojang.brigadier.Command<Object>) PresetCommand::exportModulePreset);
-        ArgumentBuilder exportTree = exportLiteralBuilder.then(exportModuleBranch);
-        rootWithCategories = (LiteralArgumentBuilder) rootWithCategories.then(exportTree);
-        ArgumentBuilder importBranch = Command.literal("import").executes((com.mojang.brigadier.Command<Object>) context -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> specificTree = operationArgument.then(modulesBranch);
+        ArgumentBuilder<SharedSuggestionProvider, ?> categoryTree = operationLiteral.then(specificTree);
+        categoryArgument = categoryArgument.then(categoryTree);
+        ArgumentBuilder<SharedSuggestionProvider, ?> listBranch = Command.literal("list").executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) PresetCommand::listPresets);
+        ArgumentBuilder<SharedSuggestionProvider, ?> listTree = categoryArgument.then(listBranch);
+        LiteralArgumentBuilder<SharedSuggestionProvider> rootWithCategories = root.then(listTree);
+        LiteralArgumentBuilder<SharedSuggestionProvider> exportLiteralBuilder = Command.literal("export");
+        ArgumentBuilder<SharedSuggestionProvider, ?> exportModuleBranch = Command.argument("module", new ModuleArgumentType()).executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) PresetCommand::exportModulePreset);
+        ArgumentBuilder<SharedSuggestionProvider, ?> exportTree = exportLiteralBuilder.then(exportModuleBranch);
+        rootWithCategories = rootWithCategories.then(exportTree);
+        ArgumentBuilder<SharedSuggestionProvider, ?> importBranch = Command.literal("import").executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
             try {
                 KeyboardHandler keyboard = ClientAccess.evernightMinecraft.keyboardHandler;
                 String clipboardConfig = keyboard.getClipboard();
@@ -143,13 +144,13 @@ public final class PresetCommand extends Command {
             return 1;
         });
         rootWithCategories.then(importBranch);
-        ArgumentBuilder restoreBranch = Command.literal("restore").executes((com.mojang.brigadier.Command<Object>) context -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> restoreBranch = Command.literal("restore").executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
             ConfigurationManager configurationManager = ClientContext.configurationManager;
             return restorePreset(command, configurationManager);
         });
         root.then(restoreBranch);
         root.then(Command.literal("undo").executes(restoreBranch.getCommand()));
-        root.executes((com.mojang.brigadier.Command<Object>) context -> {
+        root.executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
             command.scheduleRotationTask(() -> {
                 Minecraft minecraft = ClientAccess.evernightMinecraft;
                 PresetScreen screen = new PresetScreen();
@@ -159,8 +160,8 @@ public final class PresetCommand extends Command {
         });
     }
 
-    private static int savePreset(CommandContext context) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
-        String presetName = (String) (context.getArgument("preset", String.class));
+    private static int savePreset(CommandContext<SharedSuggestionProvider> context) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        String presetName = (context.getArgument("preset", String.class));
         PresetRegistry presetManager = PresetCategoryArgument.getManager(context, "category");
         PresetUndoAction undoAction = PresetUndoAction.beforeSave(presetManager, presetName);
         try {
@@ -175,7 +176,7 @@ public final class PresetCommand extends Command {
         return 1;
     }
 
-    private static int deletePreset(CommandContext context) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    private static int deletePreset(CommandContext<SharedSuggestionProvider> context) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         PresetData preset = PresetArgumentType.getPreset(context, "category", "preset");
         PresetRegistry presetManager = PresetCategoryArgument.getManager(context, "category");
         String presetName = preset.getName();
@@ -189,11 +190,11 @@ public final class PresetCommand extends Command {
         return 1;
     }
 
-    private static int renamePreset(CommandContext context) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    private static int renamePreset(CommandContext<SharedSuggestionProvider> context) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         PresetData preset = PresetArgumentType.getPreset(context, "category", "preset");
         PresetRegistry presetManager = PresetCategoryArgument.getManager(context, "category");
         String oldName = preset.getName();
-        String newName = (String) (context.getArgument("name", String.class));
+        String newName = (context.getArgument("name", String.class));
         PresetUndoAction undoAction = PresetUndoAction.beforeRename(presetManager, oldName, newName);
         if (presetManager.renamePreset(oldName, newName)) {
             ClientContext.configurationManager.getPresetUndoState().push(undoAction);
@@ -205,8 +206,8 @@ public final class PresetCommand extends Command {
         return 1;
     }
 
-    private static int loadPreset(PresetCommand owner, CommandContext context, ConfigurationManager configurationManager) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
-        PresetCategory category = (PresetCategory) (context.getArgument("category", PresetCategory.class));
+    private static int loadPreset(PresetCommand owner, CommandContext<SharedSuggestionProvider> context, ConfigurationManager configurationManager) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        PresetCategory category = (context.getArgument("category", PresetCategory.class));
         PresetData preset = PresetArgumentType.getPreset(context, "category", "preset");
         PresetRegistry presetManager = PresetCategoryArgument.getManager(context, "category");
         PresetUndoAction undoAction = PresetUndoAction.beforeLoad(preset.getName());
@@ -224,13 +225,13 @@ public final class PresetCommand extends Command {
         return 1;
     }
 
-    private static int loadCategoryPreset(PresetCommand owner, CommandContext context, ConfigurationManager configurationManager) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    private static int loadCategoryPreset(PresetCommand owner, CommandContext<SharedSuggestionProvider> context, ConfigurationManager configurationManager) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         PresetData preset = PresetArgumentType.getPreset(context, "category", "preset");
         PresetRegistry presetManager = PresetCategoryArgument.getManager(context, "category");
-        ModuleCategory moduleCategory = (ModuleCategory) (context.getArgument("module_category", ModuleCategory.class));
+        ModuleCategory moduleCategory = (context.getArgument("module_category", ModuleCategory.class));
         presetManager.loadPresets();
         PresetUndoAction undoAction = PresetUndoAction.beforeLoad(preset.getName());
-        owner.loadMatchingModules(preset, (Predicate<Module>) candidate -> {
+        owner.loadMatchingModules(preset, candidate -> {
             return candidate.getCategory() == moduleCategory;
         });
         configurationManager.getPresetUndoState().push(undoAction);
@@ -241,14 +242,14 @@ public final class PresetCommand extends Command {
         return 1;
     }
 
-    private static int loadSelectedModulePresets(PresetCommand owner, CommandContext context, ConfigurationManager configurationManager) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    private static int loadSelectedModulePresets(PresetCommand owner, CommandContext<SharedSuggestionProvider> context, ConfigurationManager configurationManager) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         PresetData preset = PresetArgumentType.getPreset(context, "category", "preset");
         PresetRegistry presetManager = PresetCategoryArgument.getManager(context, "category");
-        Module[] modules = (Module[]) (context.getArgument("modules", Module[].class));
-        Stream moduleClassesStream = Arrays.stream(modules).map((Function<Module, Class>) Object::getClass);
-        Set moduleClasses = (Set) moduleClassesStream.collect(Collectors.toSet());
+        Module[] modules = (context.getArgument("modules", Module[].class));
+        Stream<Class<?>> moduleClassesStream = Arrays.stream(modules).map(module -> (Class<?>) module.getClass());
+        Set<Class<?>> moduleClasses = moduleClassesStream.collect(Collectors.toSet());
         presetManager.loadPresets();
-        Predicate matchesSelectedModule = candidate -> moduleClasses.contains(candidate.getClass());
+        Predicate<Module> matchesSelectedModule = candidate -> moduleClasses.contains(candidate.getClass());
         PresetUndoAction undoAction = PresetUndoAction.beforeLoad(preset.getName());
         owner.loadMatchingModules(preset, matchesSelectedModule);
         configurationManager.getPresetUndoState().push(undoAction);
@@ -259,7 +260,7 @@ public final class PresetCommand extends Command {
         return 1;
     }
 
-    private static int listPresets(CommandContext context) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    private static int listPresets(CommandContext<SharedSuggestionProvider> context) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         PresetRegistry presetManager = PresetCategoryArgument.getManager(context, "category");
         MutableComponent listMessage = Component.literal(Translations.ui("commands.Preset.ListHeader"));
         listMessage = listMessage.append(ComponentUtils.formatList(presetManager.getRegistry(), preset -> {
@@ -271,8 +272,8 @@ public final class PresetCommand extends Command {
         return 1;
     }
 
-    private static int exportModulePreset(CommandContext context) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
-        Module module = (Module) (context.getArgument("module", Module.class));
+    private static int exportModulePreset(CommandContext<SharedSuggestionProvider> context) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        Module module = (context.getArgument("module", Module.class));
         ConfigurationManager configurationManager = ClientContext.configurationManager;
         ModulePresetCodec moduleConfigCodec = configurationManager.getModulePresetCodec();
         KeyboardHandler keyboard = ClientAccess.evernightMinecraft.keyboardHandler;
@@ -348,21 +349,21 @@ public final class PresetCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder root) {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> root) {
         registerPresetCommands(this, root);
     }
 
-    private String joinSelectedModuleNames(Predicate matchesModule) {
+    private String joinSelectedModuleNames(Predicate<Module> matchesModule) {
         ModuleRegistry moduleRegistry = ClientContext.moduleRegistry;
-        Stream moduleNames = moduleRegistry.getRegistry().stream().filter(matchesModule).map((Function<Module, String>) Module::getDisplayName);
-        return (String) moduleNames.collect(Collectors.joining(", "));
+        Stream<String> moduleNames = moduleRegistry.getRegistry().stream().filter(matchesModule).map(Module::getDisplayName);
+        return moduleNames.collect(Collectors.joining(", "));
     }
 
-    private void loadMatchingModules(PresetData preset, Predicate matchesModule) {
+    private void loadMatchingModules(PresetData preset, Predicate<Module> matchesModule) {
         ModuleRegistry moduleRegistry = ClientContext.moduleRegistry;
-        Iterator modules = moduleRegistry.getRegistry().iterator();
+        Iterator<Module> modules = moduleRegistry.getRegistry().iterator();
         while (modules.hasNext()) {
-            Module module = (Module) modules.next();
+            Module module = modules.next();
             if (!(module instanceof HudWidgetModule) && matchesModule.test(module)) {
                 try {
                     JsonObject presetContents = preset.contents();
@@ -376,7 +377,7 @@ public final class PresetCommand extends Command {
         }
     }
 
-    private CompletableFuture suggestPresetNames(CommandContext context, SuggestionsBuilder builder) {
+    private CompletableFuture<Suggestions> suggestPresetNames(CommandContext<SharedSuggestionProvider> context, SuggestionsBuilder builder) {
         return (new PresetArgumentType()).listSuggestions(context, builder);
     }
 }

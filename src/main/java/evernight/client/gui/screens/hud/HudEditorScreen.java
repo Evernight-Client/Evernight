@@ -75,7 +75,7 @@ public class HudEditorScreen extends ClientScreen implements ClientAccess {
         if (this.draggingWidget) {
             this.draggingWidget = false;
             HudAnchorGroup freeGroup = this.getAnchorGroup(HudAnchor.NONE);
-            HudWidgetRenderer widget = (HudWidgetRenderer) freeGroup.getWidgets().getLast();
+            HudWidgetRenderer widget = freeGroup.getWidgets().getLast();
             widget.setSelected(false);
             freeGroup.getWidgets().remove(widget);
             int screenWidth = ClientAccess.evernightMinecraft.getWindow().getGuiScaledWidth();
@@ -110,7 +110,7 @@ public class HudEditorScreen extends ClientScreen implements ClientAccess {
             for (int widgetIndex = group.getWidgets().size() - 1;
                  widgetIndex >= 0;
                  widgetIndex--) {
-                HudWidgetRenderer widget = (HudWidgetRenderer) group.getWidgets().get(widgetIndex);
+                HudWidgetRenderer widget = group.getWidgets().get(widgetIndex);
                 if (widget.isEnabled() && dragCandidate == null && widget.isMouseOver(event.x(), event.y()) && !(
                         widget instanceof ResizableHudWidgetRenderer resizableWidget
                                 && resizableWidget.isResizeHandleHovered(event.x(), event.y()))) {
@@ -123,10 +123,11 @@ public class HudEditorScreen extends ClientScreen implements ClientAccess {
                         widget.setSelected(true);
                         widget.resetSnapping();
                     } else if (event.button() == 1) {
-                        ModuleComponent moduleRow = (ModuleComponent) (this.modulePanel.getChildren().stream()
-                                .map(o -> o).filter(
-                                        (java.util.function.Predicate<evernight.client.gui.components.ModuleComponent>) (row -> row.getModule()
-                                                == widget.getWidgetModule())).findFirst().orElseThrow());
+                        ModuleComponent moduleRow = this.modulePanel.getChildren().stream()
+                                .filter(ModuleComponent.class::isInstance)
+                                .map(ModuleComponent.class::cast)
+                                .filter(row -> row.getModule() == widget.getWidgetModule())
+                                .findFirst().orElseThrow();
                         moduleRow.toggleOpen();
                     }
                 }
@@ -191,17 +192,12 @@ public class HudEditorScreen extends ClientScreen implements ClientAccess {
     private void swapAnchorContents(HudAnchor firstAnchor, HudAnchor secondAnchor) {
         HudAnchorGroup firstGroup = this.getAnchorGroup(firstAnchor);
         HudAnchorGroup secondGroup = this.getAnchorGroup(secondAnchor);
-        ArrayList firstWidgets = new ArrayList(firstGroup.getWidgets());
+        List<HudWidgetRenderer> firstWidgets = new ArrayList<>(firstGroup.getWidgets());
+        List<HudWidgetRenderer> secondWidgets = new ArrayList<>(secondGroup.getWidgets());
         firstGroup.getWidgets().clear();
-        for (Object secondWidgetElement : secondGroup.getWidgets()) {
-            HudWidgetRenderer secondWidget = (HudWidgetRenderer) secondWidgetElement;
-            firstGroup.getWidgets().add(secondWidget);
-        }
+        firstGroup.getWidgets().addAll(secondWidgets);
         secondGroup.getWidgets().clear();
-        for (Object firstWidgetElement : firstWidgets) {
-            HudWidgetRenderer firstWidget = (HudWidgetRenderer) firstWidgetElement;
-            secondGroup.getWidgets().add(firstWidget);
-        }
+        secondGroup.getWidgets().addAll(firstWidgets);
     }
 
     public void addWidget(HudAnchor anchor, HudWidgetRenderer widget) {
@@ -313,7 +309,7 @@ public class HudEditorScreen extends ClientScreen implements ClientAccess {
     public void onClose() {
         super.onClose();
         if (this.draggingWidget) {
-            ((HudWidgetRenderer) this.getAnchorGroup(HudAnchor.NONE).getWidgets().getLast()).setSelected(false);
+            this.getAnchorGroup(HudAnchor.NONE).getWidgets().getLast().setSelected(false);
             this.draggingWidget = false;
         }
     }
@@ -338,7 +334,7 @@ public class HudEditorScreen extends ClientScreen implements ClientAccess {
         this.renderWidgets(poseStack, mouseX, mouseY);
         if (this.draggingWidget) {
             HudAnchorGroup freeGroup = this.getAnchorGroup(HudAnchor.NONE);
-            HudWidgetRenderer widget = (HudWidgetRenderer) freeGroup.getWidgets().getLast();
+            HudWidgetRenderer widget = freeGroup.getWidgets().getLast();
             float[] size = widget.getDimensions();
             widget.setX(Math.max(0.0F, Math.min(graphics.guiWidth() - size[0], mouseX - this.dragOffsetX)), true
             );

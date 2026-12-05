@@ -246,8 +246,8 @@ public class SpeedMineModule extends Module {
     }
 
     private static Direction selectDestroyFace(BlockPos blockPos) {
-        List directions = BlockInteractionUtils.getStrictDirections(blockPos);
-        return !directions.isEmpty() ? (Direction) directions.get(0) : Direction.UP;
+        List<Direction> directions = BlockInteractionUtils.getStrictDirections(blockPos);
+        return !directions.isEmpty() ? directions.get(0) : Direction.UP;
     }
 
     public static void bindModules(ModuleRegistry moduleRegistry) {
@@ -303,9 +303,9 @@ public class SpeedMineModule extends Module {
             }
         }
         AABB miningBounds = new AABB(this.getMiningPos());
-        Iterator entities = ClientAccess.evernightMinecraft.level.entitiesForRendering().iterator();
+        Iterator<Entity> entities = ClientAccess.evernightMinecraft.level.entitiesForRendering().iterator();
         while (entities.hasNext()) {
-            Entity entity = (Entity) entities.next();
+            Entity entity = entities.next();
             if (entity instanceof EndCrystal) {
                 AABB crystalBounds = entity.getBoundingBox();
                 double verticalInset = MathConstants.ONE_QUARTER;
@@ -345,14 +345,14 @@ public class SpeedMineModule extends Module {
         }
         AABB blockBounds = new AABB(blockPos);
         ClientLevel level = ClientAccess.evernightMinecraft.level;
-        ArrayList players = new ArrayList<>(level.players());
+        var players = new ArrayList<>(level.players());
         if (logoutSpotsModule.isToggled()) {
-            Collection logoutPlayers = logoutSpotsModule.getSpotPlayers();
+            var logoutPlayers = logoutSpotsModule.getSpotPlayers();
             players.addAll(logoutPlayers);
         }
-        Iterator playerIterator = players.iterator();
+        var playerIterator = players.iterator();
         while (playerIterator.hasNext()) {
-            LivingEntity player = (LivingEntity) playerIterator.next();
+            LivingEntity player = playerIterator.next();
             if (player != ClientAccess.evernightMinecraft.player) {
                 AABB playerBounds = player.getBoundingBox();
                 playerBounds = playerBounds.expandTowards(0.0, 1.0D, 0.0);

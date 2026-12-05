@@ -88,10 +88,10 @@ public class PusherModule extends Module {
         this.onlyHoleSetting = this.add(new BooleanSetting("OnlyHole", false).dependsOn(this.targetingSetting));
         this.renderSetting = this.add(new BooleanSetting("Render", true).markVisibilityDependency());
         String fillLabel = "Fill";
-        Predicate fillPredicate = unused -> this.renderSetting.isExpanded();
+        Predicate<Object> fillPredicate = unused -> this.renderSetting.isExpanded();
         this.fillSetting = this.add(new ColorSetting(fillLabel, new Color(1136499199, true), fillPredicate));
         String outlineLabel = "Outline";
-        Predicate outlinePredicate = unused -> this.renderSetting.isExpanded();
+        Predicate<Object> outlinePredicate = unused -> this.renderSetting.isExpanded();
         this.outlineSetting = this.add(new ColorSetting(outlineLabel, new Color(-910321153, true), outlinePredicate));
         this.lineWidthSetting = this.add(new NumberSetting<>("LineWidth", 1.0F, 0.1F, 3.0F).dependsOn(this.renderSetting));
         this.fadeSetting = this.add(new BooleanSetting("Fade", true).markVisibilityDependency().dependsOn(this.renderSetting));
@@ -264,7 +264,7 @@ public class PusherModule extends Module {
                     if (!BlockInteractionUtils.isStrictDirectionEnabled()) {
                         return direction;
                     }
-                    List supportDirections = BlockInteractionUtils.getStrictDirections(adjacentPosition);
+                    List<Direction> supportDirections = BlockInteractionUtils.getStrictDirections(adjacentPosition);
                     if (supportDirections.contains(direction.getOpposite())) {
                         return direction;
                     }
@@ -305,7 +305,7 @@ public class PusherModule extends Module {
             BlockPos adjacentPosition = position.relative(direction);
             if (ClientContext.worldStateManager.isPlacementOccupied(adjacentPosition)) {
                 if (BlockInteractionUtils.isStrictDirectionEnabled()) {
-                    List supportDirections = BlockInteractionUtils.getStrictDirections(adjacentPosition);
+                    List<Direction> supportDirections = BlockInteractionUtils.getStrictDirections(adjacentPosition);
                     if (!supportDirections.contains(direction.getOpposite())) {
                         continue;
                     }
@@ -358,8 +358,8 @@ public class PusherModule extends Module {
     private Direction getPistonFacing(BlockPos position) {
         BlockState state = ClientAccess.evernightMinecraft.level.getBlockState(position);
         if (state.getBlock() instanceof PistonBaseBlock) {
-            EnumProperty facingProperty = DirectionalBlock.FACING;
-            return (net.minecraft.core.Direction) (state.getValue(facingProperty));
+            EnumProperty<Direction> facingProperty = DirectionalBlock.FACING;
+            return state.getValue(facingProperty);
         } else {
             return null;
         }

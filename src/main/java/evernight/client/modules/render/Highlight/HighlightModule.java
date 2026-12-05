@@ -45,7 +45,7 @@ import evernight.client.settings.types.EnumSetting;
 import evernight.client.settings.types.NumberSetting;
 
 public class HighlightModule extends Module {
-    private static final Set EXCLUDED_AIR_PLACE_BLOCKS;
+    private static final Set<Block> EXCLUDED_AIR_PLACE_BLOCKS;
     private static final MeshBuffer FILL_BUFFER;
     private static final MeshBuffer OUTLINE_BUFFER;
     private static ReachModule reach;

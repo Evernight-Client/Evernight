@@ -6,7 +6,6 @@ import evernight.client.gui.panels.Panel;
 import evernight.client.modules.client.UI.UIModule;
 import evernight.client.render.font.FontRenderer;
 import evernight.client.render.gui.GuiDrawUtils;
-import evernight.client.settings.types.BooleanSetting;
 import evernight.client.settings.core.Setting;
 import evernight.client.utils.core.ClampedInterpolatedFloat;
 

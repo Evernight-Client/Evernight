@@ -17,12 +17,12 @@ public abstract class ZombifiedPiglinMixin extends Mob implements ZombifiedPigli
     @Unique
     private ElapsedTimer stopwatch;
 
-    protected ZombifiedPiglinMixin(EntityType entityType, Level level) {
+    protected ZombifiedPiglinMixin(EntityType<? extends Mob> entityType, Level level) {
         super(entityType, level);
     }
 
     @Inject(method = "<init>", at = @At("TAIL"))
-    private void initializeAttackTimer(EntityType entityType, Level level, CallbackInfo callback) {
+    private void initializeAttackTimer(EntityType<?> entityType, Level level, CallbackInfo callback) {
         this.stopwatch = new ElapsedTimer();
     }
 

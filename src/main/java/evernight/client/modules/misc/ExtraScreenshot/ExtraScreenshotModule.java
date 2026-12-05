@@ -47,7 +47,6 @@ import evernight.client.settings.types.EnumSetting;
 import evernight.client.settings.types.IdentifierSetting;
 import evernight.client.settings.types.NumberSetting;
 import evernight.client.settings.types.StringSetting;
-import evernight.client.utils.network.HttpRequests;
 
 public class ExtraScreenshotModule extends Module {
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();

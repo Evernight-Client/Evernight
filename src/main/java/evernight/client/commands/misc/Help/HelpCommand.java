@@ -16,6 +16,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class HelpCommand extends Command {
     public HelpCommand() {
@@ -23,7 +24,7 @@ public final class HelpCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder root) {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> root) {
         File clientDirectory = new File("evernight");
         if (!clientDirectory.exists()) {
             TaskScheduler scheduler = ClientContext.taskScheduler;
@@ -50,7 +51,7 @@ public final class HelpCommand extends Command {
             };
             scheduler.scheduleRotationTask(welcomeAction, 0);
         }
-        com.mojang.brigadier.Command<Object> helpAction = context -> {
+        com.mojang.brigadier.Command<SharedSuggestionProvider> helpAction = context -> {
             ArrayList<String> commandNames = new ArrayList<>();
             CommandRegistry registry = ClientContext.commandRegistry;
             List<Command> commands = registry.getRegistry();

@@ -29,7 +29,7 @@ public class FloatAnimation {
         this.setTarget(decodedTarget, newDurationMillis);
     }
 
-    public float getValue(Function easing) {
+    public float getValue(Function<Float, Float> easing) {
         if (System.currentTimeMillis() > this.endTimeMillis) {
             return this.targetValue;
         }
@@ -38,7 +38,7 @@ public class FloatAnimation {
         float remainingFraction = remainingMillis / (float) Math.max(this.durationMillis, 1L);
         float clampUpperBound = 1.0F;
         float easingInput = interpolationScale - Mth.clamp(remainingFraction, 0.0F, clampUpperBound);
-        Float easingResult = (Float) easing.apply(easingInput);
+        Float easingResult = easing.apply(easingInput);
         return easingResult * (this.targetValue - this.startValue) + this.startValue;
     }
 

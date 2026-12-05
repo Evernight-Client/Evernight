@@ -98,7 +98,7 @@ public class AntiCheatModule extends PermanentModule {
         this.placeSetting = this.add(new BooleanSetting("Place", true).dependsOn(this.swingSetting));
         this.hitSetting = this.add(new BooleanSetting("Hit", true).dependsOn(this.swingSetting));
         this.miningSwingSetting = this.add(new BooleanSetting("Mining", false).dependsOn(this.swingSetting));
-        Predicate assumeBreakingVisibility = ignored -> false;
+        Predicate<Object> assumeBreakingVisibility = ignored -> false;
         this.assumeBlockBreakingSetting = this.add(new BooleanSetting("AssumeBlockBreaking", true, assumeBreakingVisibility));
         this.movementHandler = new AntiCheatMovementHandler(this);
         this.packetRateLimiter = new PacketRateLimiter();
@@ -205,7 +205,7 @@ public class AntiCheatModule extends PermanentModule {
         this.silentRotationWarningShown = true;
     }
 
-    public boolean shouldCancelPacket(Packet packet) {
+    public boolean shouldCancelPacket(Packet<?> packet) {
         return this.packetRateLimiter.shouldCancelPacket(packet);
     }
 
@@ -303,7 +303,7 @@ public class AntiCheatModule extends PermanentModule {
             if (actionPacket.getAction() == Action.START_DESTROY_BLOCK) {
                 Setting<AntiCheatMiningChoice> miningMode = this.miningModeSetting;
                 if (miningMode.getValue() == AntiCheatMiningChoice.GRIM_STRICT) {
-                    Packet importantPacket = event.getPacket();
+                    Packet<?> importantPacket = event.getPacket();
                     PacketSender.markImportant(importantPacket);
                 }
             }
@@ -313,7 +313,7 @@ public class AntiCheatModule extends PermanentModule {
             Boolean limiterEnabled = packetLimiterSetting.getValue();
             if (limiterEnabled) {
                 PacketRateLimiter limiterSnapshot = this.packetRateLimiter;
-                Packet packet = event.getPacket();
+                Packet<?> packet = event.getPacket();
                 if (limiterSnapshot.shouldCancelPacket(packet)) {
                     event.cancel();
                 }

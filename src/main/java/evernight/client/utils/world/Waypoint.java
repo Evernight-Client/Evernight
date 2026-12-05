@@ -13,8 +13,6 @@ import net.minecraft.network.chat.HoverEvent.ShowText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.function.Supplier;
-import java.util.function.UnaryOperator;
 
 public class Waypoint implements NamedEntry {
     @SerializedName("x")

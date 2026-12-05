@@ -13,6 +13,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -36,7 +37,7 @@ public final class AuraAttackCooldown implements ClientAccess {
         }
         int ticksSinceAttack = ((PlayerState) ClientAccess.evernightMinecraft.player).evernight$getLastAttackedTicksServer();
         LocalPlayer attackSpeedPlayer = ClientAccess.evernightMinecraft.player;
-        Holder attackSpeedAttribute = Attributes.ATTACK_SPEED;
+        Holder<Attribute> attackSpeedAttribute = Attributes.ATTACK_SPEED;
         double attackSpeed = attackSpeedPlayer.getAttributeBaseValue(attackSpeedAttribute);
         double effectiveSpeed = attackSpeed;
         DataComponentType<ItemAttributeModifiers> modifierType = DataComponents.ATTRIBUTE_MODIFIERS;
@@ -45,8 +46,8 @@ public final class AuraAttackCooldown implements ClientAccess {
         if (stack.is(mace) && PlayerStateUtils.getTrackedFallDistance() > 1.0F) {
             effectiveSpeed = attackSpeed;
         } else if (modifiers != null) {
-            Holder modifierAttribute = Attributes.ATTACK_SPEED;
-            List modifierEntries = modifiers.modifiers();
+            Holder<Attribute> modifierAttribute = Attributes.ATTACK_SPEED;
+            List<ItemAttributeModifiers.Entry> modifierEntries = modifiers.modifiers();
             effectiveSpeed = ItemAttributeUtils.applyModifiers(modifierAttribute, attackSpeed, modifierEntries);
         }
         double attackPeriod = 1.0D / effectiveSpeed;

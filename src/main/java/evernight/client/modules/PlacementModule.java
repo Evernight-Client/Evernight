@@ -289,9 +289,9 @@ public abstract class PlacementModule extends Module {
         this.disableOnRespawn = enabled;
     }
 
-    protected void deduplicatePlacementPositions(List positions) {
+    protected void deduplicatePlacementPositions(List<BlockPos> positions) {
         if (positions != null && positions.size() > 1) {
-            HashSet uniquePositions = new HashSet(positions);
+            HashSet<BlockPos> uniquePositions = new HashSet<>(positions);
             positions.clear();
             positions.addAll(uniquePositions);
         }
@@ -326,7 +326,7 @@ public abstract class PlacementModule extends Module {
         if (!placementTimerSnapshot.hasElapsed(delayMillis)) {
             return;
         }
-        List candidates = this.getPlacementPositions();
+        List<BlockPos> candidates = this.getPlacementPositions();
         InventoryUtils.SwapSlot blockSlot = this.findPlacementSwapSlot();
         this.filterPlacementPositions(blockSlot, candidates);
         this.sortPlacementPositions(candidates);
@@ -380,11 +380,11 @@ public abstract class PlacementModule extends Module {
                 Vec3 spawnPositionSnapshot = new Vec3(spawnPacket.getX(), spawnPacket.getY(), spawnPacket.getZ());
                 AABB spawnBounds = AABB.ofSize(spawnPositionSnapshot, 2.0D, 2.0D, 2.0D);
                 AABB crystalBounds = spawnBounds.move(0.0D, 1.0D, 0.0D);
-                List candidates = this.getPlacementPositions();
+                List<BlockPos> candidates = this.getPlacementPositions();
                 this.filterPlacementPositions(this.findPlacementSwapSlot(), candidates);
-                Iterator candidateIterator = candidates.iterator();
+                Iterator<BlockPos> candidateIterator = candidates.iterator();
                 while (candidateIterator.hasNext()) {
-                    BlockPos candidatePos = (BlockPos) candidateIterator.next();
+                    BlockPos candidatePos = candidateIterator.next();
                     if (BoundingBoxUtils.intersectsBlock(crystalBounds, candidatePos)) {
                         CrystalInteractionManager attackManagerSnapshot = ClientContext.crystalInteractionManager;
                         int packetEntityId = spawnPacket.getId();
@@ -460,7 +460,7 @@ public abstract class PlacementModule extends Module {
     protected void onPlacementAttempt(BlockPos blockPos, boolean placementFailed) {
     }
 
-    protected void sortPlacementPositions(List positions) {
+    protected void sortPlacementPositions(List<BlockPos> positions) {
         if (this.getPlacementBatchLimit() > 1) {
             positions.sort(Comparator.comparing((Function<BlockPos, Integer>) sortPos -> {
                 boolean strictDirection = BlockInteractionUtils.isStrictDirectionEnabled();
@@ -503,9 +503,9 @@ public abstract class PlacementModule extends Module {
         }
     }
 
-    protected void filterPlacementPositions(InventoryUtils.SwapSlot blockSlot, List candidates) {
+    protected void filterPlacementPositions(InventoryUtils.SwapSlot blockSlot, List<BlockPos> candidates) {
         this.deduplicatePlacementPositions(candidates);
-        ArrayList rejectedPositions = new ArrayList();
+        ArrayList<BlockPos> rejectedPositions = new ArrayList<>();
         Block placementBlock = null;
         if (blockSlot.isFound()) {
             ItemStack placementStack = blockSlot.getStack();
@@ -513,9 +513,9 @@ public abstract class PlacementModule extends Module {
                 placementBlock = blockItem.getBlock();
             }
         }
-        Iterator candidateIterator = candidates.iterator();
+        Iterator<BlockPos> candidateIterator = candidates.iterator();
         while (candidateIterator.hasNext()) {
-            BlockPos candidatePos = (BlockPos) candidateIterator.next();
+            BlockPos candidatePos = candidateIterator.next();
             Vec3 eyeSnapshot = ClientAccess.evernightMinecraft.player.getEyePosition();
             Vec3 blockCenter = candidatePos.getCenter();
             double squaredDistance = eyeSnapshot.distanceToSqr(blockCenter);
@@ -531,7 +531,7 @@ public abstract class PlacementModule extends Module {
         }
     }
 
-    protected void placePositions(List positions) {
+    protected void placePositions(List<BlockPos> positions) {
         if (positions.isEmpty()) {
             return;
         }
@@ -540,12 +540,12 @@ public abstract class PlacementModule extends Module {
         InventoryUtils.SwapSlot blockSlot = this.findPlacementSwapSlot();
         PlacementModule.PlacementAngles previousAngles = null;
         boolean retryPlacement = true;
-        HashSet placedPositions = new HashSet();
+        HashSet<BlockPos> placedPositions = new HashSet<>();
         while (retryPlacement) {
             retryPlacement = false;
-            Iterator positionIterator = positions.iterator();
+            Iterator<BlockPos> positionIterator = positions.iterator();
             while (positionIterator.hasNext()) {
-                BlockPos blockPos = (BlockPos) positionIterator.next();
+                BlockPos blockPos = positionIterator.next();
                 if (ClientContext.swingManager.isCrystalPlacementLimited()) {
                     break;
                 }
@@ -567,7 +567,7 @@ public abstract class PlacementModule extends Module {
                 this.missingBlockAttempts = 0;
                 retryPlacement = antiCheatModule.isPaperPlacement();
                 if (blockPos != positions.getLast() && this.shouldSendBatchRotation()) {
-                    BlockPos nextBlockPos = (BlockPos) positions.getFirst();
+                    BlockPos nextBlockPos = positions.getFirst();
                     PlacementModule.PlacementAngles currentAnglesSnapshot = placementResult.angles();
                     if (this.sendBatchRotation(blockPos, nextBlockPos, currentAnglesSnapshot, previousAngles)) {
                         previousAngles = placementResult.angles();
@@ -672,7 +672,7 @@ public abstract class PlacementModule extends Module {
                 !placementFailed, new PlacementModule.PlacementAngles(rotations[0], rotations[1]));
     }
 
-    public abstract List getPlacementPositions();
+    public abstract List<BlockPos> getPlacementPositions();
 
     protected void breakInstantlyMineableBlock(BlockPos blockPos) {
         BlockState blockState = ClientAccess.evernightMinecraft.level.getBlockState(blockPos);
@@ -708,10 +708,10 @@ public abstract class PlacementModule extends Module {
         return slotUsable;
     }
 
-    protected void attackCrystalsAtPositions(List positions) {
-        Iterator positionIterator = positions.iterator();
+    protected void attackCrystalsAtPositions(List<BlockPos> positions) {
+        Iterator<BlockPos> positionIterator = positions.iterator();
         while (positionIterator.hasNext()) {
-            BlockPos blockPos = (BlockPos) positionIterator.next();
+            BlockPos blockPos = positionIterator.next();
             if (!this.placementAttackSetting.getValue()) {
                 continue;
             }

@@ -18,7 +18,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Plane;
-import net.minecraft.core.Position;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
@@ -31,6 +30,7 @@ import net.minecraft.world.level.ClipBlockStateContext;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -80,7 +80,7 @@ public class AutoFarmModule extends Module {
         this.modeSetting = this.add(new EnumSetting<>("Mode", defaultMode));
         AutoFarmModule.SwapChoice defaultSwap = AutoFarmModule.SwapChoice.NORMAL;
         this.swapSetting = this.add(new EnumSetting<>("Swap", defaultSwap));
-        Predicate rangeVisibility = ignoredValue -> {
+        Predicate<Object> rangeVisibility = ignoredValue -> {
             Setting<ModeChoice> setting = this.modeSetting;
             return setting.getValue() == ModeChoice.SPHERE;
         };
@@ -94,12 +94,12 @@ public class AutoFarmModule extends Module {
         this.fertilizeSetting = this.add(new BooleanSetting("Fertilize", defaultFertilize));
         Boolean defaultRemove = false;
         this.removeSetting = this.add(new BooleanSetting("Remove", defaultRemove).markVisibilityDependency());
-        Predicate removeDelayVisibility = ignoredValue -> {
+        Predicate<Object> removeDelayVisibility = ignoredValue -> {
             Setting<Boolean> setting = this.removeSetting;
             return setting.isExpanded();
         };
         this.removeDelaySetting = this.add(new NumberSetting<>("RemoveDelay", 0.5F, 0.0F, 5.0F, removeDelayVisibility).withUnit("s"));
-        Predicate onlyGrownVisibility = ignoredValue -> {
+        Predicate<Object> onlyGrownVisibility = ignoredValue -> {
             Setting<Boolean> setting = this.removeSetting;
             return setting.isExpanded();
         };
@@ -108,25 +108,25 @@ public class AutoFarmModule extends Module {
         Boolean defaultCrops = false;
         Setting<Boolean> registeredCrops = this.add(new BooleanSetting("Crops", defaultCrops).markAsGroup().markVisibilityDependency());
         this.cropsSetting = registeredCrops;
-        Predicate wheatVisibility = ignoredValue -> {
+        Predicate<Object> wheatVisibility = ignoredValue -> {
             Setting<Boolean> setting = this.cropsSetting;
             return setting.isExpanded();
         };
         Boolean defaultWheat = true;
         this.wheatSetting = this.add(new BooleanSetting("Wheat", defaultWheat, wheatVisibility));
-        Predicate carrotsVisibility = ignoredValue -> {
+        Predicate<Object> carrotsVisibility = ignoredValue -> {
             Setting<Boolean> setting = this.cropsSetting;
             return setting.isExpanded();
         };
         Boolean defaultCarrots = true;
         this.carrotsSetting = this.add(new BooleanSetting("Carrots", defaultCarrots, carrotsVisibility));
-        Predicate potatoesVisibility = ignoredValue -> {
+        Predicate<Object> potatoesVisibility = ignoredValue -> {
             Setting<Boolean> setting = this.cropsSetting;
             return setting.isExpanded();
         };
         Boolean defaultPotatoes = true;
         this.potatoesSetting = this.add(new BooleanSetting("Potatoes", defaultPotatoes, potatoesVisibility));
-        Predicate beetRootsVisibility = ignoredValue -> {
+        Predicate<Object> beetRootsVisibility = ignoredValue -> {
             Setting<Boolean> setting = this.cropsSetting;
             return setting.isExpanded();
         };
@@ -277,7 +277,7 @@ public class AutoFarmModule extends Module {
         if (item instanceof BlockItem blockItem) {
             Block block = blockItem.getBlock();
             if (this.isTreePlant(block)) {
-                TagKey dirtTag = BlockTags.DIRT;
+                TagKey<Block> dirtTag = BlockTags.DIRT;
                 if (!state.is(dirtTag)) {
                     return false;
                 }
@@ -287,7 +287,7 @@ public class AutoFarmModule extends Module {
                 if (plantBounds.intersects(playerBounds)) {
                     return false;
                 }
-                TagKey supportDirtTag = BlockTags.DIRT;
+                TagKey<Block> supportDirtTag = BlockTags.DIRT;
                 if (state.is(supportDirtTag)) {
                     ClientLevel treeLevel = ClientAccess.evernightMinecraft.level;
                     BlockPos treePlantPosition = position.above();
@@ -319,9 +319,9 @@ public class AutoFarmModule extends Module {
                 if (!canePlantState.is(caneAirBlock)) {
                     return false;
                 }
-                TagKey caneDirtTag = BlockTags.DIRT;
+                TagKey<Block> caneDirtTag = BlockTags.DIRT;
                 if (!state.is(caneDirtTag)) {
-                    TagKey caneSandTag = BlockTags.SAND;
+                    TagKey<Block> caneSandTag = BlockTags.SAND;
                     if (!state.is(caneSandTag)) {
                         return false;
                     }
@@ -334,7 +334,7 @@ public class AutoFarmModule extends Module {
                     sugarCaneLevelSnapshot = ClientAccess.evernightMinecraft.level;
                     BlockPos neighborBlockPosition = position.relative(direction);
                     state = sugarCaneLevelSnapshot.getBlockState(neighborBlockPosition);
-                    TagKey waterTag = FluidTags.WATER;
+                    TagKey<Fluid> waterTag = FluidTags.WATER;
                     if (neighborFluid.is(waterTag)) {
                         return true;
                     }

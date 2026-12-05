@@ -17,6 +17,7 @@ import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.StatusOnl
 import net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket;
 import net.minecraft.world.entity.Entity;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class ClipCommand extends Command {
     public ClipCommand() {
@@ -24,11 +25,11 @@ public final class ClipCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder builder) {
-        LiteralArgumentBuilder verticalCommand = Command.literal("v");
-        ArgumentType verticalType = FloatArgumentType.floatArg();
-        RequiredArgumentBuilder verticalValue = Command.argument("value", verticalType);
-        com.mojang.brigadier.Command<Object> verticalAction = context -> {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+        LiteralArgumentBuilder<SharedSuggestionProvider> verticalCommand = Command.literal("v");
+        ArgumentType<?> verticalType = FloatArgumentType.floatArg();
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> verticalValue = Command.argument("value", verticalType);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> verticalAction = context -> {
             Float argument = context.getArgument("value", Float.class);
             float requestedDistance = argument;
             float minimumDistance = -1e+04F;
@@ -57,13 +58,13 @@ public final class ClipCommand extends Command {
             }
             return 1;
         };
-        ArgumentBuilder verticalArguments = verticalValue.executes(verticalAction);
-        ArgumentBuilder verticalSubcommand = verticalCommand.then(verticalArguments);
-        LiteralArgumentBuilder parent = (LiteralArgumentBuilder) builder.then(verticalSubcommand);
-        LiteralArgumentBuilder horizontalCommand = Command.literal("h");
-        ArgumentType horizontalType = FloatArgumentType.floatArg();
-        RequiredArgumentBuilder horizontalValue = Command.argument("value", horizontalType);
-        com.mojang.brigadier.Command<Object> horizontalAction = context -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> verticalArguments = verticalValue.executes(verticalAction);
+        ArgumentBuilder<SharedSuggestionProvider, ?> verticalSubcommand = verticalCommand.then(verticalArguments);
+        LiteralArgumentBuilder<SharedSuggestionProvider> parent = builder.then(verticalSubcommand);
+        LiteralArgumentBuilder<SharedSuggestionProvider> horizontalCommand = Command.literal("h");
+        ArgumentType<?> horizontalType = FloatArgumentType.floatArg();
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> horizontalValue = Command.argument("value", horizontalType);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> horizontalAction = context -> {
             Float argument = context.getArgument("value", Float.class);
             float requestedDistance = argument;
             float minimumDistance = -3e+07F;
@@ -96,8 +97,8 @@ public final class ClipCommand extends Command {
             }
             return 1;
         };
-        ArgumentBuilder horizontalArguments = horizontalValue.executes(horizontalAction);
-        ArgumentBuilder horizontalSubcommand = horizontalCommand.then(horizontalArguments);
+        ArgumentBuilder<SharedSuggestionProvider, ?> horizontalArguments = horizontalValue.executes(horizontalAction);
+        ArgumentBuilder<SharedSuggestionProvider, ?> horizontalSubcommand = horizontalCommand.then(horizontalArguments);
         parent.then(horizontalSubcommand);
     }
 
@@ -118,10 +119,10 @@ public final class ClipCommand extends Command {
             if (playerForPassengerCheck.isPassenger()) {
                 LocalPlayer playerForVehicle = ClientAccess.evernightMinecraft.player;
                 Entity vehicle = playerForVehicle.getVehicle();
-                Packet packet = ServerboundMoveVehiclePacket.fromEntity(vehicle);
+                Packet<?> packet = ServerboundMoveVehiclePacket.fromEntity(vehicle);
                 PacketSender.send(packet);
             } else {
-                Packet packet = new StatusOnly(true, ClientAccess.evernightMinecraft.player.horizontalCollision);
+                Packet<?> packet = new StatusOnly(true, ClientAccess.evernightMinecraft.player.horizontalCollision);
                 PacketSender.send(packet);
             }
         }

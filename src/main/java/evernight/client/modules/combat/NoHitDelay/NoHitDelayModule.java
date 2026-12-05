@@ -6,7 +6,6 @@ import evernight.client.events.ui.MinecraftRunTickEvent;
 import evernight.client.modules.Module;
 import evernight.client.modules.ModuleCategory;
 import evernight.client.utils.core.ElapsedTimer;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;

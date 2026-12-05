@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import evernight.client.commands.arguments.RelativeFloatArgument;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class YawCommand extends Command {
     public YawCommand() {
@@ -18,11 +19,11 @@ public final class YawCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder builder) {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
         String rotationArgumentName = "yaw";
         RelativeFloatArgument argumentType = RelativeFloatArgument.relativeFloatArg();
-        RequiredArgumentBuilder argumentBuilder = Command.argument(rotationArgumentName, argumentType);
-        com.mojang.brigadier.Command<Object> rotationAction = commandContext -> {
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> argumentBuilder = Command.argument(rotationArgumentName, argumentType);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> rotationAction = commandContext -> {
             RelativeFloatArgument.RelativeFloat argument = commandContext.getArgument("yaw", RelativeFloatArgument.RelativeFloat.class);
             float yaw = argument.value();
             if (argument.relative()) {
@@ -46,7 +47,7 @@ public final class YawCommand extends Command {
             ChatUtils.printChat(message, -1);
             return 1;
         };
-        ArgumentBuilder rotation = argumentBuilder.executes(rotationAction);
+        ArgumentBuilder<SharedSuggestionProvider, ?> rotation = argumentBuilder.executes(rotationAction);
         builder.then(rotation);
     }
 }

@@ -14,6 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MessageSignature;
 import net.minecraft.network.chat.MutableComponent;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class PrintCommand extends Command {
     public PrintCommand() {
@@ -21,10 +22,10 @@ public final class PrintCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder builder) {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
         StringArgumentType messageType = StringArgumentType.greedyString();
-        RequiredArgumentBuilder messageArgument = Command.argument("message", messageType);
-        com.mojang.brigadier.Command<Object> printMessage = context -> {
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> messageArgument = Command.argument("message", messageType);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> printMessage = context -> {
             Gui gui = ClientAccess.evernightMinecraft.gui;
             ChatComponent chat = gui.getChat();
             Class<String> messageClass = String.class;
@@ -37,9 +38,9 @@ public final class PrintCommand extends Command {
             chat.addMessage(component, signature, tag);
             return 1;
         };
-        ArgumentBuilder messageCommand = messageArgument.executes(printMessage);
-        LiteralArgumentBuilder commandWithMessage = (LiteralArgumentBuilder) builder.then(messageCommand);
-        com.mojang.brigadier.Command<Object> missingMessage = context -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> messageCommand = messageArgument.executes(printMessage);
+        LiteralArgumentBuilder<SharedSuggestionProvider> commandWithMessage = builder.then(messageCommand);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> missingMessage = context -> {
             String message = Translations.ui("commands.Print.MissingMessage");
             MutableComponent component = Component.literal(message);
             MessageSignature signature = ChatUtils.createSignature(-1);

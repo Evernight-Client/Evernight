@@ -12,6 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 import evernight.client.commands.arguments.PositionArgument;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class AngleCommand extends Command {
     private static final RotationLockModule rotationLock;
@@ -25,20 +26,20 @@ public final class AngleCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder builder) {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
         String positionArgumentName = "pos";
         PositionArgument positionArgument = new PositionArgument();
-        RequiredArgumentBuilder positionBuilder = Command.argument(positionArgumentName, positionArgument);
-        LiteralArgumentBuilder yawLockBuilder = Command.literal("yawlock");
-        com.mojang.brigadier.Command<Object> yawLockAction = commandContext -> {
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> positionBuilder = Command.argument(positionArgumentName, positionArgument);
+        LiteralArgumentBuilder<SharedSuggestionProvider> yawLockBuilder = Command.literal("yawlock");
+        com.mojang.brigadier.Command<SharedSuggestionProvider> yawLockAction = commandContext -> {
             Vec3 position = commandContext.getArgument("pos", Vec3.class);
             float[] rotations = RotationManager.getRotationsToPosition(position);
             rotationLock.yawValueSetting.setValue(rotations[0]);
             return 1;
         };
-        ArgumentBuilder yawLock = yawLockBuilder.executes(yawLockAction);
-        RequiredArgumentBuilder positionWithYawLock = (RequiredArgumentBuilder) positionBuilder.then(yawLock);
-        com.mojang.brigadier.Command<Object> angleAction = commandContext -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> yawLock = yawLockBuilder.executes(yawLockAction);
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> positionWithYawLock = positionBuilder.then(yawLock);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> angleAction = commandContext -> {
             Vec3 position = commandContext.getArgument("pos", Vec3.class);
             float[] rotations = RotationManager.getRotationsToPosition(position);
             String messageText = Translations.format("commands.Angle.Calculated", rotations[0], rotations[1]);
@@ -46,7 +47,7 @@ public final class AngleCommand extends Command {
             ChatUtils.printChat(message, -1);
             return 1;
         };
-        ArgumentBuilder angle = positionWithYawLock.executes(angleAction);
+        ArgumentBuilder<SharedSuggestionProvider, ?> angle = positionWithYawLock.executes(angleAction);
         builder.then(angle);
     }
 }

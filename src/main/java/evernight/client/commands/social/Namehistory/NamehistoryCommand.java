@@ -27,6 +27,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import evernight.client.commands.arguments.PlayerNameArgumentType;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class NamehistoryCommand extends Command {
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
@@ -37,9 +38,9 @@ public final class NamehistoryCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder builder) {
-        ArgumentBuilder historyArgument = Command.argument("name", new PlayerNameArgumentType())
-                .executes((com.mojang.brigadier.Command<Object>) context -> {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+        ArgumentBuilder<SharedSuggestionProvider, ?> historyArgument = Command.argument("name", new PlayerNameArgumentType())
+                .executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) context -> {
                     if (this.pendingHistory != null) {
                         CompletableFuture<List<NameHistoryEntry>> runningHistory = this.pendingHistory;
                         if (!runningHistory.isDone()) {
@@ -74,9 +75,9 @@ public final class NamehistoryCommand extends Command {
                     return 1;
                 });
         builder.then(historyArgument);
-        LiteralArgumentBuilder openBuilder = Command.literal("open");
-        ArgumentBuilder openArgument = Command.argument("name", new PlayerNameArgumentType())
-                .executes((com.mojang.brigadier.Command<Object>) openContext -> {
+        LiteralArgumentBuilder<SharedSuggestionProvider> openBuilder = Command.literal("open");
+        ArgumentBuilder<SharedSuggestionProvider, ?> openArgument = Command.argument("name", new PlayerNameArgumentType())
+                .executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) openContext -> {
                     try {
                         URI profileUri = new URI(
                                 "https://namemc.com/profile/" + openContext.getArgument("name", String.class)
@@ -86,7 +87,7 @@ public final class NamehistoryCommand extends Command {
                     }
                     return 1;
                 });
-        ArgumentBuilder openBranch = openBuilder.then(openArgument);
+        ArgumentBuilder<SharedSuggestionProvider, ?> openBranch = openBuilder.then(openArgument);
         builder.then(openBranch);
     }
 

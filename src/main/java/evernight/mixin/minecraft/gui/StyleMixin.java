@@ -12,7 +12,7 @@ import java.util.function.Supplier;
 public class StyleMixin implements DynamicColorStyle {
     @Unique
     @Override
-    public Style evernight$withColor(Supplier supplier) {
+    public Style evernight$withColor(Supplier<Integer> supplier) {
         Style style = (Style) (Object) this;
         if (style.getColor() != null) {
             ((TextColorSupplierAccess) (Object) style.getColor()).setSupplier(supplier);

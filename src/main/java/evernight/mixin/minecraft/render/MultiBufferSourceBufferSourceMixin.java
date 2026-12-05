@@ -1,6 +1,7 @@
 package evernight.mixin.minecraft.render;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
 import evernight.client.render.mesh.BufferSourceCleanup;
 import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
@@ -21,10 +22,10 @@ public class MultiBufferSourceBufferSourceMixin implements BufferSourceCleanup {
     public RenderType lastSharedType;
     @Shadow
     @Final
-    public Map startedBuilders;
+    public Map<RenderType, BufferBuilder> startedBuilders;
     @Shadow
     @Final
-    public SequencedMap fixedBuffers;
+    public SequencedMap<RenderType, ByteBufferBuilder> fixedBuffers;
 
     @Unique
     private static void closeBufferMesh(BufferBuilder builder) {
@@ -39,12 +40,11 @@ public class MultiBufferSourceBufferSourceMixin implements BufferSourceCleanup {
     @Override
     public void evernight$cleanAll() {
         if (this.lastSharedType != null) {
-            closeBufferMesh((BufferBuilder) this.startedBuilders.remove(this.lastSharedType));
+            closeBufferMesh(this.startedBuilders.remove(this.lastSharedType));
             this.lastSharedType = null;
         }
-        for (Object key : this.fixedBuffers.keySet()) {
-            RenderType renderType = (RenderType) key;
-            BufferBuilder builder = (BufferBuilder) this.startedBuilders.remove(renderType);
+        for (RenderType renderType : this.fixedBuffers.keySet()) {
+            BufferBuilder builder = this.startedBuilders.remove(renderType);
             closeBufferMesh(builder);
         }
     }

@@ -38,7 +38,7 @@ public class ChatFilterArgumentType implements ArgumentType<ChatFilterEntry> {
     }
 
     @Override
-    public CompletableFuture<Suggestions> listSuggestions(CommandContext context, SuggestionsBuilder builder) {
+    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
         ChatFilterRegistry filterRegistry = ClientContext.chatFilterRegistry;
         Stream<String> filterIds = filterRegistry.streamIds();
         return SharedSuggestionProvider.suggest(filterIds, builder);

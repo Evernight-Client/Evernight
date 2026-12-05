@@ -31,6 +31,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.awt.*;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 @Mixin(LoadingOverlay.class)
@@ -59,7 +60,7 @@ public abstract class LoadingOverlayMixin extends Overlay {
 
     @Inject(method = "<init>", at = @At("TAIL"))
     private void initializeLoadingTheme(
-            Minecraft client, ReloadInstance reload, Consumer onFinish, boolean fadeIn, CallbackInfo callback) {
+            Minecraft client, ReloadInstance reload, Consumer<Optional<Throwable>> onFinish, boolean fadeIn, CallbackInfo callback) {
         this.loadingTheme = LoadingOverlayTheme.DEFAULT;
         Calendar calendar = Calendar.getInstance();
         calendar.setTime(new Date());

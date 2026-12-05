@@ -59,19 +59,19 @@ public class AutoTameModule extends Module {
         targetsBuilder.markAsGroup();
         targetsBuilder.markVisibilityDependency();
         this.targetsSetting = this.add(targetsBuilder);
-        Predicate dogsVisibility = ignoredValue -> {
+        Predicate<Object> dogsVisibility = ignoredValue -> {
             Setting<Boolean> targets = this.targetsSetting;
             return targets.isExpanded();
         };
         Boolean dogsDefault = true;
         this.dogsSetting = this.add(new BooleanSetting("Dogs", dogsDefault, dogsVisibility));
-        Predicate catsVisibility = ignoredValue -> {
+        Predicate<Object> catsVisibility = ignoredValue -> {
             Setting<Boolean> targets = this.targetsSetting;
             return targets.isExpanded();
         };
         Boolean catsDefault = true;
         this.catsSetting = this.add(new BooleanSetting("Cats", catsDefault, catsVisibility));
-        Predicate parrotsVisibility = ignoredValue -> {
+        Predicate<Object> parrotsVisibility = ignoredValue -> {
             Setting<Boolean> targets = this.targetsSetting;
             return targets.isExpanded();
         };

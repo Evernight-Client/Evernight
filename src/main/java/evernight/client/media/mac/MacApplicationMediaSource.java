@@ -23,6 +23,8 @@ public final class MacApplicationMediaSource implements MediaSessionSource {
     }
 
     @Override
+    // The scope only releases the JXA session in close(); the body has nothing to read from it.
+    @SuppressWarnings("try")
     public MediaSnapshot read() throws IOException {
         synchronized (this) {
             if (closed || Thread.currentThread().isInterrupted()) throw new IOException("Mac media source closed");

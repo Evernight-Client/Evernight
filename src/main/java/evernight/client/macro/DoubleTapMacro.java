@@ -3,8 +3,6 @@ package evernight.client.macro;
 import evernight.client.modules.Keybind;
 import evernight.client.utils.core.ElapsedTimer;
 
-import java.util.Iterator;
-
 public class DoubleTapMacro extends Macro {
     private final ElapsedTimer tapTimer = new ElapsedTimer();
 
@@ -17,9 +15,7 @@ public class DoubleTapMacro extends Macro {
         if (this.tapTimer.hasElapsed(300L)) {
             this.tapTimer.reset();
         } else {
-            Iterator commands = this.commands.iterator();
-            while (commands.hasNext()) {
-                String command = (String) commands.next();
+            for (String command : this.commands) {
                 Macro.executeCommands(command);
             }
             this.tapTimer.clear();

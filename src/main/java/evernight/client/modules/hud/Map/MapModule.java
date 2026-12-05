@@ -13,7 +13,6 @@ import evernight.client.render.color.ColorUtils;
 import evernight.client.render.gui.GuiDrawUtils;
 import evernight.client.render.util.RenderUtils;
 import evernight.client.render.hud.ResizableHudWidgetRenderer;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Camera;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
@@ -24,7 +23,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
-import org.joml.Quaternionfc;
 
 import java.awt.*;
 import java.util.Iterator;
@@ -146,9 +144,9 @@ public class MapModule extends HudWidgetModule {
             float mapDepth = 0.0F;
             poses.translate(centerX, centerY, mapDepth);
             NewChunksModule dungeonSource = newChunks;
-            Iterator chunks = dungeonSource.getDetectedDungeons().iterator();
+            Iterator<BlockPos> chunks = dungeonSource.getDetectedDungeons().iterator();
             while (chunks.hasNext()) {
-                BlockPos dungeonPosition = (BlockPos) chunks.next();
+                BlockPos dungeonPosition = chunks.next();
                 ChunkPos dungeonChunk = new ChunkPos(dungeonPosition);
                 if (this.isChunkWithinRange(dungeonChunk)) {
                     Setting<Color> dungeonColorOption = newChunks.dungeonFillSetting;
@@ -158,9 +156,9 @@ public class MapModule extends HudWidgetModule {
                 }
             }
             NewChunksModule visibleChunkSource = newChunks;
-            chunks = visibleChunkSource.getVisibleChunks().iterator();
-            while (chunks.hasNext()) {
-                DetectedChunk visibleChunk = (DetectedChunk) chunks.next();
+            Iterator<DetectedChunk> visibleChunks = visibleChunkSource.getVisibleChunks().iterator();
+            while (visibleChunks.hasNext()) {
+                DetectedChunk visibleChunk = visibleChunks.next();
                 ChunkPos chunkPosition = visibleChunk.chunkPosition();
                 if (this.isChunkWithinRange(chunkPosition)) {
                     ChunkKind visibleKind = visibleChunk.kind();

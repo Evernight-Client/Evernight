@@ -32,6 +32,7 @@ import net.minecraft.world.phys.Vec3;
 import java.awt.*;
 import evernight.client.commands.arguments.PositionArgument;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class HighlightCommand extends Command {
     private static final ColorSetting FILL_SETTING;
@@ -72,27 +73,27 @@ public final class HighlightCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder root) {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> root) {
         PositionArgument positionParser = new PositionArgument();
-        RequiredArgumentBuilder positionArgument = Command.argument("pos", positionParser);
-        LiteralArgumentBuilder trackBuilder = Command.literal("track");
-        com.mojang.brigadier.Command<Object> trackCallback = context -> {
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> positionArgument = Command.argument("pos", positionParser);
+        LiteralArgumentBuilder<SharedSuggestionProvider> trackBuilder = Command.literal("track");
+        com.mojang.brigadier.Command<SharedSuggestionProvider> trackCallback = context -> {
             Class<Vec3> positionType = Vec3.class;
             String positionName = "pos";
-            CommandContext argumentContext = context;
-            Vec3 position = (Vec3) (argumentContext.getArgument(positionName, positionType));
+            CommandContext<SharedSuggestionProvider> argumentContext = context;
+            Vec3 position = (argumentContext.getArgument(positionName, positionType));
             if (this.trackedPosition == null) {
                 ClientAccess.eventBus.subscribe(this);
             }
             this.trackedPosition = position;
             return 1;
         };
-        ArgumentBuilder trackBranch = trackBuilder.executes(trackCallback);
-        RequiredArgumentBuilder highlightBuilder = (RequiredArgumentBuilder) positionArgument.then(trackBranch);
-        com.mojang.brigadier.Command<Object> highlightCallback = context -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> trackBranch = trackBuilder.executes(trackCallback);
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> highlightBuilder = positionArgument.then(trackBranch);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> highlightCallback = context -> {
             Class<Vec3> positionType = Vec3.class;
             String positionName = "pos";
-            CommandContext argumentContext = context;
+            CommandContext<SharedSuggestionProvider> argumentContext = context;
             Position argumentPosition = (Position) argumentContext.getArgument(positionName, positionType);
             BlockPos blockPosition = BlockPos.containing(argumentPosition);
             Vec3 blockCenter = blockPosition.getCenter();
@@ -113,7 +114,7 @@ public final class HighlightCommand extends Command {
             columnRenderer.addBox(columnFeature, columnBox);
             return 1;
         };
-        ArgumentBuilder highlightBranch = highlightBuilder.executes(highlightCallback);
+        ArgumentBuilder<SharedSuggestionProvider, ?> highlightBranch = highlightBuilder.executes(highlightCallback);
         root.then(highlightBranch);
     }
 

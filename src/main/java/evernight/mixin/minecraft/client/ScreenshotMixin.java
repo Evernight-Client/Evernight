@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import evernight.client.ClientContext;
 import evernight.client.modules.misc.ExtraScreenshot.ExtraScreenshotModule;
 import net.minecraft.client.Screenshot;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -21,7 +22,7 @@ public class ScreenshotMixin {
     // Mojang leaves the screenshot save lambda unnamed.
     @Inject(method = "method_22691(Lcom/mojang/blaze3d/platform/NativeImage;Ljava/io/File;Ljava/util/function/Consumer;)V", at = @At("HEAD"), cancellable = true)
     private static void processExtraScreenshot(
-            NativeImage image, File directory, Consumer messageConsumer, CallbackInfo callback) {
+            NativeImage image, File directory, Consumer<Component> messageConsumer, CallbackInfo callback) {
         if (extraScreenshotModule.isToggled()) {
             Util.ioPool().execute(() -> extraScreenshotModule.processScreenshot(image));
             if (extraScreenshotModule.shouldDeleteFile()) {
@@ -31,7 +32,7 @@ public class ScreenshotMixin {
     }
 
     @ModifyVariable(method = "grab(Ljava/io/File;Ljava/lang/String;Lcom/mojang/blaze3d/pipeline/RenderTarget;ILjava/util/function/Consumer;)V", at = @At("HEAD"), ordinal = 0, argsOnly = true)
-    private static Consumer suppressVanillaScreenshotMessage(Consumer messageConsumer) {
+    private static Consumer<Component> suppressVanillaScreenshotMessage(Consumer<Component> messageConsumer) {
         return extraScreenshotModule.isToggled() && !extraScreenshotModule.isModeNone() ? ignoredMessage -> {
         }
                 : messageConsumer;

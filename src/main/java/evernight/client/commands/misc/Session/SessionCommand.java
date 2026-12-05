@@ -19,6 +19,7 @@ import net.minecraft.network.chat.Component;
 import java.util.UUID;
 import evernight.client.commands.arguments.FancyStringArgument;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class SessionCommand extends Command {
     public SessionCommand() {
@@ -30,17 +31,17 @@ public final class SessionCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder builder) {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
         FancyStringArgument nameArgument = FancyStringArgument.fancyString();
-        RequiredArgumentBuilder nameBuilder = Command.argument("name", nameArgument);
-        com.mojang.brigadier.Command<Object> namedCommand = context -> {
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> nameBuilder = Command.argument("name", nameArgument);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> namedCommand = context -> {
             String name = context.getArgument("name", String.class);
             setSessionName(name);
             return 1;
         };
-        ArgumentBuilder nameCommandBuilder = nameBuilder.executes(namedCommand);
+        ArgumentBuilder<SharedSuggestionProvider, ?> nameCommandBuilder = nameBuilder.executes(namedCommand);
         builder.then(nameCommandBuilder);
-        com.mojang.brigadier.Command<Object> randomNameCommand = context -> {
+        com.mojang.brigadier.Command<SharedSuggestionProvider> randomNameCommand = context -> {
             String randomName = createRandomName();
             setSessionName(randomName);
             return 1;

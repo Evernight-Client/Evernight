@@ -30,7 +30,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
-import java.util.function.Function;
 import java.util.function.Predicate;
 
 public class WebAuraModule extends PlacementModule {
@@ -196,11 +195,11 @@ public class WebAuraModule extends PlacementModule {
     }
 
     @Override
-    public List getPlacementPositions() {
+    public List<BlockPos> getPlacementPositions() {
         this.target = this.findNearestTarget();
         if (this.target != null) {
             if (!multiTask.shouldPauseModule(this)) {
-                ArrayList positions = new ArrayList();
+                ArrayList<BlockPos> positions = new ArrayList<>();
                 AABB bounds = this.target.getBoundingBox();
                 if (this.extrapolationSetting.getValue()) {
                     MovementPredictionManager extrapolatorSnapshot = ClientContext.movementPredictionManager;

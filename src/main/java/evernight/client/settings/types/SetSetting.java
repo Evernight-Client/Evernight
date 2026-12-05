@@ -6,7 +6,6 @@ import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 
 import java.util.Collection;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
 import evernight.client.settings.core.Setting;
@@ -36,11 +35,16 @@ public abstract class SetSetting<E> extends Setting<Set<E>> {
         return formattedValues;
     }
 
+    @SafeVarargs
     private void initializeEntries(E... defaultEntries) {
         ObjectOpenHashSet<E> initialValues = new ObjectOpenHashSet<>();
         this.setValue(initialValues);
-        this.getDefaultValue().addAll(List.of(defaultEntries));
-        this.getValue().addAll(List.of(defaultEntries));
+        // Copy entry by entry: passing the generic array to another varargs method would make javac
+        // report possible heap pollution even though only the elements are read here.
+        for (E defaultEntry : defaultEntries) {
+            this.getDefaultValue().add(defaultEntry);
+            this.getValue().add(defaultEntry);
+        }
     }
 
     @Override

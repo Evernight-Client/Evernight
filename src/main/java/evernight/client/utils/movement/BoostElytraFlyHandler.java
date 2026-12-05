@@ -25,7 +25,6 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 
 import static evernight.client.utils.math.MathConstants.NINETY_DEGREES;
-import evernight.client.utils.math.MathConstants;
 
 public class BoostElytraFlyHandler extends ElytraFlyModeHandler {
     private static AntiCheatModule antiCheatModule;

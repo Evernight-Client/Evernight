@@ -26,7 +26,7 @@ import java.util.Set;
 /**
  * Triggers the local pearl chamber on demand from a private message.
  *
- * <p>A friend whispers a trigger word (拉 by default); the module looks for a nearby sign carrying the
+ * <p>A friend whispers a trigger word ("拉" by default); the module looks for a nearby sign carrying the
  * sender's name, walks to the button or trapdoor placed one or two blocks below that sign, clicks it
  * and walks back to where it started. Buttons are pressed once; a trapdoor is opened and closed again
  * one tick later so the chamber stays armed for the next pearl.

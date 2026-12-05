@@ -18,12 +18,15 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.saveddata.maps.MapId;
@@ -151,7 +154,7 @@ public class AbstractContainerScreenMixin implements ClientAccess {
                     target = "Lnet/minecraft/client/gui/GuiGraphics;setTooltipForNextFrame(Lnet/minecraft/client/gui/Font;Ljava/util/List;Ljava/util/Optional;IILnet/minecraft/resources/Identifier;)V"
             ))
     private boolean evernight$renderTooltipWithEvent(
-            GuiGraphics graphics, Font font, List text, Optional image, int tooltipX, int tooltipY, Identifier background
+            GuiGraphics graphics, Font font, List<Component> text, Optional<TooltipComponent> image, int tooltipX, int tooltipY, Identifier background
     ) {
         if (this.evernight$cachedHoveredSlot != null && evernight$tooltips.shouldInspectContents(
                 this.evernight$cachedHoveredSlot.getItem())) {
@@ -161,7 +164,7 @@ public class AbstractContainerScreenMixin implements ClientAccess {
             this.evernight$tooltipX = tooltipX;
             this.evernight$tooltipY = tooltipY;
         }
-        List components = TooltipComponentCapture.captureComponents(graphics, text, image);
+        List<ClientTooltipComponent> components = TooltipComponentCapture.captureComponents(graphics, text, image);
         AbstractContainerScreenRenderTooltipEvent event = new AbstractContainerScreenRenderTooltipEvent(
                 (Screen) (Object) this, components, tooltipX, tooltipY, this.evernight$mouseX, this.evernight$mouseY);
         ClientAccess.eventBus.post(event);

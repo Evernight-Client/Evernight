@@ -16,20 +16,20 @@ public enum LoadingOverlayTheme {
             new Color(30, 30, 30), new Color(214, 102, 17), new Color(30, 30, 30)),
     HALLOWEEN("halloween") {
         @Override
-        public List getColors() {
+        public List<Color> getColors() {
             Color animatedColor = ColorUtils.pulse(new Color(255, 121, 50), new Color(147, 61, 50), 3000.0, 0.0);
             return Collections.singletonList(animatedColor);
         }
     },
     DEFAULT("") {
         @Override
-        public List getColors() {
+        public List<Color> getColors() {
             Color animatedColor = ColorUtils.pulse(Catppuccin.MAUVE, Catppuccin.RED, 1500.0, 0.0);
             return Collections.singletonList(animatedColor);
         }
     };
     private final String countryCode;
-    private final List colors = new ArrayList();
+    private final List<Color> colors = new ArrayList<>();
 
     LoadingOverlayTheme(String countryCode, Color... colors) {
         this.countryCode = countryCode;
@@ -45,7 +45,7 @@ public enum LoadingOverlayTheme {
         return DEFAULT;
     }
 
-    public List getColors() {
+    public List<Color> getColors() {
         return this.colors;
     }
 }

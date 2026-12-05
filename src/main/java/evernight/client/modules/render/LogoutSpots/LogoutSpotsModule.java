@@ -584,7 +584,7 @@ public class LogoutSpotsModule extends Module {
                     bounds = expandedBounds.inflate(horizontalInflation, inflateY, inflateZ);
                 }
                 AABB clippedBounds = bounds;
-                Optional hit = clippedBounds.clip(eyePosition, rayEnd);
+                var hit = clippedBounds.clip(eyePosition, rayEnd);
                 if (hit.isPresent()) {
                     return new ObjectPair(entry.getKey(), entry.getValue());
                 }
@@ -596,9 +596,9 @@ public class LogoutSpotsModule extends Module {
     @EventHandler
     private void onPacketReceive(PacketEvent.Receive event) {
         if (event.getPacket() instanceof ClientboundPlayerInfoUpdatePacket packet) {
-            Iterator entries = packet.newEntries().iterator();
+            Iterator<ClientboundPlayerInfoUpdatePacket.Entry> entries = packet.newEntries().iterator();
             while (entries.hasNext()) {
-                net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry entry = (net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry) entries.next();
+                ClientboundPlayerInfoUpdatePacket.Entry entry = entries.next();
                 ClientAccess.evernightMinecraft.executeIfPossible(() -> {
                     GameProfile profile = entry.profile();
                     String profileName;

@@ -9,7 +9,6 @@ import evernight.client.settings.types.RegistrySetSetting;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 
-import java.util.function.Predicate;
 
 public class GlintRegistry implements JsonConfigurable {
     private final RegistrySetSetting<Item> neverItems;

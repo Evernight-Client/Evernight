@@ -137,13 +137,13 @@ public class BlockRegistryGroupMatcher implements RegistryGroupMatcher {
     }
 
     @Override
-    public Collection getGroupNames() {
+    public Collection<String> getGroupNames() {
         Map<String, List<NamedRegistryEntry>> availableGroups = groups;
         return availableGroups.keySet();
     }
 
     @Override
-    public Collection getGroupEntries(String groupName) {
+    public Collection<NamedRegistryEntry> getGroupEntries(String groupName) {
         Map<String, List<NamedRegistryEntry>> availableGroups = groups;
         String lowerCaseName = groupName.toLowerCase();
         List<NamedRegistryEntry> emptyGroup = Collections.emptyList();

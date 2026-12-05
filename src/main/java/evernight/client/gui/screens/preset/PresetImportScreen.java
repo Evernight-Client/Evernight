@@ -54,14 +54,14 @@ public final class PresetImportScreen extends ClientScreen {
         this.getPanels().add(this.importPanel);
     }
 
-    public static boolean openForDroppedFiles(Screen previousScreen, List droppedPaths) {
-        ArrayList jsonPaths = new ArrayList();
+    public static boolean openForDroppedFiles(Screen previousScreen, List<Path> droppedPaths) {
+        ArrayList<Path> jsonPaths = new ArrayList<>();
         droppedPaths.stream().filter(path -> path.toString().endsWith(".json")).forEach(jsonPaths::add);
         if (jsonPaths.size() != 1) {
             return false;
         }
         ClientAccess.evernightMinecraft.setScreen(
-                new PresetImportScreen(previousScreen, (Path) jsonPaths.getFirst()));
+                new PresetImportScreen(previousScreen, jsonPaths.getFirst()));
         return true;
     }
 

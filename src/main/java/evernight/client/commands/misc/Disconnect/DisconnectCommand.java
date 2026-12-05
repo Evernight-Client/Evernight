@@ -9,6 +9,7 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class DisconnectCommand extends Command {
     public DisconnectCommand() {
@@ -18,17 +19,17 @@ public final class DisconnectCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder builder) {
-        LiteralArgumentBuilder illegal = Command.literal("illegal");
-        com.mojang.brigadier.Command<Object> disconnectIllegally = context -> {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+        LiteralArgumentBuilder<SharedSuggestionProvider> illegal = Command.literal("illegal");
+        com.mojang.brigadier.Command<SharedSuggestionProvider> disconnectIllegally = context -> {
             if (!this.isWorldUnavailable()) {
                 IllegalDisconnectModule.sendInvalidChatPacket();
             }
             return 1;
         };
-        ArgumentBuilder illegalCommand = illegal.executes(disconnectIllegally);
-        LiteralArgumentBuilder commandWithIllegal = (LiteralArgumentBuilder) builder.then(illegalCommand);
-        com.mojang.brigadier.Command<Object> disconnect = context -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> illegalCommand = illegal.executes(disconnectIllegally);
+        LiteralArgumentBuilder<SharedSuggestionProvider> commandWithIllegal = builder.then(illegalCommand);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> disconnect = context -> {
             if (!this.isWorldUnavailable()) {
                 ClientPacketListener listener = ClientAccess.evernightMinecraft.player.connection;
                 Connection connection = listener.getConnection();

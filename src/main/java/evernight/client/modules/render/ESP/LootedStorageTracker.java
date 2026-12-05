@@ -42,11 +42,11 @@ public class LootedStorageTracker implements ClientAccess {
         if (state.isAir()) {
             this.lootedPositions.remove(position);
         } else {
-            EnumProperty typeProperty = ChestBlock.TYPE;
+            EnumProperty<ChestType> typeProperty = ChestBlock.TYPE;
             ChestType selectedChestType;
             if (state.hasProperty(typeProperty)) {
-                EnumProperty chestTypeProperty = ChestBlock.TYPE;
-                selectedChestType = (ChestType) state.getValue(chestTypeProperty);
+                EnumProperty<ChestType> chestTypeProperty = ChestBlock.TYPE;
+                selectedChestType = state.getValue(chestTypeProperty);
             } else {
                 selectedChestType = ChestType.SINGLE;
             }
@@ -70,8 +70,8 @@ public class LootedStorageTracker implements ClientAccess {
     }
 
     private Direction getPartnerDirection(ChestType chestType, BlockState state) {
-        EnumProperty facingProperty = ChestBlock.FACING;
-        Direction facing = (Direction) state.getValue(facingProperty);
+        EnumProperty<Direction> facingProperty = ChestBlock.FACING;
+        Direction facing = state.getValue(facingProperty);
         float facingYaw = facing.toYRot();
         int yawOffset = MathConstants.NINETY_DEGREES;
         float partnerYaw = facingYaw + yawOffset * (chestType == ChestType.LEFT ? 1 : -1);
@@ -97,11 +97,11 @@ public class LootedStorageTracker implements ClientAccess {
                     }
                     ClientLevel stateLevel = ClientAccess.evernightMinecraft.level;
                     BlockState state = stateLevel.getBlockState(position);
-                    EnumProperty typeProperty = ChestBlock.TYPE;
+                    EnumProperty<ChestType> typeProperty = ChestBlock.TYPE;
                     ChestType selectedChestType;
                     if (state.hasProperty(typeProperty)) {
-                        EnumProperty chestTypeProperty = ChestBlock.TYPE;
-                        selectedChestType = (ChestType) state.getValue(chestTypeProperty);
+                        EnumProperty<ChestType> chestTypeProperty = ChestBlock.TYPE;
+                        selectedChestType = state.getValue(chestTypeProperty);
                     } else {
                         selectedChestType = ChestType.SINGLE;
                     }

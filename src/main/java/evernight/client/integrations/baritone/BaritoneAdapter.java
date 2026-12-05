@@ -42,7 +42,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
-import evernight.client.settings.core.Setting;
 
 public final class BaritoneAdapter implements ClientAccess, BaritoneBridge {
     /**
@@ -73,7 +72,7 @@ public final class BaritoneAdapter implements ClientAccess, BaritoneBridge {
         eventBus.subscribe(this);
         IPathingControlManager controlManager = BaritoneAPI.getProvider().getPrimaryBaritone().getPathingControlManager();
         controlManager.registerProcess(new BaritoneAdapter.PauseProcess());
-        baritone.api.Settings.Setting messageTagSetting = BaritoneAPI.getSettings().useMessageTag;
+        baritone.api.Settings.Setting<Boolean> messageTagSetting = BaritoneAPI.getSettings().useMessageTag;
         messageTagSetting.value = false;
         BaritoneAPI.getSettings().logger.value = message -> {
             MutableComponent copiedMessage = message.copy();

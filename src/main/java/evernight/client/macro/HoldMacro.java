@@ -22,10 +22,10 @@ public class HoldMacro extends Macro {
             return;
         }
         if (this.pressed) {
-            String command = (String) this.commands.getFirst();
+            String command = this.commands.getFirst();
             Macro.executeCommands(command);
         } else {
-            String command = (String) this.commands.getLast();
+            String command = this.commands.getLast();
             Macro.executeCommands(command);
         }
     }

@@ -51,9 +51,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
-import java.util.function.Consumer;
 import java.util.function.Predicate;
-import java.util.function.ToIntFunction;
 
 public class AutoLogModule extends Module {
     private static IllegalDisconnectModule illegalDisconnect;
@@ -98,7 +96,7 @@ public class AutoLogModule extends Module {
         this.crystalSetting = this.add(new BooleanSetting("Crystal", false));
         this.tNTMinecartSetting = this.add(new BooleanSetting("TNTMinecart", false));
         this.totemsSetting = this.add(new BooleanSetting("Totems", false).markVisibilityDependency());
-        Predicate totemCountVisibility = unused -> {
+        Predicate<Object> totemCountVisibility = unused -> {
             return this.totemsSetting.isExpanded();
         };
         this.totemCountSetting = this.add(new NumberSetting<>("TotemCount", 1, 0, 16, totemCountVisibility));
@@ -218,13 +216,13 @@ public class AutoLogModule extends Module {
                 return;
             }
         }
-        List visibleWaypoints = ClientContext.waypointRegistry.getVisible();
+        List<Waypoint> visibleWaypoints = ClientContext.waypointRegistry.getVisible();
         if (this.waypointsSetting.getValue() && !visibleWaypoints.isEmpty()) {
-            double waypointDistance = ((Waypoint) visibleWaypoints.getFirst()).distanceTo(ClientAccess.evernightMinecraft.player.getEyePosition());
+            double waypointDistance = visibleWaypoints.getFirst().distanceTo(ClientAccess.evernightMinecraft.player.getEyePosition());
             Float distanceLimit = this.distanceSetting.getValue();
             if (waypointDistance <= distanceLimit.floatValue()) {
                 Object[] waypointNameArguments = new Object[1];
-                Waypoint nameWaypoint = (Waypoint) visibleWaypoints.getFirst();
+                Waypoint nameWaypoint = visibleWaypoints.getFirst();
                 waypointNameArguments[0] = nameWaypoint.getName();
                 String waypointMessage = Translations.format("modules.AutoLog.NearWaypoint", waypointNameArguments);
                 this.requestDisconnect(waypointMessage);
@@ -238,9 +236,9 @@ public class AutoLogModule extends Module {
             return;
         }
         if (this.onRenderSetting.getValue()) {
-            Iterator players = ClientAccess.evernightMinecraft.level.players().iterator();
+            Iterator<? extends Player> players = ClientAccess.evernightMinecraft.level.players().iterator();
             while (players.hasNext()) {
-                Player renderedPlayer = (Player) players.next();
+                Player renderedPlayer = players.next();
                 if (!(renderedPlayer instanceof FakeplayerManager.SimulatedPlayer)) {
                     SocialRegistry friendManagerSnapshot = ClientContext.socialRegistry;
                     String renderedPlayerName = renderedPlayer.getName().getString();
@@ -351,10 +349,10 @@ public class AutoLogModule extends Module {
                     return false;
                 }
                 if (this.assumeInventorySetting.getValue()) {
-                    NonNullList nonEquipmentStacks = ClientAccess.evernightMinecraft.player.getInventory().getNonEquipmentItems();
-                    Iterator inventoryStacks = nonEquipmentStacks.iterator();
+                    NonNullList<ItemStack> nonEquipmentStacks = ClientAccess.evernightMinecraft.player.getInventory().getNonEquipmentItems();
+                    Iterator<ItemStack> inventoryStacks = nonEquipmentStacks.iterator();
                     while (inventoryStacks.hasNext()) {
-                        ItemStack candidateStack = (ItemStack) inventoryStacks.next();
+                        ItemStack candidateStack = inventoryStacks.next();
                         Item elytraItem = Items.ELYTRA;
                         if (candidateStack.is(elytraItem)) {
                             if (!candidateStack.isDamageableItem()) {

@@ -52,7 +52,7 @@ public abstract class PlayerMixin extends LivingEntity implements PlayerState {
     @Unique
     private FloatAnimation healthAnimation;
 
-    protected PlayerMixin(EntityType entityType, Level level) {
+    protected PlayerMixin(EntityType<? extends LivingEntity> entityType, Level level) {
         super(entityType, level);
     }
 

@@ -23,6 +23,7 @@ import java.util.Map;
 import evernight.client.commands.arguments.HexColorArgument;
 import evernight.client.commands.arguments.RegistryEntryArgument;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class ColorCommand extends Command {
     public ColorCommand() {
@@ -30,39 +31,39 @@ public final class ColorCommand extends Command {
     }
 
     private static String getBlockName(Block block) {
-        DefaultedRegistry registry = BuiltInRegistries.BLOCK;
+        DefaultedRegistry<Block> registry = BuiltInRegistries.BLOCK;
         Identifier identifier = registry.getKey(block);
         return identifier.toShortLanguageKey();
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder root) {
-        LiteralArgumentBuilder blocksCommand = Command.literal("blocks");
-        DefaultedRegistry blockRegistry = BuiltInRegistries.BLOCK;
-        ArgumentType blockArgumentType = RegistryEntryArgument.registry(blockRegistry);
-        RequiredArgumentBuilder blockArgument = Command.argument("block", blockArgumentType);
-        LiteralArgumentBuilder setCommand = Command.literal("set");
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> root) {
+        LiteralArgumentBuilder<SharedSuggestionProvider> blocksCommand = Command.literal("blocks");
+        DefaultedRegistry<Block> blockRegistry = BuiltInRegistries.BLOCK;
+        ArgumentType<?> blockArgumentType = RegistryEntryArgument.registry(blockRegistry);
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> blockArgument = Command.argument("block", blockArgumentType);
+        LiteralArgumentBuilder<SharedSuggestionProvider> setCommand = Command.literal("set");
         HexColorArgument hexType = new HexColorArgument();
-        RequiredArgumentBuilder hexArgument = Command.argument("hex", hexType);
-        com.mojang.brigadier.Command<Object> setAction = this::setBlockColor;
-        ArgumentBuilder setColorArgument = hexArgument.executes(setAction);
-        ArgumentBuilder setBranch = setCommand.then(setColorArgument);
-        blockArgument = (RequiredArgumentBuilder) blockArgument.then(setBranch);
-        LiteralArgumentBuilder clearCommand = Command.literal("clear");
-        com.mojang.brigadier.Command<Object> clearAction = this::clearBlockColor;
-        ArgumentBuilder clearBranch = clearCommand.executes(clearAction);
-        ArgumentBuilder blockBranches = blockArgument.then(clearBranch);
-        LiteralArgumentBuilder listCommand = (LiteralArgumentBuilder) blocksCommand.then(blockBranches);
-        com.mojang.brigadier.Command<Object> listAction = this::listBlockColors;
-        ArgumentBuilder blocksBranch = listCommand.executes(listAction);
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> hexArgument = Command.argument("hex", hexType);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> setAction = this::setBlockColor;
+        ArgumentBuilder<SharedSuggestionProvider, ?> setColorArgument = hexArgument.executes(setAction);
+        ArgumentBuilder<SharedSuggestionProvider, ?> setBranch = setCommand.then(setColorArgument);
+        blockArgument = blockArgument.then(setBranch);
+        LiteralArgumentBuilder<SharedSuggestionProvider> clearCommand = Command.literal("clear");
+        com.mojang.brigadier.Command<SharedSuggestionProvider> clearAction = this::clearBlockColor;
+        ArgumentBuilder<SharedSuggestionProvider, ?> clearBranch = clearCommand.executes(clearAction);
+        ArgumentBuilder<SharedSuggestionProvider, ?> blockBranches = blockArgument.then(clearBranch);
+        LiteralArgumentBuilder<SharedSuggestionProvider> listCommand = blocksCommand.then(blockBranches);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> listAction = this::listBlockColors;
+        ArgumentBuilder<SharedSuggestionProvider, ?> blocksBranch = listCommand.executes(listAction);
         root.then(blocksBranch);
     }
 
-    private int setBlockColor(CommandContext context) {
+    private int setBlockColor(CommandContext<SharedSuggestionProvider> context) {
         Class<Block> blockType = Block.class;
-        Block block = (Block) ((context).getArgument(("block"), blockType));
+        Block block = ((context).getArgument(("block"), blockType));
         Class<Color> colorType = Color.class;
-        Color color = (Color) ((context).getArgument(("hex"), colorType));
+        Color color = ((context).getArgument(("hex"), colorType));
         Color colorToStore = color;
         Block blockToStore = block;
         BlockColorRegistry registry = ClientContext.blockColorRegistry;
@@ -82,9 +83,9 @@ public final class ColorCommand extends Command {
         return 1;
     }
 
-    private int clearBlockColor(CommandContext context) {
+    private int clearBlockColor(CommandContext<SharedSuggestionProvider> context) {
         Class<Block> blockType = Block.class;
-        Block block = (Block) ((context).getArgument(("block"), blockType));
+        Block block = ((context).getArgument(("block"), blockType));
         Object clearedColor = null;
         Block blockToClear = block;
         BlockColorRegistry registry = ClientContext.blockColorRegistry;
@@ -97,7 +98,7 @@ public final class ColorCommand extends Command {
         return 1;
     }
 
-    private int listBlockColors(CommandContext context) {
+    private int listBlockColors(CommandContext<SharedSuggestionProvider> context) {
         MutableComponent message = Component.empty();
         BlockColorRegistry registry = ClientContext.blockColorRegistry;
         int count = registry.getColors().size();

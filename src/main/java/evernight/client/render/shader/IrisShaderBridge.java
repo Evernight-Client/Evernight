@@ -69,7 +69,7 @@ public final class IrisShaderBridge {
 
     static Object invokeOrDefault(MethodHandle handle, Object receiver, Object fallback) {
         try {
-            return receiver == null ? (Object) handle.invoke() : (Object) handle.invoke((Object) receiver);
+            return receiver == null ? handle.invoke() : handle.invoke(receiver);
         } catch (Throwable ignored) {
             return fallback;
         }

@@ -17,6 +17,7 @@ import net.minecraft.world.phys.Vec3;
 import evernight.client.commands.arguments.FancyStringArgument;
 import evernight.client.commands.world.Waypoints.WaypointsCommand;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public class WaypointWalkCommand extends Command {
     public WaypointWalkCommand() {
@@ -24,15 +25,15 @@ public class WaypointWalkCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder root) {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> root) {
         FancyStringArgument nameType = FancyStringArgument.fancyString();
-        RequiredArgumentBuilder nameBuilder = Command.argument("name", nameType);
-        SuggestionProvider<Object> suggestions = (context, builder) -> {
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> nameBuilder = Command.argument("name", nameType);
+        SuggestionProvider<SharedSuggestionProvider> suggestions = (context, builder) -> {
             String serverKey = WaypointsCommand.getCurrentServerKey();
             return WaypointsCommand.suggestNamesForServer(context, builder, serverKey);
         };
-        RequiredArgumentBuilder suggestedNameBuilder = nameBuilder.suggests(suggestions);
-        com.mojang.brigadier.Command<Object> executor = context -> {
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> suggestedNameBuilder = nameBuilder.suggests(suggestions);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> executor = context -> {
             if (!ClientContext.baritoneBridge.isAvailable()) {
                 ChatUtils.printChat(Component.literal(Translations.ui("commands.WaypointWalk.BaritoneMissing")), ChatUtils.DEFAULT_SIGNATURE);
                 return 0;
@@ -50,7 +51,7 @@ public class WaypointWalkCommand extends Command {
             ChatUtils.printChat(Component.literal(Translations.ui("commands.WaypointWalk.WalkingTo")).append(this.formatText(context.getArgument("name", String.class))), ChatUtils.DEFAULT_SIGNATURE);
             return 1;
         };
-        ArgumentBuilder waypointBranch = suggestedNameBuilder.executes(executor);
+        ArgumentBuilder<SharedSuggestionProvider, ?> waypointBranch = suggestedNameBuilder.executes(executor);
         root.then(waypointBranch);
     }
 }

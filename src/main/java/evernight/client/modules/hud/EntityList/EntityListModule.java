@@ -59,7 +59,7 @@ public class EntityListModule extends HudWidgetModule {
         Predicate<Object> itemSelectionVisible = ignoredValue -> {
             Setting<ListFilterMode> visibilitySelectionOption = this.selectionSetting;
             ListFilterMode visibilitySelection = visibilitySelectionOption.getValue();
-            EntityType visibilityItemType = EntityType.ITEM;
+            EntityType<?> visibilityItemType = EntityType.ITEM;
             Setting<Set<EntityType<?>>> visibilityEntityTypesOption = this.entitiesSetting;
             Collection<?> visibleEntityTypes = visibilityEntityTypesOption.getValue();
             return ListFilterMode.matches(visibilitySelection, visibilityItemType, visibleEntityTypes);
@@ -96,7 +96,7 @@ public class EntityListModule extends HudWidgetModule {
         for (Entity entity : level.entitiesForRendering()) {
             Setting<ListFilterMode> selectionOption = this.selectionSetting;
             ListFilterMode selection = selectionOption.getValue();
-            EntityType entityType = entity.getType();
+            EntityType<?> entityType = entity.getType();
             Setting<Set<EntityType<?>>> entityTypesOption = this.entitiesSetting;
             Collection<?> selectedEntityTypes = entityTypesOption.getValue();
             if (ListFilterMode.matches(selection, entityType, selectedEntityTypes)) {
@@ -121,7 +121,7 @@ public class EntityListModule extends HudWidgetModule {
                     Component nameText = entity.getName();
                     entityName = nameText.getString();
                 } else {
-                    EntityType typeForName = entity.getType();
+                    EntityType<?> typeForName = entity.getType();
                     Component description = typeForName.getDescription();
                     entityName = description.getString();
                 }

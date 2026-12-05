@@ -59,7 +59,7 @@ public class PlayerTabOverlayMixin {
             method = "getPlayerInfos",
             at = @At(value = "INVOKE", target = "Ljava/util/stream/Stream;sorted(Ljava/util/Comparator;)Ljava/util/stream/Stream;")
     )
-    private Stream filterTabPlayers(Stream players, Comparator comparator) {
+    private Stream<PlayerInfo> filterTabPlayers(Stream<PlayerInfo> players, Comparator<PlayerInfo> comparator) {
         if (extraTabModule.isToggled() && extraTabModule.displaySetting.getValue()
                 != ExtraTabModule.DisplayChoice.ALL) {
             String ownName = Minecraft.getInstance().getUser().getName();
@@ -73,7 +73,7 @@ public class PlayerTabOverlayMixin {
     }
 
     @ModifyExpressionValue(method = "getPlayerInfos", at = @At(value = "FIELD", target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;PLAYER_COMPARATOR:Ljava/util/Comparator;"))
-    private Comparator overridePlayerComparator(Comparator originalComparator) {
+    private Comparator<PlayerInfo> overridePlayerComparator(Comparator<PlayerInfo> originalComparator) {
         return extraTabModule.isToggled() && extraTabModule.sortSetting.getValue()
                 ? extraTabModule.createPlayerComparator() : originalComparator;
     }
@@ -120,7 +120,7 @@ public class PlayerTabOverlayMixin {
                                  @Local(ordinal = 4) LocalIntRef playerCountRef,
                                  @Local(ordinal = 5) LocalIntRef rowCountRef,
                                  @Local(ordinal = 6) LocalIntRef columnCountRef,
-                                 @Local(ordinal = 0) List players) {
+                                 @Local(ordinal = 0) List<PlayerInfo> players) {
         if (extraTabModule.isToggled()) {
             int playerCount = players.size();
             int rowCount = playerCount;

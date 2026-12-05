@@ -10,7 +10,6 @@ import evernight.client.render.text.Translations;
 import evernight.client.settings.core.JsonConfigurable;
 import evernight.client.settings.options.PresetCategory;
 import evernight.client.utils.chat.ChatUtils;
-import evernight.client.utils.inventory.Kit;
 import evernight.client.utils.network.AutoPresetServerEntry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MessageSignature;
@@ -19,40 +18,36 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.Map.Entry;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.BiConsumer;
-import java.util.function.Consumer;
-import java.util.function.Function;
-import java.util.function.Predicate;
 import evernight.client.managers.config.ConfigurationManager;
 import evernight.client.managers.task.TaskScheduler;
 
 public final class AutoPresetRegistry implements ClientAccess, JsonConfigurable {
-    private final Map serverSettings = new HashMap();
+    private final Map<String, AutoPresetServerEntry> serverSettings = new HashMap<>();
     private String lastServer;
 
     public AutoPresetRegistry() {
         ClientAccess.eventBus.subscribe(this);
     }
 
-    public Collection getServers() {
+    public Collection<String> getServers() {
         return this.serverSettings.keySet();
     }
 
     @Override
     public void fromJson(JsonElement json) {
         JsonObject root = json.getAsJsonObject();
-        Iterator serverIterator = root.entrySet().iterator();
+        Iterator<Entry<String, JsonElement>> serverIterator = root.entrySet().iterator();
         while (serverIterator.hasNext()) {
-            Entry serverEntry = (Entry) serverIterator.next();
-            String server = (String) serverEntry.getKey();
-            JsonElement serverJson = (JsonElement) serverEntry.getValue();
+            Entry<String, JsonElement> serverEntry = serverIterator.next();
+            String server = serverEntry.getKey();
+            JsonElement serverJson = serverEntry.getValue();
             JsonObject settingsJson = serverJson.getAsJsonObject();
-            Iterator settingIterator = settingsJson.entrySet().iterator();
+            Iterator<Entry<String, JsonElement>> settingIterator = settingsJson.entrySet().iterator();
             while (settingIterator.hasNext()) {
-                Entry settingEntry = (Entry) settingIterator.next();
-                String categoryName = (String) settingEntry.getKey();
+                Entry<String, JsonElement> settingEntry = settingIterator.next();
+                String categoryName = settingEntry.getKey();
                 PresetCategory category = PresetCategory.findByName(categoryName);
-                JsonElement presetJson = (JsonElement) settingEntry.getValue();
+                JsonElement presetJson = settingEntry.getValue();
                 String presetName = presetJson.getAsString();
                 if (category != null) {
                     this.setPreset(server, category, presetName);
@@ -68,16 +63,16 @@ public final class AutoPresetRegistry implements ClientAccess, JsonConfigurable 
     @Override
     public JsonElement toJson() {
         JsonObject root = new JsonObject();
-        Iterator serverIterator = this.serverSettings.values().iterator();
+        Iterator<AutoPresetServerEntry> serverIterator = this.serverSettings.values().iterator();
         while (serverIterator.hasNext()) {
-            AutoPresetServerEntry serverSettings = (AutoPresetServerEntry) serverIterator.next();
+            AutoPresetServerEntry serverSettings = serverIterator.next();
             JsonObject settingsJson = new JsonObject();
-            Iterator presetIterator = serverSettings.getPresets().entrySet().iterator();
+            Iterator<Entry<PresetCategory, String>> presetIterator = serverSettings.getPresets().entrySet().iterator();
             while (presetIterator.hasNext()) {
-                Entry presetEntry = (Entry) presetIterator.next();
-                PresetCategory category = (PresetCategory) presetEntry.getKey();
+                Entry<PresetCategory, String> presetEntry = presetIterator.next();
+                PresetCategory category = presetEntry.getKey();
                 String categoryKey = category.getName().toLowerCase(Locale.ROOT);
-                String presetName = (String) presetEntry.getValue();
+                String presetName = presetEntry.getValue();
                 settingsJson.addProperty(categoryKey, presetName);
             }
             if (serverSettings.hasKit()) {
@@ -91,7 +86,7 @@ public final class AutoPresetRegistry implements ClientAccess, JsonConfigurable 
     }
 
     public boolean removeKit(String server) {
-        AutoPresetServerEntry settings = (AutoPresetServerEntry) this.serverSettings.get(server);
+        AutoPresetServerEntry settings = this.serverSettings.get(server);
         if (settings == null) {
             return false;
         }
@@ -106,7 +101,7 @@ public final class AutoPresetRegistry implements ClientAccess, JsonConfigurable 
     }
 
     public boolean removePreset(String server, PresetCategory category) {
-        AutoPresetServerEntry settings = (AutoPresetServerEntry) this.serverSettings.get(server);
+        AutoPresetServerEntry settings = this.serverSettings.get(server);
         if (settings == null) {
             return false;
         }
@@ -114,7 +109,7 @@ public final class AutoPresetRegistry implements ClientAccess, JsonConfigurable 
     }
 
     public void setPreset(String server, PresetCategory category, String presetName) {
-        AutoPresetServerEntry settings = (AutoPresetServerEntry) this.serverSettings.computeIfAbsent(server, (Function<String, AutoPresetServerEntry>) ignoredServer -> new AutoPresetServerEntry(server));
+        AutoPresetServerEntry settings = this.serverSettings.computeIfAbsent(server, ignoredServer -> new AutoPresetServerEntry(server));
         settings.getPresets().put(category, presetName);
     }
 
@@ -124,10 +119,10 @@ public final class AutoPresetRegistry implements ClientAccess, JsonConfigurable 
         String previousServer = this.lastServer;
         if (!serverAddress.equalsIgnoreCase(previousServer)) {
             this.lastServer = event.getServerAddress();
-            AutoPresetServerEntry settings = (AutoPresetServerEntry) this.serverSettings.get(this.lastServer);
+            AutoPresetServerEntry settings = this.serverSettings.get(this.lastServer);
             if (settings != null) {
                 AtomicInteger messageCounter = new AtomicInteger(-2);
-                settings.getPresets().forEach((BiConsumer<PresetCategory, String>) (category, presetName) -> {
+                settings.getPresets().forEach((category, presetName) -> {
                     ConfigurationManager configurationManager = ClientContext.configurationManager;
                     PresetRegistry presetRegistry = configurationManager.getPresetRegistry(category);
                     presetRegistry.applyPreset(presetName);
@@ -165,7 +160,7 @@ public final class AutoPresetRegistry implements ClientAccess, JsonConfigurable 
     }
 
     public void setKit(String server, String kitName) {
-        AutoPresetServerEntry settings = (AutoPresetServerEntry) this.serverSettings.computeIfAbsent(server, (Function<String, AutoPresetServerEntry>) ignoredServer -> new AutoPresetServerEntry(server));
+        AutoPresetServerEntry settings = this.serverSettings.computeIfAbsent(server, ignoredServer -> new AutoPresetServerEntry(server));
         settings.setKitName(kitName);
     }
 }

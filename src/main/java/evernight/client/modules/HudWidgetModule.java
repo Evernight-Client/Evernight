@@ -13,7 +13,6 @@ import evernight.client.render.hud.HudAnchorGroup;
 import evernight.client.render.hud.HudHorizontalAlignment;
 import evernight.client.render.hud.HudVerticalAlignment;
 import evernight.client.render.hud.HudWidgetRenderer;
-import evernight.client.settings.core.JsonConfigurable;
 import evernight.client.settings.core.Setting;
 import evernight.client.settings.options.HudAnchor;
 
@@ -37,10 +36,10 @@ public abstract class HudWidgetModule extends Module {
     public int getAnchorIndex() {
         int index = 0;
         HudAnchorGroup anchorGroup = ClientContext.getHudEditor().getAnchorGroup(this.renderer.getAnchor());
-        for (Iterator renderers = anchorGroup.getWidgets().iterator();
+        for (Iterator<HudWidgetRenderer> renderers = anchorGroup.getWidgets().iterator();
              renderers.hasNext();
              index++) {
-            HudWidgetRenderer candidate = (HudWidgetRenderer) renderers.next();
+            HudWidgetRenderer candidate = renderers.next();
             if (candidate.getWidgetModule().equals(this)) {
                 return index;
             }
@@ -73,9 +72,9 @@ public abstract class HudWidgetModule extends Module {
         JsonObject root = new JsonObject();
         root.addProperty("enabled", this.isToggled());
         JsonObject settingsJson = new JsonObject();
-        Iterator settings = this.getSettings().iterator();
+        Iterator<Setting<?>> settings = this.getSettings().iterator();
         while (settings.hasNext()) {
-            Setting<?> setting = (Setting<?>) settings.next();
+            Setting<?> setting = settings.next();
             if (!setting.isGroupOnly()) {
                 String configName = setting.getConfigName();
                 JsonElement settingJson = setting.toJson();

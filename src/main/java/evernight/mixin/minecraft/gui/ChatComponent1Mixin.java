@@ -31,7 +31,7 @@ public class ChatComponent1Mixin {
 
     @WrapOperation(method = "accept", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;handleMessage(IFLnet/minecraft/util/FormattedCharSequence;)Z"))
     private boolean suppressMessageIndicatorIcon(
-            ChatGraphicsAccess graphics, int messageY, float opacity, FormattedCharSequence text, Operation original, @Local(argsOnly = true) Line line
+            ChatGraphicsAccess graphics, int messageY, float opacity, FormattedCharSequence text, Operation<Boolean> original, @Local(argsOnly = true) Line line
     ) {
         ChatLineAccess lineAccess = (ChatLineAccess) (Object) line;
         Minecraft minecraft = Minecraft.getInstance();
@@ -63,6 +63,6 @@ public class ChatComponent1Mixin {
         if (graphics instanceof ChatGraphicsXOffset offsetGraphics) {
             offsetGraphics.evernight$updateX(offsetX);
         }
-        return (Boolean) original.call(graphics, messageY, opacity, text);
+        return original.call(graphics, messageY, opacity, text);
     }
 }

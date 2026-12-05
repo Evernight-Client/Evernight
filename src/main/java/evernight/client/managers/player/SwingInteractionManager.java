@@ -134,7 +134,7 @@ public final class SwingInteractionManager implements ClientAccess {
         PacketEvent.Receive packetEvent = event;
         if (packetEvent.getPacket() instanceof ClientboundAddEntityPacket packet) {
             if (packet.getType() == EntityType.END_CRYSTAL) {
-                EntityType spawnTypeSnapshot = packet.getType();
+                EntityType<?> spawnTypeSnapshot = packet.getType();
                 double spawnXSnapshot = packet.getX();
                 double spawnYSnapshot = packet.getY();
                 double spawnZ = packet.getZ();

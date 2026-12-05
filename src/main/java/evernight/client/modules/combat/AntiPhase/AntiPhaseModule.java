@@ -71,7 +71,7 @@ public class AntiPhaseModule extends Module {
     public AntiPhaseModule() {
         super("AntiPhase", ModuleCategory.COMBAT);
         this.materialSetting = this.add(new EnumSetting<>("Material", AntiPhaseMaterialChoice.LADDER));
-        Predicate bannerVisibility = unused -> this.materialSetting.getValue() == AntiPhaseMaterialChoice.ITEMFRAME;
+        Predicate<Object> bannerVisibility = unused -> this.materialSetting.getValue() == AntiPhaseMaterialChoice.ITEMFRAME;
         this.bannerSetting = this.add(new BooleanSetting("Banner", false, bannerVisibility));
         this.rangeSetting = this.add(new NumberSetting<>("Range", 4.5F, 0.1F, 6.0F));
         this.delaySetting = this.add(new NumberSetting<>("Delay", 100, 50, 250).withUnit("ms"));
@@ -80,9 +80,9 @@ public class AntiPhaseModule extends Module {
         this.noCrawlSetting = this.add(new BooleanSetting("NoCrawl", false));
         this.smartSetting = this.add(new BooleanSetting("Smart", false));
         this.renderSetting = this.add(new BooleanSetting("Render", false).markVisibilityDependency());
-        Predicate fillVisibility = unused -> this.renderSetting.isExpanded();
+        Predicate<Object> fillVisibility = unused -> this.renderSetting.isExpanded();
         this.fillSetting = this.add(new ColorSetting("Fill", new Color(146643455, true), fillVisibility));
-        Predicate outlineVisibility = unused -> this.renderSetting.isExpanded();
+        Predicate<Object> outlineVisibility = unused -> this.renderSetting.isExpanded();
         this.outlineSetting = this.add(new ColorSetting("Outline", new Color(1539152383, true), outlineVisibility));
         this.lineWidthSetting = this.add(new NumberSetting<>("LineWidth", 1.0F, 0.1F, 3.0F).dependsOn(this.renderSetting));
         this.fadeSetting = this.add(new BooleanSetting("Fade", true).markVisibilityDependency().dependsOn(this.renderSetting));

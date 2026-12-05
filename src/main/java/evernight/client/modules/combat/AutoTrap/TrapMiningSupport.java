@@ -65,7 +65,7 @@ public final class TrapMiningSupport {
         return false;
     }
 
-    public List collectMiningPositions() {
+    public List<BlockPos> collectMiningPositions() {
         SpeedMineModule speedMineSnapshot = speedMineModule;
         BlockPos miningPos = speedMineSnapshot.getMiningPos();
         if (miningPos == null) {

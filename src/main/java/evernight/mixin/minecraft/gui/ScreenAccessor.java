@@ -1,5 +1,6 @@
 package evernight.mixin.minecraft.gui;
 
+import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Mixin;
@@ -11,10 +12,10 @@ import java.util.List;
 @Mixin(Screen.class)
 public interface ScreenAccessor {
     @Accessor("renderables")
-    List getDrawables();
+    List<Renderable> getDrawables();
 
     @Accessor("renderables")
-    void setDrawables(List renderables);
+    void setDrawables(List<Renderable> renderables);
 
     @Invoker("addRenderableWidget")
     GuiEventListener addDrawableChildHook(GuiEventListener child);

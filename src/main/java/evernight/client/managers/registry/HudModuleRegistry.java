@@ -72,15 +72,15 @@ public final class HudModuleRegistry implements ClientAccess, JsonConfigurable {
         ClientContext.moduleRegistry.registerModule(new VaultPredictionHudModule());
     }
 
-    private static Module findConfiguredModule(Entry configurationEntry) {
+    private static Module findConfiguredModule(Entry<String, JsonElement> configurationEntry) {
         ModuleRegistry registry = ClientContext.moduleRegistry;
         Predicate<Module> matchesName = candidate -> {
             String configName = candidate.getConfigName();
-            String entryName = (String) configurationEntry.getKey();
+            String entryName = configurationEntry.getKey();
             return configName.equalsIgnoreCase(entryName);
         };
-        Optional match = registry.findFirst(matchesName);
-        return (Module) match.orElse(null);
+        Optional<Module> match = registry.findFirst(matchesName);
+        return match.orElse(null);
     }
 
     @Override
@@ -114,9 +114,9 @@ public final class HudModuleRegistry implements ClientAccess, JsonConfigurable {
     public JsonElement toJson() {
         JsonObject configuration = new JsonObject();
         ModuleRegistry registry = ClientContext.moduleRegistry;
-        Iterator modules = registry.getRegistry().iterator();
+        Iterator<Module> modules = registry.getRegistry().iterator();
         while (modules.hasNext()) {
-            Module module = (Module) modules.next();
+            Module module = modules.next();
             if (module instanceof HudWidgetModule) {
                 try {
                     String configName = module.getConfigName();
@@ -138,9 +138,9 @@ public final class HudModuleRegistry implements ClientAccess, JsonConfigurable {
     @EventHandler
     private void refreshHudAnchors(ClientInitializationEvent event) {
         ModuleRegistry registry = ClientContext.moduleRegistry;
-        Iterator modules = registry.getRegistry().iterator();
+        Iterator<Module> modules = registry.getRegistry().iterator();
         while (modules.hasNext()) {
-            Module module = (Module) modules.next();
+            Module module = modules.next();
             if (module instanceof HudWidgetModule widget) {
                 widget.setAnchor(widget.getAnchor());
             }

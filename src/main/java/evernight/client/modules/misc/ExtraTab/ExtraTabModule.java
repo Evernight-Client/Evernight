@@ -90,7 +90,7 @@ public class ExtraTabModule extends Module {
         return (float) ((1.0D) - Math.pow((remainderCapture), 5.0D));
     }
 
-    public Comparator createPlayerComparator() {
+    public Comparator<PlayerInfo> createPlayerComparator() {
         Comparator<PlayerInfo> comparator = Comparator.comparingInt((PlayerInfo spectatorInfo) -> {
             int spectatorWeight = spectatorInfo.getGameMode() == GameType.SPECTATOR ? 1 : 0;
             Setting<Boolean> spectatorReverseSnapshot = this.reverseSetting;

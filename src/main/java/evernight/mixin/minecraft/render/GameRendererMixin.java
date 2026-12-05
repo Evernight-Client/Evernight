@@ -38,7 +38,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.joml.Matrix4f;
-import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -113,7 +112,7 @@ public abstract class GameRendererMixin {
     }
 
     @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;lerp(FFF)F"), require = 0)
-    private float suppressBlindnessInterpolation(float fraction, float start, float end, Operation original) {
+    private float suppressBlindnessInterpolation(float fraction, float start, float end, Operation<Float> original) {
         return noRenderModule.isToggled() && noRenderModule.blindnessSetting.getValue() ? 0.0F : Mth.lerp(fraction, start, end);
     }
 
@@ -160,7 +159,7 @@ public abstract class GameRendererMixin {
 
     @Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true)
     private void prepareHandRendering(
-            float partialTick, boolean ignoredHandFlag, Matrix4f projectionMatrix, CallbackInfo callback, @Share("backupMatrix") LocalRef backupMatrix
+            float partialTick, boolean ignoredHandFlag, Matrix4f projectionMatrix, CallbackInfo callback, @Share("backupMatrix") LocalRef<Matrix4f> backupMatrix
     ) {
         backupMatrix.set(new Matrix4f(projectionMatrix));
         RenderUtils.setRenderColor(1.0F, 1.0F, 1.0F, noRenderModule.getHandOpacity());
@@ -177,11 +176,11 @@ public abstract class GameRendererMixin {
 
     @Inject(method = "renderItemInHand", at = @At("RETURN"))
     private void restoreHandRendering(
-            float partialTick, boolean ignoredHandFlag, Matrix4f projectionMatrix, CallbackInfo callback, @Share("backupMatrix") LocalRef backupMatrix
+            float partialTick, boolean ignoredHandFlag, Matrix4f projectionMatrix, CallbackInfo callback, @Share("backupMatrix") LocalRef<Matrix4f> backupMatrix
     ) {
         RenderUtils.setRenderColor(1.0F, 1.0F, 1.0F, 1.0F);
         if (viewmodel.isToggled() && viewmodel.lighterSetting.getValue()) {
-            projectionMatrix.set((Matrix4fc) backupMatrix.get());
+            projectionMatrix.set(backupMatrix.get());
         }
     }
 

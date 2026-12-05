@@ -16,6 +16,7 @@ import java.util.Collections;
 import java.util.Set;
 import evernight.client.commands.arguments.RegistryEntryArgument;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class AutopotCommand extends Command {
     private static final AutoPotModule AUTO_POT;
@@ -29,19 +30,19 @@ public final class AutopotCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder builder) {
-        LiteralArgumentBuilder throwBranch = Command.literal("throw");
-        Registry potionRegistry = BuiltInRegistries.POTION;
-        ArgumentType potionArgument = RegistryEntryArgument.registry(potionRegistry);
-        RequiredArgumentBuilder effectArgument = Command.argument("effect", potionArgument);
-        com.mojang.brigadier.Command<Object> throwHandler = this::executeThrow;
-        ArgumentBuilder effectBranch = effectArgument.executes(throwHandler);
-        ArgumentBuilder configuredThrowBranch = throwBranch.then(effectBranch);
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+        LiteralArgumentBuilder<SharedSuggestionProvider> throwBranch = Command.literal("throw");
+        Registry<Potion> potionRegistry = BuiltInRegistries.POTION;
+        ArgumentType<?> potionArgument = RegistryEntryArgument.registry(potionRegistry);
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> effectArgument = Command.argument("effect", potionArgument);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> throwHandler = this::executeThrow;
+        ArgumentBuilder<SharedSuggestionProvider, ?> effectBranch = effectArgument.executes(throwHandler);
+        ArgumentBuilder<SharedSuggestionProvider, ?> configuredThrowBranch = throwBranch.then(effectBranch);
         builder.then(configuredThrowBranch);
     }
 
-    private int executeThrow(CommandContext context) {
-        Potion potion = (Potion) context.getArgument("effect", Potion.class);
+    private int executeThrow(CommandContext<SharedSuggestionProvider> context) {
+        Potion potion = context.getArgument("effect", Potion.class);
         TaskScheduler scheduler = ClientContext.taskScheduler;
         Runnable throwTask = () -> {
             AutoPotModule autoPot = AUTO_POT;

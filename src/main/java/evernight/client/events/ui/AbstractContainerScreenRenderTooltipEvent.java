@@ -1,6 +1,7 @@
 package evernight.client.events.ui;
 
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 
 import java.util.List;
 import evernight.client.events.core.CancellableEvent;
@@ -9,11 +10,11 @@ public final class AbstractContainerScreenRenderTooltipEvent extends Cancellable
     public static int mouseX;
     public static int mouseY;
     private final Screen screen;
-    private List tooltipComponents;
+    private List<ClientTooltipComponent> tooltipComponents;
     private int x;
     private int y;
 
-    public AbstractContainerScreenRenderTooltipEvent(Screen screen, List tooltipComponents, int x, int y, int currentMouseX, int currentMouseY) {
+    public AbstractContainerScreenRenderTooltipEvent(Screen screen, List<ClientTooltipComponent> tooltipComponents, int x, int y, int currentMouseX, int currentMouseY) {
         this.screen = screen;
         this.tooltipComponents = tooltipComponents;
         this.x = x;
@@ -26,11 +27,11 @@ public final class AbstractContainerScreenRenderTooltipEvent extends Cancellable
         return this.screen;
     }
 
-    public List getTooltipComponents() {
+    public List<ClientTooltipComponent> getTooltipComponents() {
         return this.tooltipComponents;
     }
 
-    public void setTooltipComponents(List tooltipComponents) {
+    public void setTooltipComponents(List<ClientTooltipComponent> tooltipComponents) {
         this.tooltipComponents = tooltipComponents;
     }
 

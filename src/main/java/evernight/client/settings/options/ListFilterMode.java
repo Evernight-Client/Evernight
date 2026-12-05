@@ -19,10 +19,10 @@ public enum ListFilterMode implements NamedEntry {
     public static boolean matches(ListFilterMode mode, Object value, Setting<?> setting) {
         Objects.requireNonNull(mode);
         Setting<?> collectionSetting = setting;
-        return matches(mode, value, (Collection) collectionSetting.getValue());
+        return matches(mode, value, (Collection<?>) collectionSetting.getValue());
     }
 
-    public static boolean matches(ListFilterMode mode, Object value, Collection entries) {
+    public static boolean matches(ListFilterMode mode, Object value, Collection<?> entries) {
         return switch (mode) {
             case ANY -> true;
             case WHITELIST -> entries.contains(value);

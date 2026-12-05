@@ -33,7 +33,6 @@ import net.minecraft.network.chat.ClickEvent.SuggestCommand;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent.ShowText;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
 
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
@@ -45,13 +44,12 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.function.Predicate;
-import java.util.function.UnaryOperator;
 import evernight.client.commands.arguments.EnumArgumentType;
 import evernight.client.commands.arguments.FancyStringArgument;
 import evernight.client.commands.arguments.KeybindArgumentType;
 import evernight.client.commands.arguments.MacroArgumentType;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class MacroCommand extends Command {
     private boolean waitingForKey;
@@ -67,13 +65,13 @@ public final class MacroCommand extends Command {
         return character == CommandRegistry.getPrefixCharacter();
     }
 
-    private RequiredArgumentBuilder commandArgument() {
-        return Command.argument("command", StringArgumentType.greedyString()).suggests((com.mojang.brigadier.suggestion.SuggestionProvider<Object>) this::suggestCommands);
+    private RequiredArgumentBuilder<SharedSuggestionProvider, ?> commandArgument() {
+        return Command.argument("command", StringArgumentType.greedyString()).suggests((com.mojang.brigadier.suggestion.SuggestionProvider<SharedSuggestionProvider>) this::suggestCommands);
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder builder) {
-        LiteralArgumentBuilder deleteBranch = this.buildMacroBranch("delete", deleteArgument -> deleteArgument.executes((com.mojang.brigadier.Command<Object>) deleteContext -> {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+        LiteralArgumentBuilder<SharedSuggestionProvider> deleteBranch = this.buildMacroBranch("delete", deleteArgument -> deleteArgument.executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) deleteContext -> {
             Macro deletedMacro = deleteContext.getArgument("macro", Macro.class);
             ClientContext.macroRegistry.unregisterEntry(deletedMacro);
             String deletedName = FontRenderer.capitalize(deletedMacro.getName());
@@ -82,14 +80,14 @@ public final class MacroCommand extends Command {
             ChatUtils.printChat(deletedMessage, ChatUtils.DEFAULT_SIGNATURE);
             return 1;
         }));
-        LiteralArgumentBuilder registrationBuilder = (LiteralArgumentBuilder) builder.then(deleteBranch);
-        LiteralArgumentBuilder commandsBranch = this.buildMacroBranch("commands", this::configureCommands);
-        registrationBuilder = (LiteralArgumentBuilder) registrationBuilder.then(commandsBranch);
-        LiteralArgumentBuilder literalBuilder = Command.literal("new");
-        RequiredArgumentBuilder nameArgument = Command.argument("name", FancyStringArgument.fancyString());
-        RequiredArgumentBuilder typeArgument = Command.argument("type", new EnumArgumentType(MacroType.class, "Macro"));
-        RequiredArgumentBuilder keyArgument = Command.argument("key", new KeybindArgumentType());
-        ArgumentBuilder createWithCommand = this.commandArgument().executes((com.mojang.brigadier.Command<Object>) createContext -> {
+        LiteralArgumentBuilder<SharedSuggestionProvider> registrationBuilder = builder.then(deleteBranch);
+        LiteralArgumentBuilder<SharedSuggestionProvider> commandsBranch = this.buildMacroBranch("commands", this::configureCommands);
+        registrationBuilder = registrationBuilder.then(commandsBranch);
+        LiteralArgumentBuilder<SharedSuggestionProvider> literalBuilder = Command.literal("new");
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> nameArgument = Command.argument("name", FancyStringArgument.fancyString());
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> typeArgument = Command.argument("type", new EnumArgumentType<>(MacroType.class, "Macro"));
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> keyArgument = Command.argument("key", new KeybindArgumentType());
+        ArgumentBuilder<SharedSuggestionProvider, ?> createWithCommand = this.commandArgument().executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) createContext -> {
             String createdName = createContext.getArgument("name", String.class);
             String createdCommand = createContext.getArgument("command", String.class);
             MacroType createdType = createContext.getArgument("type", MacroType.class);
@@ -102,7 +100,7 @@ public final class MacroCommand extends Command {
             ChatUtils.printChat(createdMessage, ChatUtils.DEFAULT_SIGNATURE);
             return 1;
         });
-        ArgumentBuilder createWithKey = keyArgument.then(createWithCommand).executes((com.mojang.brigadier.Command<Object>) emptyCreateContext -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> createWithKey = keyArgument.then(createWithCommand).executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) emptyCreateContext -> {
             String emptyMacroName = emptyCreateContext.getArgument("name", String.class);
             MacroType emptyMacroType = emptyCreateContext.getArgument("type", MacroType.class);
             Keybind emptyMacroKeybind = emptyCreateContext.getArgument("key", Keybind.class);
@@ -113,7 +111,7 @@ public final class MacroCommand extends Command {
             ChatUtils.printChat(emptyCreatedMessage, ChatUtils.DEFAULT_SIGNATURE);
             return 1;
         });
-        ArgumentBuilder captureKey = typeArgument.then(createWithKey).executes((com.mojang.brigadier.Command<Object>) captureContext -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> captureKey = typeArgument.then(createWithKey).executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) captureContext -> {
             this.pendingMacroName = captureContext.getArgument("name", String.class);
             this.pendingMacroType = captureContext.getArgument("type", MacroType.class);
             this.waitingForKey = true;
@@ -121,16 +119,16 @@ public final class MacroCommand extends Command {
             ChatUtils.printChat(capturePromptMessage, ChatUtils.DEFAULT_SIGNATURE);
             return 1;
         });
-        ArgumentBuilder newArguments = nameArgument.then(captureKey);
-        ArgumentBuilder newBranch = literalBuilder.then(newArguments);
-        registrationBuilder = (LiteralArgumentBuilder) registrationBuilder.then(newBranch);
-        ArgumentBuilder listBranch = Command.literal("list").executes((com.mojang.brigadier.Command<Object>) listContext -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> newArguments = nameArgument.then(captureKey);
+        ArgumentBuilder<SharedSuggestionProvider, ?> newBranch = literalBuilder.then(newArguments);
+        registrationBuilder = registrationBuilder.then(newBranch);
+        ArgumentBuilder<SharedSuggestionProvider, ?> listBranch = Command.literal("list").executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) listContext -> {
             int listIndex = 0;
             MutableComponent listHeaderMessage = Component.literal(Translations.ui("commands.Macro.ListHeader"));
             ChatUtils.printChat(listHeaderMessage, ChatUtils.DEFAULT_SIGNATURE);
             MacroRegistry listRegistry = ClientContext.macroRegistry;
-            for (Iterator listIterator = listRegistry.getRegistry().iterator(); listIterator.hasNext(); listIndex++) {
-                Macro listedMacro = (Macro) listIterator.next();
+            for (Iterator<Macro> listIterator = listRegistry.getRegistry().iterator(); listIterator.hasNext(); listIndex++) {
+                Macro listedMacro = listIterator.next();
                 Object[] listLineArguments = new Object[2];
                 listLineArguments[0] = listedMacro.getName();
                 Keybind listedKeybind = listedMacro.getKeybind();
@@ -148,20 +146,20 @@ public final class MacroCommand extends Command {
             return 0;
         });
         registrationBuilder.then(listBranch);
-        LiteralArgumentBuilder bindBranch = this.buildMacroBranch("bind", this::configureBind);
+        LiteralArgumentBuilder<SharedSuggestionProvider> bindBranch = this.buildMacroBranch("bind", this::configureBind);
         builder.then(bindBranch);
-        LiteralArgumentBuilder toggleBranch = this.buildMacroBranch("toggle", this::configureToggle);
+        LiteralArgumentBuilder<SharedSuggestionProvider> toggleBranch = this.buildMacroBranch("toggle", this::configureToggle);
         builder.then(toggleBranch);
         literalBuilder = Command.literal("export");
-        ArgumentBuilder exportArgument = Command.argument("macro", new MacroArgumentType()).executes((com.mojang.brigadier.Command<Object>) this::exportMacro);
-        ArgumentBuilder exportBranch = literalBuilder.then(exportArgument);
+        ArgumentBuilder<SharedSuggestionProvider, ?> exportArgument = Command.argument("macro", new MacroArgumentType()).executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) this::exportMacro);
+        ArgumentBuilder<SharedSuggestionProvider, ?> exportBranch = literalBuilder.then(exportArgument);
         builder.then(exportBranch);
-        ArgumentBuilder importBranch = Command.literal("import").executes((com.mojang.brigadier.Command<Object>) this::importMacro);
+        ArgumentBuilder<SharedSuggestionProvider, ?> importBranch = Command.literal("import").executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) this::importMacro);
         builder.then(importBranch);
     }
 
-    private int exportMacro(CommandContext context) {
-        Macro macro = (Macro) (context.getArgument("macro", Macro.class));
+    private int exportMacro(CommandContext<SharedSuggestionProvider> context) {
+        Macro macro = (context.getArgument("macro", Macro.class));
         JsonObject config = new JsonObject();
         String macroName = macro.getName();
         config.addProperty("name", macroName);
@@ -176,9 +174,9 @@ public final class MacroCommand extends Command {
         Boolean boxedMouse = mouse;
         config.addProperty("mouse", boxedMouse);
         JsonArray commandsJson = new JsonArray();
-        Iterator commandIterator = macro.getCommands().iterator();
+        Iterator<String> commandIterator = macro.getCommands().iterator();
         while (commandIterator.hasNext()) {
-            String command = (String) commandIterator.next();
+            String command = commandIterator.next();
             commandsJson.add(command);
         }
         config.add("commands", commandsJson);
@@ -200,17 +198,17 @@ public final class MacroCommand extends Command {
         return 1;
     }
 
-    private LiteralArgumentBuilder buildMacroBranch(
-            String name, Consumer<RequiredArgumentBuilder> configureArgument) {
-        RequiredArgumentBuilder macroArgument = Command.argument("macro", new MacroArgumentType());
+    private LiteralArgumentBuilder<SharedSuggestionProvider> buildMacroBranch(
+            String name, Consumer<RequiredArgumentBuilder<SharedSuggestionProvider, ?>> configureArgument) {
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> macroArgument = Command.argument("macro", new MacroArgumentType());
         configureArgument.accept(macroArgument);
-        LiteralArgumentBuilder literalBuilder = Command.literal(name);
-        return (LiteralArgumentBuilder) literalBuilder.then(macroArgument);
+        LiteralArgumentBuilder<SharedSuggestionProvider> literalBuilder = Command.literal(name);
+        return literalBuilder.then(macroArgument);
     }
 
-    private void configureCommands(RequiredArgumentBuilder macroArgument) {
-        LiteralArgumentBuilder literalBuilder = Command.literal("add");
-        ArgumentBuilder addCommand = this.commandArgument().executes((com.mojang.brigadier.Command<Object>) addContext -> {
+    private void configureCommands(RequiredArgumentBuilder<SharedSuggestionProvider, ?> macroArgument) {
+        LiteralArgumentBuilder<SharedSuggestionProvider> literalBuilder = Command.literal("add");
+        ArgumentBuilder<SharedSuggestionProvider, ?> addCommand = this.commandArgument().executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) addContext -> {
             Macro addMacro = addContext.getArgument("macro", Macro.class);
             String addedCommand = addContext.getArgument("command", String.class);
             if (addMacro.getType() == MacroType.HOLD) {
@@ -226,10 +224,10 @@ public final class MacroCommand extends Command {
             addMacro.getCommands().add(addedCommand);
             return 1;
         });
-        ArgumentBuilder addBranch = literalBuilder.then(addCommand);
-        RequiredArgumentBuilder commandBranches = (RequiredArgumentBuilder) macroArgument.then(addBranch);
+        ArgumentBuilder<SharedSuggestionProvider, ?> addBranch = literalBuilder.then(addCommand);
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> commandBranches = macroArgument.then(addBranch);
         literalBuilder = Command.literal("remove");
-        ArgumentBuilder removeIndexArgument = Command.argument("index", IntegerArgumentType.integer(1)).executes((com.mojang.brigadier.Command<Object>) removeContext -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> removeIndexArgument = Command.argument("index", IntegerArgumentType.integer(1)).executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) removeContext -> {
             Macro removeMacro = removeContext.getArgument("macro", Macro.class);
             Integer removeOneBasedIndex = removeContext.getArgument("index", Integer.class);
             int removeIndex = removeOneBasedIndex - 1;
@@ -248,17 +246,17 @@ public final class MacroCommand extends Command {
             ChatUtils.printChat(removeErrorMessage, ChatUtils.DEFAULT_SIGNATURE);
             return 1;
         });
-        ArgumentBuilder removeBranch = literalBuilder.then(removeIndexArgument);
-        commandBranches = (RequiredArgumentBuilder) commandBranches.then(removeBranch);
-        ArgumentBuilder clearBranch = Command.literal("clear").executes((com.mojang.brigadier.Command<Object>) clearContext -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> removeBranch = literalBuilder.then(removeIndexArgument);
+        commandBranches = commandBranches.then(removeBranch);
+        ArgumentBuilder<SharedSuggestionProvider, ?> clearBranch = Command.literal("clear").executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) clearContext -> {
             Macro clearMacro = clearContext.getArgument("macro", Macro.class);
             clearMacro.getCommands().clear();
             return 1;
         });
-        commandBranches = (RequiredArgumentBuilder) commandBranches.then(clearBranch);
+        commandBranches = commandBranches.then(clearBranch);
         literalBuilder = Command.literal("edit");
-        RequiredArgumentBuilder editIndexArgument = Command.argument("index", IntegerArgumentType.integer(1));
-        ArgumentBuilder editCommandArgument = this.commandArgument().executes((com.mojang.brigadier.Command<Object>) editContext -> {
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> editIndexArgument = Command.argument("index", IntegerArgumentType.integer(1));
+        ArgumentBuilder<SharedSuggestionProvider, ?> editCommandArgument = this.commandArgument().executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) editContext -> {
             Macro editMacro = editContext.getArgument("macro", Macro.class);
             String editedCommand = editContext.getArgument("command", String.class);
             Integer editOneBasedIndex = editContext.getArgument("index", Integer.class);
@@ -278,9 +276,9 @@ public final class MacroCommand extends Command {
                 return 1;
             }
         });
-        ArgumentBuilder editArguments = editIndexArgument.then(editCommandArgument);
-        ArgumentBuilder editBranch = literalBuilder.then(editArguments);
-        commandBranches.then(editBranch).executes((com.mojang.brigadier.Command<Object>) showContext -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> editArguments = editIndexArgument.then(editCommandArgument);
+        ArgumentBuilder<SharedSuggestionProvider, ?> editBranch = literalBuilder.then(editArguments);
+        commandBranches.then(editBranch).executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) showContext -> {
             Macro shownMacro = showContext.getArgument("macro", Macro.class);
             Component commandListMessage = this.formatCommands(shownMacro);
             ChatUtils.printChat(commandListMessage, ChatUtils.DEFAULT_SIGNATURE);
@@ -296,7 +294,7 @@ public final class MacroCommand extends Command {
             String lineNumberText = String.valueOf(lineNumber);
             message.append(lineNumberText);
             message.append(". ");
-            String command = (String) macro.getCommands().get(lineNumber - 1);
+            String command = macro.getCommands().get(lineNumber - 1);
             message.append(command);
             message.append(" ");
             message.append(this.formatEditAction(macro, lineNumber));
@@ -324,8 +322,8 @@ public final class MacroCommand extends Command {
         });
     }
 
-    private void configureToggle(RequiredArgumentBuilder macroArgument) {
-        ArgumentBuilder setStateArgument = Command.argument("state", BoolArgumentType.bool()).executes((com.mojang.brigadier.Command<Object>) setContext -> {
+    private void configureToggle(RequiredArgumentBuilder<SharedSuggestionProvider, ?> macroArgument) {
+        ArgumentBuilder<SharedSuggestionProvider, ?> setStateArgument = Command.argument("state", BoolArgumentType.bool()).executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) setContext -> {
             Macro setMacro = setContext.getArgument("macro", Macro.class);
             boolean requestedState = BoolArgumentType.getBool(setContext, "state");
             setMacro.setToggled(requestedState);
@@ -340,7 +338,7 @@ public final class MacroCommand extends Command {
             ChatUtils.printChat(setMessage, ChatUtils.DEFAULT_SIGNATURE);
             return 1;
         });
-        macroArgument.then(setStateArgument).executes((com.mojang.brigadier.Command<Object>) toggleContext -> {
+        macroArgument.then(setStateArgument).executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) toggleContext -> {
             Macro toggledMacro = toggleContext.getArgument("macro", Macro.class);
             boolean nextState = !toggledMacro.isToggled();
             toggledMacro.setToggled(nextState);
@@ -357,7 +355,7 @@ public final class MacroCommand extends Command {
         });
     }
 
-    private CompletableFuture suggestCommands(CommandContext context, SuggestionsBuilder builder) {
+    private CompletableFuture<Suggestions> suggestCommands(CommandContext<SharedSuggestionProvider> context, SuggestionsBuilder builder) {
         try {
             int absoluteStart = builder.getStart();
             int relativeCursor = 0;
@@ -375,15 +373,15 @@ public final class MacroCommand extends Command {
             }
             int completionCursor = relativeCursor;
             int completionOffset = absoluteStart;
-            CommandDispatcher completionDispatcher = CommandRegistry.commandDispatcher;
-            CommandDispatcher parseDispatcher = CommandRegistry.commandDispatcher;
+            CommandDispatcher<SharedSuggestionProvider> completionDispatcher = CommandRegistry.commandDispatcher;
+            CommandDispatcher<SharedSuggestionProvider> parseDispatcher = CommandRegistry.commandDispatcher;
             String command = commandText.toString();
-            Object commandSource = null;
-            ParseResults parseResults = parseDispatcher.parse(command, commandSource);
+            SharedSuggestionProvider commandSource = null;
+            ParseResults<SharedSuggestionProvider> parseResults = parseDispatcher.parse(command, commandSource);
             return completionDispatcher.getCompletionSuggestions(parseResults, completionCursor).thenApply((Function<Suggestions, Suggestions>) suggestions -> {
                 StringRange range = suggestions.getRange();
                 range = new StringRange(range.getStart() + completionOffset, range.getEnd() + completionOffset);
-                List shiftedSuggestions = suggestions.getList().stream().map(suggestion -> {
+                List<Suggestion> shiftedSuggestions = suggestions.getList().stream().map(suggestion -> {
                     StringRange shiftedRange = new StringRange(suggestion.getRange().getStart() + completionOffset,
                             suggestion.getRange().getEnd() + completionOffset);
                     return new Suggestion(shiftedRange, suggestion.getText(), suggestion.getTooltip());
@@ -424,8 +422,8 @@ public final class MacroCommand extends Command {
         });
     }
 
-    private void configureBind(RequiredArgumentBuilder macroArgument) {
-        ArgumentBuilder keyArgument = Command.argument("key", new KeybindArgumentType()).executes((com.mojang.brigadier.Command<Object>) bindContext -> {
+    private void configureBind(RequiredArgumentBuilder<SharedSuggestionProvider, ?> macroArgument) {
+        ArgumentBuilder<SharedSuggestionProvider, ?> keyArgument = Command.argument("key", new KeybindArgumentType()).executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) bindContext -> {
             Macro previousMacro = bindContext.getArgument("macro", Macro.class);
             Keybind newKeybind = bindContext.getArgument("key", Keybind.class);
             MacroType previousType = previousMacro.getType();
@@ -446,7 +444,7 @@ public final class MacroCommand extends Command {
             ChatUtils.printChat(bindMessage, ChatUtils.DEFAULT_SIGNATURE);
             return 1;
         });
-        macroArgument.then(keyArgument).executes((com.mojang.brigadier.Command<Object>) describeContext -> {
+        macroArgument.then(keyArgument).executes((com.mojang.brigadier.Command<SharedSuggestionProvider>) describeContext -> {
             Macro describedMacro = describeContext.getArgument("macro", Macro.class);
             Object[] describeArguments = new Object[2];
             describeArguments[0] = describedMacro.getName();
@@ -464,7 +462,7 @@ public final class MacroCommand extends Command {
         });
     }
 
-    private int importMacro(CommandContext context) {
+    private int importMacro(CommandContext<SharedSuggestionProvider> context) {
         KeyboardHandler keyboard = ClientAccess.evernightMinecraft.keyboardHandler;
         String clipboard = keyboard.getClipboard();
         try {
@@ -492,10 +490,10 @@ public final class MacroCommand extends Command {
             Macro macro = type.create(name, keybind);
             JsonElement commandsElement = config.get("commands");
             JsonArray commandsJson = commandsElement.getAsJsonArray();
-            Iterator commandIterator = commandsJson.iterator();
+            Iterator<JsonElement> commandIterator = commandsJson.iterator();
             while (commandIterator.hasNext()) {
-                JsonElement commandElement = (JsonElement) commandIterator.next();
-                List commands = macro.getCommands();
+                JsonElement commandElement = commandIterator.next();
+                List<String> commands = macro.getCommands();
                 commands.add(commandElement.getAsString());
             }
             if (type == MacroType.HOLD) {
@@ -507,13 +505,13 @@ public final class MacroCommand extends Command {
                     macro.getCommands().removeLast();
                 }
             }
-            Optional existingMacro = ClientContext.macroRegistry.findFirst(candidateMacro -> {
+            Optional<Macro> existingMacro = ClientContext.macroRegistry.findFirst(candidateMacro -> {
                 String candidateName = candidateMacro.getName();
                 String importedName = macro.getName();
                 return candidateName.equalsIgnoreCase(importedName);
             });
             MacroRegistry registryForRemoval = ClientContext.macroRegistry;
-            existingMacro.ifPresent((Consumer<Macro>) registryForRemoval::unregisterEntry);
+            existingMacro.ifPresent(registryForRemoval::unregisterEntry);
             ClientContext.macroRegistry.registerEntry(macro);
             MutableComponent message = Component.literal(Translations.ui("commands.Macro.ImportedPrefix"));
             String nameForMessage = macro.getName();

@@ -35,9 +35,9 @@ public final class MacroRegistry extends Registry<Macro> implements ClientAccess
         }
         rootObject = json.getAsJsonObject();
         JsonArray macroArray = rootObject.getAsJsonArray("macros");
-        Iterator macroIterator = macroArray.iterator();
+        Iterator<JsonElement> macroIterator = macroArray.iterator();
         while (macroIterator.hasNext()) {
-            JsonElement macroElement = (JsonElement) macroIterator.next();
+            JsonElement macroElement = macroIterator.next();
             if (!macroElement.isJsonObject()) {
                 continue;
             }
@@ -68,10 +68,10 @@ public final class MacroRegistry extends Registry<Macro> implements ClientAccess
                 }
                 JsonElement commandsElement = macroJson.get("commands");
                 JsonArray commandsArray = commandsElement.getAsJsonArray();
-                Iterator commandIterator = commandsArray.iterator();
+                Iterator<JsonElement> commandIterator = commandsArray.iterator();
                 while (commandIterator.hasNext()) {
-                    JsonElement commandElement = (JsonElement) commandIterator.next();
-                    List commandsList = macro.getCommands();
+                    JsonElement commandElement = commandIterator.next();
+                    List<String> commandsList = macro.getCommands();
                     commandsList.add(commandElement.getAsString());
                 }
                 if (type == MacroType.HOLD) {
@@ -106,9 +106,9 @@ public final class MacroRegistry extends Registry<Macro> implements ClientAccess
             keybind = macro.getKeybind();
             macroJson.addProperty("mouse", keybind.mouse());
             JsonArray commandsArray = new JsonArray();
-            Iterator commandIterator = macro.getCommands().iterator();
+            Iterator<String> commandIterator = macro.getCommands().iterator();
             while (commandIterator.hasNext()) {
-                String command = (String) commandIterator.next();
+                String command = commandIterator.next();
                 commandsArray.add(command);
             }
             macroJson.add("commands", commandsArray);

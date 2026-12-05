@@ -22,7 +22,6 @@ import java.awt.*;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Predicate;
 
 public final class SocialRegistry extends Registry<SocialEntry> implements ClientAccess, JsonConfigurable {
     /**
@@ -96,9 +95,9 @@ public final class SocialRegistry extends Registry<SocialEntry> implements Clien
         if (root.has("socials")) {
             root = json.getAsJsonObject();
             JsonArray socials = root.getAsJsonArray("socials");
-            Iterator socialsIterator = socials.iterator();
+            Iterator<JsonElement> socialsIterator = socials.iterator();
             while (socialsIterator.hasNext()) {
-                JsonElement entryElement = (JsonElement) socialsIterator.next();
+                JsonElement entryElement = socialsIterator.next();
                 JsonObject entryObject = entryElement.getAsJsonObject();
                 if (entryObject.has("name")) {
                     if (entryObject.has("role")) {
@@ -181,9 +180,9 @@ public final class SocialRegistry extends Registry<SocialEntry> implements Clien
     private void updatePlayerRole(String name, SocialRole role) {
         if (!this.isWorldUnavailable()) {
             ClientLevel level = ClientAccess.evernightMinecraft.level;
-            Iterator playersIterator = level.players().iterator();
+            Iterator<AbstractClientPlayer> playersIterator = level.players().iterator();
             while (playersIterator.hasNext()) {
-                AbstractClientPlayer player = (AbstractClientPlayer) playersIterator.next();
+                AbstractClientPlayer player = playersIterator.next();
                 GameProfile profile = player.getGameProfile();
                 String capturedPlayerName = profile.name();
                 if (capturedPlayerName.equalsIgnoreCase(name) && player instanceof PlayerState roleHolder) {

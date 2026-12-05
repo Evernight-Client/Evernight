@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
+import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import evernight.client.ClientContext;
 import evernight.client.managers.config.ConfigurationManager;
@@ -19,9 +20,9 @@ import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
-public class PresetCategoryArgument implements ArgumentType {
-    public static PresetRegistry getManager(CommandContext context, String argumentName) {
-        PresetCategory category = (PresetCategory) context.getArgument(argumentName, PresetCategory.class);
+public class PresetCategoryArgument implements ArgumentType<PresetCategory> {
+    public static PresetRegistry getManager(CommandContext<?> context, String argumentName) {
+        PresetCategory category = context.getArgument(argumentName, PresetCategory.class);
         ConfigurationManager presetManagers = ClientContext.configurationManager;
         return presetManagers.getPresetRegistry(category);
     }
@@ -43,7 +44,7 @@ public class PresetCategoryArgument implements ArgumentType {
     }
 
     @Override
-    public CompletableFuture listSuggestions(CommandContext context, SuggestionsBuilder builder) {
+    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
         PresetCategory[] categories = PresetCategory.values();
         Stream<String> categoryNames = Arrays.stream(categories).map(category -> {
             String categoryName = category.getName();
@@ -54,7 +55,7 @@ public class PresetCategoryArgument implements ArgumentType {
     }
 
     @Override
-    public Object parse(StringReader reader) throws CommandSyntaxException {
+    public PresetCategory parse(StringReader reader) throws CommandSyntaxException {
         return this.parseCategory(reader);
     }
 }

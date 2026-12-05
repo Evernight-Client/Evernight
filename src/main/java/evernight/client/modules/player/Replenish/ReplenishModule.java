@@ -177,7 +177,7 @@ public class ReplenishModule extends Module {
 
     private boolean restoreMissingItem(Item item, int hotbarSlot) {
         ListFilterMode selectionMode = this.selectionSetting.getValue();
-        Collection selectedItemValues = this.itemsSetting.getValue();
+        Collection<Item> selectedItemValues = this.itemsSetting.getValue();
         if (!ListFilterMode.matches(selectionMode, item, selectedItemValues)) {
             return false;
         }

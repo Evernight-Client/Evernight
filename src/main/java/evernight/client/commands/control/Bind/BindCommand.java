@@ -24,6 +24,7 @@ import evernight.client.commands.arguments.KeybindArgumentType;
 import evernight.client.commands.arguments.ModuleArgumentType;
 import evernight.client.commands.control.Preset.PresetCommand;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class BindCommand extends Command {
     private Module pendingModule;
@@ -38,21 +39,21 @@ public final class BindCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder root) {
-        LiteralArgumentBuilder branchBuilder = Command.literal("set");
-        ArgumentType moduleTypeForSet = new ModuleArgumentType();
-        RequiredArgumentBuilder moduleArgument = Command.argument("module", moduleTypeForSet);
-        ArgumentType keyTypeForSet = new KeybindArgumentType();
-        ArgumentBuilder keyBuilder = Command.argument("key", keyTypeForSet);
-        com.mojang.brigadier.Command<Object> setAction = context -> {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> root) {
+        LiteralArgumentBuilder<SharedSuggestionProvider> branchBuilder = Command.literal("set");
+        ArgumentType<?> moduleTypeForSet = new ModuleArgumentType();
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> moduleArgument = Command.argument("module", moduleTypeForSet);
+        ArgumentType<?> keyTypeForSet = new KeybindArgumentType();
+        ArgumentBuilder<SharedSuggestionProvider, ?> keyBuilder = Command.argument("key", keyTypeForSet);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> setAction = context -> {
             Module module = context.getArgument("module", Module.class);
             Keybind keybind = context.getArgument("key", Keybind.class);
             this.applyKeybind(module, keybind);
             return 1;
         };
-        ArgumentBuilder setKeyAction = keyBuilder.executes(setAction);
-        ArgumentBuilder captureKeyActionBuilder = moduleArgument.then(setKeyAction);
-        com.mojang.brigadier.Command<Object> captureAction = context -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> setKeyAction = keyBuilder.executes(setAction);
+        ArgumentBuilder<SharedSuggestionProvider, ?> captureKeyActionBuilder = moduleArgument.then(setKeyAction);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> captureAction = context -> {
             this.pendingModule = context.getArgument("module", Module.class);
             if (!this.captureSubscribed) {
                 ClientAccess.eventBus.subscribe(this);
@@ -63,17 +64,17 @@ public final class BindCommand extends Command {
             ChatUtils.printChat(prompt, captureSignature);
             return 1;
         };
-        ArgumentBuilder captureKeyAction = captureKeyActionBuilder.executes(captureAction);
-        ArgumentBuilder setCommand = branchBuilder.then(captureKeyAction);
-        LiteralArgumentBuilder configuredRoot = (LiteralArgumentBuilder) root.then(setCommand);
+        ArgumentBuilder<SharedSuggestionProvider, ?> captureKeyAction = captureKeyActionBuilder.executes(captureAction);
+        ArgumentBuilder<SharedSuggestionProvider, ?> setCommand = branchBuilder.then(captureKeyAction);
+        LiteralArgumentBuilder<SharedSuggestionProvider> configuredRoot = root.then(setCommand);
         branchBuilder = Command.literal("clear");
-        ArgumentType moduleTypeForClear = new ModuleArgumentType();
-        ArgumentBuilder clearModuleActionBuilder = Command.argument("module", moduleTypeForClear);
-        com.mojang.brigadier.Command<Object> clearAction = context -> {
+        ArgumentType<?> moduleTypeForClear = new ModuleArgumentType();
+        ArgumentBuilder<SharedSuggestionProvider, ?> clearModuleActionBuilder = Command.argument("module", moduleTypeForClear);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> clearAction = context -> {
             Module module = context.getArgument("module", Module.class);
-            Function clearBinding = (Function<Keybind, Keybind>) (binding -> {
+            Function<Keybind, Keybind> clearBinding = binding -> {
                 return binding.withCode(-1);
-            });
+            };
             module.modifyKeybind(clearBinding);
             MutableComponent prefix = Component.literal(Translations.ui("commands.Bind.ClearModulePrefix"));
             String moduleName = module.getDisplayName();
@@ -84,17 +85,17 @@ public final class BindCommand extends Command {
             ChatUtils.printChat(message, clearedSignature);
             return 1;
         };
-        ArgumentBuilder clearModuleAction = clearModuleActionBuilder.executes(clearAction);
-        branchBuilder = (LiteralArgumentBuilder) branchBuilder.then(clearModuleAction);
-        ArgumentBuilder clearAllActionBuilder = Command.literal("all");
-        com.mojang.brigadier.Command<Object> clearAllCallback = context -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> clearModuleAction = clearModuleActionBuilder.executes(clearAction);
+        branchBuilder = branchBuilder.then(clearModuleAction);
+        ArgumentBuilder<SharedSuggestionProvider, ?> clearAllActionBuilder = Command.literal("all");
+        com.mojang.brigadier.Command<SharedSuggestionProvider> clearAllCallback = context -> {
             ModuleRegistry registry = ClientContext.moduleRegistry;
-            Iterator modules = registry.getRegistry().iterator();
+            Iterator<Module> modules = registry.getRegistry().iterator();
             while (modules.hasNext()) {
-                Module module = (Module) modules.next();
-                Function clearBinding = (Function<Keybind, Keybind>) (binding -> {
+                Module module = modules.next();
+                Function<Keybind, Keybind> clearBinding = binding -> {
                     return binding.withCode(-1);
-                });
+                };
                 module.modifyKeybind(clearBinding);
             }
             MutableComponent message = Component.literal(Translations.ui("commands.Bind.ClearAll"));
@@ -102,25 +103,25 @@ public final class BindCommand extends Command {
             ChatUtils.printChat(message, allClearedSignature);
             return 1;
         };
-        ArgumentBuilder clearAllAction = clearAllActionBuilder.executes(clearAllCallback);
-        ArgumentBuilder clearCommand = branchBuilder.then(clearAllAction);
-        configuredRoot = (LiteralArgumentBuilder) configuredRoot.then(clearCommand);
-        ArgumentBuilder listActionBuilder = Command.literal("list");
-        com.mojang.brigadier.Command<Object> listCallback = context -> {
+        ArgumentBuilder<SharedSuggestionProvider, ?> clearAllAction = clearAllActionBuilder.executes(clearAllCallback);
+        ArgumentBuilder<SharedSuggestionProvider, ?> clearCommand = branchBuilder.then(clearAllAction);
+        configuredRoot = configuredRoot.then(clearCommand);
+        ArgumentBuilder<SharedSuggestionProvider, ?> listActionBuilder = Command.literal("list");
+        com.mojang.brigadier.Command<SharedSuggestionProvider> listCallback = context -> {
             PresetCommand.reportPresetBinds();
             return 1;
         };
-        ArgumentBuilder listAction = listActionBuilder.executes(listCallback);
+        ArgumentBuilder<SharedSuggestionProvider, ?> listAction = listActionBuilder.executes(listCallback);
         configuredRoot.then(listAction);
     }
 
     private void applyKeybind(Module module, Keybind keybind) {
-        Function updateBinding = (Function<Keybind, Keybind>) (previousBinding -> {
+        Function<Keybind, Keybind> updateBinding = previousBinding -> {
             int keyCode = keybind.code();
             Keybind bindingWithCode = previousBinding.withCode(keyCode);
             boolean capturedMouse = keybind.mouse();
             return bindingWithCode.withMouse(capturedMouse);
-        });
+        };
         module.modifyKeybind(updateBinding);
         MutableComponent prefix = Component.literal(Translations.ui("commands.Bind.SetPrefix"));
         String moduleName = module.getDisplayName();

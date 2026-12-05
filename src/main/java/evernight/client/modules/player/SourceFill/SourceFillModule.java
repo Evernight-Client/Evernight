@@ -66,7 +66,7 @@ public final class SourceFillModule extends Module {
         super("SourceFill", ModuleCategory.PLAYER);
         ListFilterMode defaultSelection = ListFilterMode.ANY;
         this.selectionSetting = this.add(new EnumSetting<>("Selection", defaultSelection));
-        DefaultedRegistry blockRegistry = BuiltInRegistries.BLOCK;
+        DefaultedRegistry<Block> blockRegistry = BuiltInRegistries.BLOCK;
         Block[] defaultBlocks = new Block[3];
         Block netherPortal = Blocks.NETHER_PORTAL;
         defaultBlocks[0] = netherPortal;

@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public abstract class Macro extends NamedFeature {
-    protected final List commands = new ArrayList();
+    protected final List<String> commands = new ArrayList<>();
     private final MacroType type;
     private final Keybind keybind;
     private boolean toggled;
@@ -40,7 +40,7 @@ public abstract class Macro extends NamedFeature {
         return this.keybind;
     }
 
-    public List getCommands() {
+    public List<String> getCommands() {
         return this.commands;
     }
 

@@ -20,12 +20,12 @@ import java.util.function.BiConsumer;
 
 public class ChunkScanner implements ClientAccess {
     private final int workerCount;
-    private final BiConsumer chunkLoadCallback;
-    private final BiConsumer chunkUnloadCallback;
-    private final BiConsumer blockUpdateCallback;
+    private final BiConsumer<ChunkPos, LevelChunk> chunkLoadCallback;
+    private final BiConsumer<ChunkPos, LevelChunk> chunkUnloadCallback;
+    private final BiConsumer<BlockPos, BlockState> blockUpdateCallback;
     private ExecutorService executor;
 
-    public ChunkScanner(int workerCount, BiConsumer chunkLoadCallback, BiConsumer chunkUnloadCallback, BiConsumer blockUpdateCallback) {
+    public ChunkScanner(int workerCount, BiConsumer<ChunkPos, LevelChunk> chunkLoadCallback, BiConsumer<ChunkPos, LevelChunk> chunkUnloadCallback, BiConsumer<BlockPos, BlockState> blockUpdateCallback) {
         this.workerCount = workerCount;
         this.chunkLoadCallback = chunkLoadCallback;
         this.chunkUnloadCallback = chunkUnloadCallback;
@@ -34,9 +34,9 @@ public class ChunkScanner implements ClientAccess {
 
     public ChunkScanner(int workerCount, ChunkScanner.Listener listener) {
         this(workerCount,
-                (java.util.function.BiConsumer<net.minecraft.world.level.ChunkPos, net.minecraft.world.level.chunk.LevelChunk>) listener::onChunkLoaded,
-                (java.util.function.BiConsumer<net.minecraft.world.level.ChunkPos, net.minecraft.world.level.chunk.LevelChunk>) listener::onChunkUnloaded,
-                (java.util.function.BiConsumer<net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState>) listener::onBlockUpdated
+                listener::onChunkLoaded,
+                listener::onChunkUnloaded,
+                listener::onBlockUpdated
         );
     }
 
@@ -53,9 +53,9 @@ public class ChunkScanner implements ClientAccess {
 
     public void scanLoadedChunks() {
         if (this.chunkLoadCallback != null) {
-            Iterator chunks = WorldUtils.getLoadedChunks().iterator();
+            Iterator<LevelChunk> chunks = WorldUtils.getLoadedChunks().iterator();
             while (chunks.hasNext()) {
-                LevelChunk chunk = (LevelChunk) chunks.next();
+                LevelChunk chunk = chunks.next();
                 this.dispatch(() -> {
                     this.chunkLoadCallback.accept(chunk.getPos(), chunk);
                 });
@@ -78,7 +78,7 @@ public class ChunkScanner implements ClientAccess {
     ) {
         if (this.chunkLoadCallback != null) {
             this.dispatch(() -> {
-                        BiConsumer loadCallback = this.chunkLoadCallback;
+                        BiConsumer<ChunkPos, LevelChunk> loadCallback = this.chunkLoadCallback;
                         LevelChunk chunkForPosition = event.getChunk();
                         ChunkPos chunkPosition = chunkForPosition.getPos();
                         loadCallback.accept(chunkPosition, event.getChunk());
@@ -94,7 +94,7 @@ public class ChunkScanner implements ClientAccess {
             if (this.blockUpdateCallback != null) {
                 if (event.getPacket() instanceof ClientboundBlockUpdatePacket blockPacket) {
                     this.dispatch(() -> {
-                        BiConsumer updateCallback = this.blockUpdateCallback;
+                        BiConsumer<BlockPos, BlockState> updateCallback = this.blockUpdateCallback;
                         BlockPos blockPosition = blockPacket.getPos();
                         updateCallback.accept(blockPosition, blockPacket.getBlockState());
                     });
@@ -104,7 +104,7 @@ public class ChunkScanner implements ClientAccess {
             if (this.blockUpdateCallback != null) {
                 if (event.getPacket() instanceof ClientboundSectionBlocksUpdatePacket sectionPacket) {
                     this.dispatch(() -> sectionPacket.runUpdates((position, state) -> {
-                        BiConsumer updateCallback = this.blockUpdateCallback;
+                        BiConsumer<BlockPos, BlockState> updateCallback = this.blockUpdateCallback;
                         updateCallback.accept(position.immutable(), state);
                     }));
                     return;

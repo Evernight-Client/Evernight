@@ -40,7 +40,6 @@ import evernight.client.events.player.LocalPlayerPreTickEvent;
 import evernight.client.events.player.LocalPlayerSendPositionEvent;
 import evernight.client.events.player.LocalPlayerTickEvent;
 import evernight.client.events.ui.MinecraftRunTickEvent;
-import evernight.client.utils.math.MathConstants;
 
 public class BounceElytraFlyHandler extends ElytraFlyModeHandler {
     private static ObstaclePasserModule obstaclePasserModule;

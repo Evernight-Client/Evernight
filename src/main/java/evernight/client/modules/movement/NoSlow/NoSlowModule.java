@@ -239,7 +239,7 @@ public class NoSlowModule extends Module {
                 return false;
             }
         }
-        if (ClientAccess.evernightMinecraft.screen instanceof AbstractContainerScreen containerScreen) {
+        if (ClientAccess.evernightMinecraft.screen instanceof AbstractContainerScreen<?> containerScreen) {
             if (!this.containersSetting.getValue()) {
                 return containerScreen.getMenu() == ClientAccess.evernightMinecraft.player.inventoryMenu;
             }

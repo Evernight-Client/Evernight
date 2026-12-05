@@ -5,6 +5,7 @@ import evernight.client.settings.core.NamedEntry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
 
 import java.util.Iterator;
 import java.util.List;
@@ -20,9 +21,9 @@ public final class TradeDefinition implements NamedEntry {
     @SerializedName("maxPrice")
     private final int maxPrice;
     @SerializedName("enchants")
-    private final List enchants;
+    private final List<TradeEnchantmentEntry> enchants;
 
-    public TradeDefinition(String name, Item from, Item to, int maxPrice, List enchants) {
+    public TradeDefinition(String name, Item from, Item to, int maxPrice, List<TradeEnchantmentEntry> enchants) {
         this.name = name;
         this.from = from;
         this.to = to;
@@ -46,7 +47,7 @@ public final class TradeDefinition implements NamedEntry {
         return this.maxPrice;
     }
 
-    public List getEnchants() {
+    public List<TradeEnchantmentEntry> getEnchants() {
         return this.enchants;
     }
 
@@ -65,11 +66,11 @@ public final class TradeDefinition implements NamedEntry {
                 if (offer.firstCost().getCount() > this.maxPrice) {
                     return false;
                 }
-                Iterator enchantmentsIterator = this.enchants.iterator();
+                Iterator<TradeEnchantmentEntry> enchantmentsIterator = this.enchants.iterator();
                 while (enchantmentsIterator.hasNext()) {
-                    TradeEnchantmentEntry enchantment = (TradeEnchantmentEntry) enchantmentsIterator.next();
+                    TradeEnchantmentEntry enchantment = enchantmentsIterator.next();
                     String enchantmentName = enchantment.getName();
-                    ResourceKey enchantmentKey = EnchantmentUtils.getKey(enchantmentName);
+                    ResourceKey<Enchantment> enchantmentKey = EnchantmentUtils.getKey(enchantmentName);
                     ItemStack enchantedResult = offer.result();
                     int actualLevel = EnchantmentUtils.getLevel(enchantmentKey, enchantedResult);
                     if (actualLevel > 0) {
@@ -136,7 +137,7 @@ public final class TradeDefinition implements NamedEntry {
     }
 
     @SerializedName("enchants")
-    public List enchants() {
+    public List<TradeEnchantmentEntry> enchants() {
         return this.enchants;
     }
 }

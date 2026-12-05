@@ -14,7 +14,7 @@ public class ArrayArgumentType implements ArgumentType<Object[]> {
     private final ArgumentType<?> elementArgument;
     private final Class<?> elementType;
 
-    public ArrayArgumentType(ReifiedArgumentType elementArgument) {
+    public ArrayArgumentType(ReifiedArgumentType<?> elementArgument) {
         this.elementArgument = elementArgument;
         this.elementType = elementArgument.getReifiedType();
     }

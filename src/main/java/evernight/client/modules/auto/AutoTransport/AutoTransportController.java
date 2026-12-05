@@ -72,8 +72,8 @@ public final class AutoTransportController implements ClientAccess {
     private static final int[][] EDGE_OFFSETS =
             {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
     /**
-     * The item frame anchors: redstone dust named 搬走 marks the source end, redstone block named
-     * 搬到 marks the destination end. The names are item names configured by the player, not UI text.
+     * The item frame anchors: redstone dust named "搬走" marks the source end, redstone block named
+     * "搬到" marks the destination end. The names are item names configured by the player, not UI text.
      */
     private static final Item SOURCE_ANCHOR_ITEM = Items.REDSTONE;
     private static final String SOURCE_ANCHOR_NAME = "搬走";

@@ -6,7 +6,7 @@ import java.util.function.Supplier;
 
 public interface TextColorSupplierAccess {
     @Nullable
-    Supplier getSupplier();
+    Supplier<Integer> getSupplier();
 
-    void setSupplier(@Nullable Supplier supplier);
+    void setSupplier(@Nullable Supplier<Integer> supplier);
 }

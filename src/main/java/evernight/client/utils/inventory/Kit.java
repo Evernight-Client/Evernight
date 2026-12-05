@@ -10,14 +10,14 @@ import java.util.Map;
 import java.util.Objects;
 
 public final class Kit implements NamedEntry {
-    private final Map itemsBySlot = new HashMap();
+    private final Map<Integer, ItemDescriptor> itemsBySlot = new HashMap<>();
     private final String name;
 
     public Kit(String name) {
         this.name = name;
     }
 
-    public Map getItemsBySlot() {
+    public Map<Integer, ItemDescriptor> getItemsBySlot() {
         return this.itemsBySlot;
     }
 

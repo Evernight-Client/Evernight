@@ -24,6 +24,7 @@ import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnder
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownExperienceBottle;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.ChargedProjectiles;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.ClipContext.Block;
@@ -167,7 +168,7 @@ public class ProjectileTrajectorySimulator implements ClientAccess {
             Entity entity, ItemStack stack, double spreadAngle, boolean addEntityVelocity, double partialTick) {
         Item item = stack.getItem();
         if (item instanceof TridentItem) {
-            ResourceKey riptideKey = Enchantments.RIPTIDE;
+            ResourceKey<Enchantment> riptideKey = Enchantments.RIPTIDE;
             if (EnchantmentUtils.hasEnchantment(riptideKey, stack)) {
                 return false;
             }

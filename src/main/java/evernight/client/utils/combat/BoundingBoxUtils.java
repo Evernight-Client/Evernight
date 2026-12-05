@@ -48,7 +48,7 @@ public final class BoundingBoxUtils implements ClientAccess {
         return bounds.getZsize() == 1.0D && bounds.getYsize() == 1.0D && bounds.getXsize() == 1.0D;
     }
 
-    public static List getCornersByDistance(AABB bounds, double y) {
+    public static List<Vec3> getCornersByDistance(AABB bounds, double y) {
         List<Vec3> corners = new ArrayList<>(List.of(new Vec3(bounds.minX, y, bounds.minZ),
                 new Vec3(bounds.maxX, y, bounds.minZ), new Vec3(bounds.minX, y, bounds.maxZ),
                 new Vec3(bounds.maxX, y, bounds.maxZ)));

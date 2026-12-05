@@ -17,6 +17,7 @@ import net.minecraft.world.item.Item;
 import evernight.client.commands.arguments.EnumArgumentType;
 import evernight.client.commands.arguments.RegistryEntryArgument;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class GlintCommand extends Command {
     public GlintCommand() {
@@ -24,25 +25,25 @@ public final class GlintCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder commandBuilder) {
-        EnumArgumentType glintType = new EnumArgumentType(GlintRegistry.GlintMode.class, "Glint");
-        RequiredArgumentBuilder glintArgument = Command.argument("glint", glintType);
-        LiteralArgumentBuilder clearBuilder = Command.literal("clear");
-        com.mojang.brigadier.Command<Object> clearExecutor = this::clearGlintItems;
-        ArgumentBuilder clearBranch = clearBuilder.executes(clearExecutor);
-        glintArgument = (RequiredArgumentBuilder) glintArgument.then(clearBranch);
-        DefaultedRegistry itemRegistry = BuiltInRegistries.ITEM;
-        ArgumentType itemType = RegistryEntryArgument.registry(itemRegistry);
-        RequiredArgumentBuilder itemBuilder = Command.argument("item", itemType);
-        com.mojang.brigadier.Command<Object> itemExecutor = this::setItemGlint;
-        ArgumentBuilder itemBranch = itemBuilder.executes(itemExecutor);
-        ArgumentBuilder completedGlintArgument = glintArgument.then(itemBranch);
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> commandBuilder) {
+        EnumArgumentType<GlintRegistry.GlintMode> glintType = new EnumArgumentType<>(GlintRegistry.GlintMode.class, "Glint");
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> glintArgument = Command.argument("glint", glintType);
+        LiteralArgumentBuilder<SharedSuggestionProvider> clearBuilder = Command.literal("clear");
+        com.mojang.brigadier.Command<SharedSuggestionProvider> clearExecutor = this::clearGlintItems;
+        ArgumentBuilder<SharedSuggestionProvider, ?> clearBranch = clearBuilder.executes(clearExecutor);
+        glintArgument = glintArgument.then(clearBranch);
+        DefaultedRegistry<Item> itemRegistry = BuiltInRegistries.ITEM;
+        ArgumentType<?> itemType = RegistryEntryArgument.registry(itemRegistry);
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> itemBuilder = Command.argument("item", itemType);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> itemExecutor = this::setItemGlint;
+        ArgumentBuilder<SharedSuggestionProvider, ?> itemBranch = itemBuilder.executes(itemExecutor);
+        ArgumentBuilder<SharedSuggestionProvider, ?> completedGlintArgument = glintArgument.then(itemBranch);
         commandBuilder.then(completedGlintArgument);
     }
 
-    private int setItemGlint(CommandContext commandContext) {
-        GlintRegistry.GlintMode glintMode = (GlintRegistry.GlintMode) commandContext.getArgument("glint", GlintRegistry.GlintMode.class);
-        Item selectedItem = (Item) commandContext.getArgument("item", Item.class);
+    private int setItemGlint(CommandContext<SharedSuggestionProvider> commandContext) {
+        GlintRegistry.GlintMode glintMode = commandContext.getArgument("glint", GlintRegistry.GlintMode.class);
+        Item selectedItem = commandContext.getArgument("item", Item.class);
         String itemName = selectedItem.getDefaultInstance().getHoverName().getString();
         GlintRegistry glintManager = ClientContext.glintRegistry;
         boolean added = glintManager.toggle(selectedItem, glintMode);
@@ -50,8 +51,8 @@ public final class GlintCommand extends Command {
         return 1;
     }
 
-    private int clearGlintItems(CommandContext commandContext) {
-        GlintRegistry.GlintMode capturedGlintMode = (GlintRegistry.GlintMode) commandContext.getArgument("glint", GlintRegistry.GlintMode.class);
+    private int clearGlintItems(CommandContext<SharedSuggestionProvider> commandContext) {
+        GlintRegistry.GlintMode capturedGlintMode = commandContext.getArgument("glint", GlintRegistry.GlintMode.class);
         GlintRegistry glintManager = ClientContext.glintRegistry;
         RegistrySetSetting<?> configuredItems = glintManager.getItems(capturedGlintMode);
         configuredItems.getValue().clear();

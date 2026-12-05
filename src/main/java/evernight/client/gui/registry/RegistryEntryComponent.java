@@ -55,7 +55,7 @@ class RegistryEntryComponent<E> extends ButtonComponent {
     }
 
     private static ItemStack createIconStack(Identifier identifier, Object entry) {
-        if (entry instanceof EntityType entityType) {
+        if (entry instanceof EntityType<?> entityType) {
             if (entityType == EntityType.ITEM) {
                 return Items.STICK.getDefaultInstance();
             }
@@ -65,7 +65,7 @@ class RegistryEntryComponent<E> extends ButtonComponent {
             }
         }
         if (entry instanceof Potion potion) {
-            Holder potionHolder = BuiltInRegistries.POTION.wrapAsHolder(potion);
+            Holder<Potion> potionHolder = BuiltInRegistries.POTION.wrapAsHolder(potion);
             return PotionContents.createItemStack(Items.SPLASH_POTION, potionHolder);
         } else {
             return BuiltInRegistries.ITEM.getValue(identifier).getDefaultInstance();

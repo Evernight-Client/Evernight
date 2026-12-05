@@ -19,12 +19,12 @@ import evernight.client.utils.entity.PlayerStateUtils;
 import evernight.client.utils.world.BlockBreakTracker;
 import evernight.client.utils.world.BlockStateUtils;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Position;
 import net.minecraft.core.Vec3i;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -214,7 +214,7 @@ public class BlockerModule extends PlacementModule {
 
     @EventHandler
     private void onInboundBlockUpdates(PacketEvent.Receive event) {
-        Packet packet = event.getPacket();
+        Packet<?> packet = event.getPacket();
         if (BlockUpdateBatch.isSupportedPacket(packet)) {
             BlockUpdateBatch blockUpdates = new BlockUpdateBatch(event.getPacket());
             Iterator<BlockUpdateBatch.Update> updatesIterator = blockUpdates.iterator();
@@ -222,7 +222,7 @@ public class BlockerModule extends PlacementModule {
                 BlockUpdateBatch.Update update = updatesIterator.next();
                 BlockPos miningPosition = speedMineModule.getMiningPos();
                 BlockState updatedStateSnapshot = update.state();
-                TagKey airTag = BlockTags.AIR;
+                TagKey<Block> airTag = BlockTags.AIR;
                 if (!updatedStateSnapshot.is(airTag)) {
                     continue;
                 }

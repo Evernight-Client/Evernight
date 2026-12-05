@@ -17,6 +17,7 @@ import net.minecraft.server.commands.data.EntityDataAccessor;
 
 import java.util.List;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public final class NbtCommand extends Command {
     public NbtCommand() {
@@ -24,8 +25,8 @@ public final class NbtCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder builder) {
-        com.mojang.brigadier.Command<Object> action = context -> {
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+        com.mojang.brigadier.Command<SharedSuggestionProvider> action = context -> {
             DataAccessor accessor = new EntityDataAccessor(ClientAccess.evernightMinecraft.player);
             NbtPath path = NbtPath.of("SelectedItem");
             MutableComponent message = Component.empty();

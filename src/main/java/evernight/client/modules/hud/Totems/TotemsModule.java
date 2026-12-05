@@ -17,7 +17,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import java.awt.*;
-import java.util.function.Predicate;
 
 public class TotemsModule extends HudWidgetModule {
     private final Setting<Boolean> whiteSetting;

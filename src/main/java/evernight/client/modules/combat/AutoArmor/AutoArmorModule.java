@@ -25,7 +25,6 @@ import evernight.client.utils.movement.NewGrimElytraFlyHandler;
 import evernight.client.utils.movement.WallsVelocityHandler;
 import evernight.client.utils.network.PacketSender;
 import evernight.client.utils.world.WorldUtils;
-import it.unimi.dsi.fastutil.objects.Object2IntMap.Entry;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -53,6 +52,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.item.equipment.Equippable;
@@ -245,9 +245,9 @@ public class AutoArmorModule extends Module {
     private void updateNearestAdultPiglinDistance() {
         Vec3 eyePosition = ClientAccess.evernightMinecraft.player.getEyePosition();
         double nearestDistance = Double.MAX_VALUE;
-        Iterator entities = ClientAccess.evernightMinecraft.level.entitiesForRendering().iterator();
+        Iterator<Entity> entities = ClientAccess.evernightMinecraft.level.entitiesForRendering().iterator();
         while (entities.hasNext()) {
-            Entity entity = (Entity) entities.next();
+            Entity entity = entities.next();
             if (entity instanceof Piglin piglin) {
                 if (!piglin.isBaby()) {
                     AABB bounds = entity.getBoundingBox();
@@ -348,7 +348,7 @@ public class AutoArmorModule extends Module {
             Inventory equippedInventory = ClientAccess.evernightMinecraft.player.getInventory();
             int equippedSlot = armorKind.getInventoryIndex();
             ItemStack equippedStack = equippedInventory.getItem(equippedSlot);
-            ResourceKey bindingCurse = Enchantments.BINDING_CURSE;
+            ResourceKey<Enchantment> bindingCurse = Enchantments.BINDING_CURSE;
             if (EnchantmentUtils.hasEnchantment(bindingCurse, equippedStack)) continue;
             double bestScore = this.scoreArmor(equippedStack, armorKind);
             int bestSlot = armorKind.getInventoryIndex();
@@ -380,7 +380,7 @@ public class AutoArmorModule extends Module {
             int helmetSlot = helmetKind.getInventoryIndex();
             ItemStack helmetStack = helmetInventory.getItem(helmetSlot);
             if (!helmetStack.isEmpty()) {
-                ResourceKey bindingCurse = Enchantments.BINDING_CURSE;
+                ResourceKey<Enchantment> bindingCurse = Enchantments.BINDING_CURSE;
                 if (!EnchantmentUtils.hasEnchantment(bindingCurse, helmetStack)) {
                     if (!InventoryUtils.isInventoryFull()) {
                         ArmorSwapAction removal = new ArmorSwapAction(ArmorSlot.HELMET, -1);
@@ -423,7 +423,7 @@ public class AutoArmorModule extends Module {
             return -1.0D;
         }
         if (!this.bindingCurseSetting.getValue()) {
-            ResourceKey bindingCurse = Enchantments.BINDING_CURSE;
+            ResourceKey<Enchantment> bindingCurse = Enchantments.BINDING_CURSE;
             if (EnchantmentUtils.hasEnchantment(bindingCurse, stack)) {
                 return -1.0D;
             }
@@ -443,9 +443,9 @@ public class AutoArmorModule extends Module {
                 elytraScore *= 9999.0D;
             }
             if (stack.isEnchanted()) {
-                ResourceKey unbreaking = Enchantments.UNBREAKING;
+                ResourceKey<Enchantment> unbreaking = Enchantments.UNBREAKING;
                 elytraScore += EnchantmentUtils.getLevel(unbreaking, stack);
-                ResourceKey mending = Enchantments.MENDING;
+                ResourceKey<Enchantment> mending = Enchantments.MENDING;
                 elytraScore += EnchantmentUtils.getLevel(mending, stack);
             }
             if (elytraFlyModule.getActiveMode() instanceof NewGrimElytraFlyHandler flightMode) {
@@ -458,7 +458,7 @@ public class AutoArmorModule extends Module {
         DataComponentType<Equippable> equippableType = DataComponents.EQUIPPABLE;
         Object equippableComponent = stack.get(equippableType);
         if (equippableComponent instanceof Equippable equippable) {
-            EntityType playerType = EntityType.PLAYER;
+            EntityType<?> playerType = EntityType.PLAYER;
             if (equippable.canBeEquippedBy(playerType)) {
                 if (!(stack.getItem() instanceof BlockItem)) {
                     EquipmentSlot equipmentSlot = equippable.slot();
@@ -495,9 +495,9 @@ public class AutoArmorModule extends Module {
                         if (modifiersComponent instanceof ItemAttributeModifiers(
                                 List<ItemAttributeModifiers.Entry> modifiers1
                         )) {
-                            Iterator modifierEntries = modifiers1.iterator();
+                            Iterator<ItemAttributeModifiers.Entry> modifierEntries = modifiers1.iterator();
                             while (modifierEntries.hasNext()) {
-                                net.minecraft.world.item.component.ItemAttributeModifiers.Entry entry = (net.minecraft.world.item.component.ItemAttributeModifiers.Entry) modifierEntries.next();
+                                ItemAttributeModifiers.Entry entry = modifierEntries.next();
                                 if (entry.attribute() != Attributes.ARMOR_TOUGHNESS) {
                                     if (entry.attribute() != Attributes.ARMOR) continue;
                                 }
@@ -507,19 +507,19 @@ public class AutoArmorModule extends Module {
                             }
                         }
                         if (stack.isEnchanted()) {
-                            ResourceKey preferredProtection = this.shouldUseBlastProtection(armorKind) ? Enchantments.BLAST_PROTECTION : Enchantments.PROTECTION;
+                            ResourceKey<Enchantment> preferredProtection = this.shouldUseBlastProtection(armorKind) ? Enchantments.BLAST_PROTECTION : Enchantments.PROTECTION;
                             ItemEnchantments enchantments = stack.getEnchantments();
-                            Iterator enchantmentEntries = enchantments.entrySet().iterator();
+                            var enchantmentEntries = enchantments.entrySet().iterator();
                             while (enchantmentEntries.hasNext()) {
-                                Entry entry = (Entry) enchantmentEntries.next();
+                                var entry = enchantmentEntries.next();
                                 int level = entry.getIntValue();
-                                Holder curseHolder = (Holder) entry.getKey();
-                                TagKey curseTag = EnchantmentTags.CURSE;
+                                Holder<Enchantment> curseHolder = entry.getKey();
+                                TagKey<Enchantment> curseTag = EnchantmentTags.CURSE;
                                 if (!curseHolder.is(curseTag)) {
-                                    Holder thornsHolder = (Holder) entry.getKey();
-                                    ResourceKey thornsEnchantment = Enchantments.THORNS;
+                                    Holder<Enchantment> thornsHolder = entry.getKey();
+                                    ResourceKey<Enchantment> thornsEnchantment = Enchantments.THORNS;
                                     boolean thorns = thornsHolder.is(thornsEnchantment);
-                                    if (((Holder) entry.getKey()).is(preferredProtection)) {
+                                    if (entry.getKey().is(preferredProtection)) {
                                         armorScore += level * 3;
                                     } else if (thorns) {
                                         Boolean allowThorns = this.thornsSetting.getValue();
@@ -568,7 +568,7 @@ public class AutoArmorModule extends Module {
             if (event.getNewScreen() == null) {
                 if (RotationManager.is2b2tMode()) {
                     if (!InventoryStateManager.isClickRateLimited(ClientContext.inventoryStateManager)) {
-                        if (event.getPreviousScreen() instanceof AbstractContainerScreen previousContainer) {
+                        if (event.getPreviousScreen() instanceof AbstractContainerScreen<?> previousContainer) {
                             AbstractContainerMenu previousMenu = previousContainer.getMenu();
                             if (previousMenu == ClientAccess.evernightMinecraft.player.inventoryMenu) {
                                 return;

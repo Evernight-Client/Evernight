@@ -20,13 +20,14 @@ import net.minecraft.network.chat.MessageSignature;
 import net.minecraft.world.inventory.ClickType;
 import evernight.client.commands.arguments.EnumArgumentType;
 import evernight.client.commands.Command;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public class InventoryCommand extends Command {
     public InventoryCommand() {
         super("inventory");
     }
 
-    private int openInventory(CommandContext context) {
+    private int openInventory(CommandContext<SharedSuggestionProvider> context) {
         MultiPlayerGameMode gameMode = ClientAccess.evernightMinecraft.gameMode;
         if (gameMode.isServerControlledInventory()) {
             LocalPlayer player = ClientAccess.evernightMinecraft.player;
@@ -40,34 +41,34 @@ public class InventoryCommand extends Command {
     }
 
     @Override
-    public void exec(LiteralArgumentBuilder root) {
-        LiteralArgumentBuilder openBuilder = Command.literal("open");
-        com.mojang.brigadier.Command<Object> openExecutor = this::openInventory;
-        ArgumentBuilder openAction = openBuilder.executes(openExecutor);
+    public void exec(LiteralArgumentBuilder<SharedSuggestionProvider> root) {
+        LiteralArgumentBuilder<SharedSuggestionProvider> openBuilder = Command.literal("open");
+        com.mojang.brigadier.Command<SharedSuggestionProvider> openExecutor = this::openInventory;
+        ArgumentBuilder<SharedSuggestionProvider, ?> openAction = openBuilder.executes(openExecutor);
         root.then(openAction);
-        LiteralArgumentBuilder closeBuilder = Command.literal("close");
-        com.mojang.brigadier.Command<Object> closeExecutor = this::closeInventory;
-        ArgumentBuilder closeAction = closeBuilder.executes(closeExecutor);
+        LiteralArgumentBuilder<SharedSuggestionProvider> closeBuilder = Command.literal("close");
+        com.mojang.brigadier.Command<SharedSuggestionProvider> closeExecutor = this::closeInventory;
+        ArgumentBuilder<SharedSuggestionProvider, ?> closeAction = closeBuilder.executes(closeExecutor);
         root.then(closeAction);
-        LiteralArgumentBuilder clickBuilder = Command.literal("click");
+        LiteralArgumentBuilder<SharedSuggestionProvider> clickBuilder = Command.literal("click");
         IntegerArgumentType slotType = IntegerArgumentType.integer();
-        RequiredArgumentBuilder slotBuilder = Command.argument("slot", slotType);
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> slotBuilder = Command.argument("slot", slotType);
         IntegerArgumentType buttonType = IntegerArgumentType.integer(0);
-        RequiredArgumentBuilder buttonBuilder = Command.argument("button", buttonType);
-        EnumArgumentType clickTypeArgument = new EnumArgumentType(InventoryCommand.ClickAction.class);
-        RequiredArgumentBuilder typeBuilder = Command.argument("type", clickTypeArgument);
-        com.mojang.brigadier.Command<Object> clickExecutor = this::clickInventory;
-        ArgumentBuilder typeAction = typeBuilder.executes(clickExecutor);
-        ArgumentBuilder buttonWithType = buttonBuilder.then(typeAction);
-        ArgumentBuilder slotWithButton = slotBuilder.then(buttonWithType);
-        ArgumentBuilder clickWithSlot = clickBuilder.then(slotWithButton);
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> buttonBuilder = Command.argument("button", buttonType);
+        EnumArgumentType<InventoryCommand.ClickAction> clickTypeArgument = new EnumArgumentType<>(InventoryCommand.ClickAction.class);
+        RequiredArgumentBuilder<SharedSuggestionProvider, ?> typeBuilder = Command.argument("type", clickTypeArgument);
+        com.mojang.brigadier.Command<SharedSuggestionProvider> clickExecutor = this::clickInventory;
+        ArgumentBuilder<SharedSuggestionProvider, ?> typeAction = typeBuilder.executes(clickExecutor);
+        ArgumentBuilder<SharedSuggestionProvider, ?> buttonWithType = buttonBuilder.then(typeAction);
+        ArgumentBuilder<SharedSuggestionProvider, ?> slotWithButton = slotBuilder.then(buttonWithType);
+        ArgumentBuilder<SharedSuggestionProvider, ?> clickWithSlot = clickBuilder.then(slotWithButton);
         root.then(clickWithSlot);
     }
 
-    private int clickInventory(CommandContext context) {
-        int slot = (Integer) context.getArgument("slot", Integer.class);
-        int button = (Integer) context.getArgument("button", Integer.class);
-        InventoryCommand.ClickAction clickAction = (InventoryCommand.ClickAction) context.getArgument("type", InventoryCommand.ClickAction.class);
+    private int clickInventory(CommandContext<SharedSuggestionProvider> context) {
+        int slot = context.getArgument("slot", Integer.class);
+        int button = context.getArgument("button", Integer.class);
+        InventoryCommand.ClickAction clickAction = context.getArgument("type", InventoryCommand.ClickAction.class);
         ClickType clickType = clickAction.getClickType();
         try {
             InventoryUtils.clickSlot(slot, button, clickType);
@@ -91,7 +92,7 @@ public class InventoryCommand extends Command {
         return 1;
     }
 
-    private int closeInventory(CommandContext context) {
+    private int closeInventory(CommandContext<SharedSuggestionProvider> context) {
         Minecraft minecraft = ClientAccess.evernightMinecraft;
         minecraft.setScreen(null);
         return 1;

@@ -29,6 +29,7 @@ import net.minecraft.util.ARGB;
 import org.lwjgl.glfw.GLFW;
 
 import java.awt.*;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -52,7 +53,7 @@ public class ClickGuiScreen extends ClientScreen implements ClientAccess {
     private final ElapsedTimer searchCursorTimer = new ElapsedTimer();
     private final SearchQueryHolder searchQueryHolder = new SearchQueryHolder();
     public EditBox searchBox;
-    public List openModuleComponents = new ArrayList();
+    public List<ModuleComponent> openModuleComponents = new ArrayList<>();
     private SettingComponent<?> editingSetting = null;
     private boolean searchCursorVisible;
     private boolean keepSearchOnNextReset;
@@ -197,8 +198,8 @@ public class ClickGuiScreen extends ClientScreen implements ClientAccess {
             panel.setY(TILING_START_Y);
             panelX += panel.getWidth() + TILING_GAP;
         }
-        for (Object openComponent : this.openModuleComponents) {
-            ((ModuleComponent) openComponent).setOpen(false);
+        for (ModuleComponent openComponent : this.openModuleComponents) {
+            openComponent.setOpen(false);
         }
         this.openModuleComponents.clear();
         this.applyTilingLayout();
@@ -235,9 +236,6 @@ public class ClickGuiScreen extends ClientScreen implements ClientAccess {
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
-    /**
-     * Ctrl + wheel zoom: the scale setting is adjusted in small steps and applied to the open screen.
-     */
     /**
      * Ctrl + wheel zoom: the target is limited to the supported range, the persisted setting follows the
      * target and the screen eases towards it in {@link #updateTilingAnimation()}.
@@ -434,7 +432,7 @@ public class ClickGuiScreen extends ClientScreen implements ClientAccess {
     }
 
     @Override
-    public void onFilesDrop(List paths) {
+    public void onFilesDrop(List<Path> paths) {
         PresetImportScreen.openForDroppedFiles(this, paths);
     }
 
@@ -447,9 +445,9 @@ public class ClickGuiScreen extends ClientScreen implements ClientAccess {
         this.drawSearchDimmer(poseStack);
         int fontHeight = FontRenderer.INSTANCE.getHeight();
         if (this.openModuleComponents.size() >= (3)) {
-            ((ModuleComponent) this.openModuleComponents.getFirst()).setOpen(false);
+            this.openModuleComponents.getFirst().setOpen(false);
         }
-        this.openModuleComponents.removeIf((java.util.function.Predicate<evernight.client.gui.components.ModuleComponent>) ModuleComponent::isClosed);
+        this.openModuleComponents.removeIf(ModuleComponent::isClosed);
         if (this.searchBox.isFocused()) {
             FontRenderer fontRenderer = FontRenderer.INSTANCE;
             String searchText = this.searchBox.getValue();

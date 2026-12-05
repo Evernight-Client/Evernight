@@ -35,6 +35,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -47,6 +48,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.item.component.AttackRange;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
@@ -367,11 +369,11 @@ public final class AuraModule extends Module {
         boolean swapRequired = this.isSwapWeaponMode() || shieldBreakSwap;
         if (this.target instanceof EndCrystal) {
             LocalPlayer weaknessPlayer = ClientAccess.evernightMinecraft.player;
-            Holder weaknessEffect = MobEffects.WEAKNESS;
+            Holder<MobEffect> weaknessEffect = MobEffects.WEAKNESS;
             swapRequired = weaknessPlayer.hasEffect(weaknessEffect);
             if (swapRequired) {
                 LocalPlayer strengthPlayer = ClientAccess.evernightMinecraft.player;
-                Holder strengthEffect = MobEffects.STRENGTH;
+                Holder<MobEffect> strengthEffect = MobEffects.STRENGTH;
                 swapRequired = !strengthPlayer.hasEffect(strengthEffect);
             }
         }
@@ -552,7 +554,7 @@ public final class AuraModule extends Module {
         }
         if (autoMace.isToggled()) {
             if (autoMace.isStrikingTarget()) {
-                Predicate strikingMacePredicate = (java.util.function.Predicate<net.minecraft.world.item.ItemStack>) ItemUtils::isMace;
+                Predicate<ItemStack> strikingMacePredicate = ItemUtils::isMace;
                 return InventoryUtils.findSwapSlot(strikingMacePredicate, this.alternativeMaceSetting.getValue());
             }
         }
@@ -562,7 +564,7 @@ public final class AuraModule extends Module {
         InventoryUtils.SwapSlot maceSlot = InventoryUtils.findSwapSlot(configuredMacePredicate, this.alternativeMaceSetting.getValue());
         if (maceSlot.isFound()) {
             ItemStack maceStack = maceSlot.getStack();
-            ResourceKey densityEnchantment = Enchantments.DENSITY;
+            ResourceKey<Enchantment> densityEnchantment = Enchantments.DENSITY;
             if (EnchantmentUtils.hasEnchantment(densityEnchantment, maceStack) && !densityAllowed) {
                 return NO_SWAP;
             }
@@ -570,7 +572,7 @@ public final class AuraModule extends Module {
         if (this.maceSetting.getValue() == AuraMaceChoice.SMART) {
             float smartFallDistance = PlayerStateUtils.getTrackedFallDistance();
             if (smartFallDistance > 3.0F && !maceSlot.isFound()) {
-                Predicate fallbackMacePredicate = (java.util.function.Predicate<net.minecraft.world.item.ItemStack>) ItemUtils::isMace;
+                Predicate<ItemStack> fallbackMacePredicate = ItemUtils::isMace;
                 return InventoryUtils.findSwapSlot(fallbackMacePredicate, this.alternativeMaceSetting.getValue());
             }
         }

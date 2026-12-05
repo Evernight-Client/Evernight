@@ -12,6 +12,7 @@ import evernight.client.settings.options.PresetCategory;
 import evernight.client.utils.core.FloatAnimation;
 import net.minecraft.client.gui.GuiGraphics;
 
+import java.nio.file.Path;
 import java.util.List;
 import evernight.client.gui.screens.core.ClientScreen;
 
@@ -45,7 +46,7 @@ public final class PresetScreen extends ClientScreen {
     }
 
     @Override
-    public void onFilesDrop(List files) {
+    public void onFilesDrop(List<Path> files) {
         PresetImportScreen.openForDroppedFiles(this, files);
     }
 

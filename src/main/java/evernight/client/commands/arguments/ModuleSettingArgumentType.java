@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
+import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import evernight.client.ClientAccess;
 import evernight.client.modules.Module;
@@ -18,15 +19,15 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
-public class ModuleSettingArgumentType implements ArgumentType, ClientAccess {
+public class ModuleSettingArgumentType implements ArgumentType<String>, ClientAccess {
     private final Module module;
 
     public ModuleSettingArgumentType(Module module) {
         this.module = module;
     }
 
-    public static Setting<?> getSetting(CommandContext context, Module module, String argumentName) throws CommandSyntaxException {
-        String requestedName = (String) context.getArgument(argumentName, String.class);
+    public static Setting<?> getSetting(CommandContext<?> context, Module module, String argumentName) throws CommandSyntaxException {
+        String requestedName = context.getArgument(argumentName, String.class);
         Stream<Setting<?>> settings = module.getSettings().stream().map(setting -> (Setting<?>) setting);
         Stream<Setting<?>> matchingSettings = settings.filter(setting -> {
             String configName = setting.getConfigName();
@@ -51,7 +52,7 @@ public class ModuleSettingArgumentType implements ArgumentType, ClientAccess {
     }
 
     @Override
-    public CompletableFuture listSuggestions(CommandContext context, SuggestionsBuilder builder) {
+    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
         Module module = this.module;
         Stream<Setting<?>> settings = module.getSettings().stream().map(setting -> (Setting<?>) setting);
         Stream<String> settingNames = settings.filter(setting -> {

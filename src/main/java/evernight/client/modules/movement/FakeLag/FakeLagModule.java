@@ -99,7 +99,7 @@ public class FakeLagModule extends Module {
         this.enabledDurationTimer = new ElapsedTimer();
         this.pulseTimer = new ElapsedTimer();
         Setting<?> visibilitySetting = this.timeoutSetting;
-        Predicate modeVisibility = ignored -> this.modeSetting.getValue() == FakeLagModule.ModeChoice.PULSE;
+        Predicate<Object> modeVisibility = ignored -> this.modeSetting.getValue() == FakeLagModule.ModeChoice.PULSE;
         visibilitySetting.addVisibilityPredicate(modeVisibility);
         visibilitySetting = this.cancelSetting;
         modeVisibility = ignored -> this.modeSetting.getValue() == FakeLagModule.ModeChoice.BLINK;

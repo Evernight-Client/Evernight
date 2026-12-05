@@ -33,7 +33,7 @@ public abstract class FireworkRocketEntityMixin extends Entity {
     @Nullable
     private LivingEntity attachedToEntity;
 
-    public FireworkRocketEntityMixin(EntityType entityType, Level level) {
+    public FireworkRocketEntityMixin(EntityType<?> entityType, Level level) {
         super(entityType, level);
     }
 
