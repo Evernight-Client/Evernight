@@ -119,7 +119,7 @@ public final class ExampleModule extends AddonModule {
 - 分类是 final class：`COMBAT` `MISC` `RENDER` `MOVEMENT` `PLAYER` `AUTO` `EXPLOIT` `CLIENT` `HUD` 可直接复用；新分类只能 `onInitialize` 里注册（ClickGUI 首次打开才按 `ModuleCategory.values()` 建面板），名字全局唯一（含内置、大小写不敏感），空白或重名抛异常。显示名走 `addons.<id>.names.categories.<Name>`，两份 JSON 都要写。
 - 设置链式方法返回 `Setting<T>`；先建变量再 `this.add(...)`，不要声明成 `NumberSetting`。
 - HUD 组件继承 `HudWidgetModule`、构造器里 `setRenderer(...)`，用 `registerHudModule`。
-- 指令继承 `Command`，在 `exec(LiteralArgumentBuilder root)` 里 `root.executes(action)`，别名用 `setAliases(...)`。
+- 指令继承 `Command`，在 `exec(LiteralArgumentBuilder<SharedSuggestionProvider> root)` 里 `root.executes(action)`，别名用 `setAliases(...)`（`SharedSuggestionProvider` 来自 `net.minecraft.commands`；action 也用 `com.mojang.brigadier.Command<SharedSuggestionProvider>`）。
 - 模块的 `enable()` 自动订阅、`disable()` 自动退订——**不要再** `context.subscribe(module)`，会重复触发。
 - 模块整块依赖可选模组时，构造器调 `requiresMod("modid", ...)`（继承自 `Module`）：缺失时模块仍注册（配置保留），但 ClickGUI、搜索、模块名补全与 `;<alias>` 隐藏且 `enable()` 拒绝启用；平台能力不足用 `requiresPlatform(boolean)`；单个设置用 `Setting#hideUnlessModLoaded(...)`。可选模组类不要写进模块的字段类型、`implements` 列表或 `@EventHandler` 签名，注册时反射解析字段类型会加载对应类，缺失即启动崩溃。
 
