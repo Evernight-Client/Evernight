@@ -29,6 +29,15 @@ public final class PresetRegistry extends Registry<PresetData> implements Client
         this.category = category;
     }
 
+    /**
+     * Resolves a preset name to its file inside the preset directory. Preset names come from commands
+     * and GUI text fields, so the lookup is confined to {@link #directory} to keep a crafted name such
+     * as {@code ../../modules} from reading or overwriting unrelated files.
+     */
+    private Path presetPath(String name) {
+        return FileUtils.resolveFileName(this.directory, name + ".json");
+    }
+
     public boolean applyPreset(String name) {
         synchronized (this.getRegistry()) {
             Iterator<PresetData> presets = this.getRegistry().iterator();
@@ -63,8 +72,8 @@ public final class PresetRegistry extends Registry<PresetData> implements Client
 
     public void restorePreset(PresetData preset, String replacedName) throws IOException {
         this.writePresetForUndo(preset);
-        Path replacedPath = this.directory.resolve(replacedName + ".json");
-        Path restoredPath = this.directory.resolve(preset.getName() + ".json");
+        Path replacedPath = this.presetPath(replacedName);
+        Path restoredPath = this.presetPath(preset.getName());
         if (!replacedName.equals(preset.getName()) && Files.exists(replacedPath)
                 && !Files.isSameFile(replacedPath, restoredPath)) {
             Files.delete(replacedPath);
@@ -77,7 +86,7 @@ public final class PresetRegistry extends Registry<PresetData> implements Client
         Path temporary = Files.createTempFile(this.directory, ".evernight-preset-", ".tmp");
         try {
             FileUtils.writeUtf8(temporary, ClientAccess.gson.toJson(preset.contents()));
-            Files.move(temporary, this.directory.resolve(preset.getName() + ".json"),
+            Files.move(temporary, this.presetPath(preset.getName()),
                     StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } finally {
             Files.deleteIfExists(temporary);
@@ -85,7 +94,7 @@ public final class PresetRegistry extends Registry<PresetData> implements Client
     }
 
     public void deletePresetForUndo(String name) throws IOException {
-        Path path = this.directory.resolve(name + ".json");
+        Path path = this.presetPath(name);
         if (Files.isDirectory(path)) {
             throw new IOException("Preset path is a directory: " + path.getFileName());
         }
@@ -97,8 +106,8 @@ public final class PresetRegistry extends Registry<PresetData> implements Client
         if (source == null) {
             throw new IOException("Preset no longer exists: " + sourceName);
         }
-        Path sourcePath = this.directory.resolve(sourceName + ".json");
-        Path targetPath = this.directory.resolve(targetName + ".json");
+        Path sourcePath = this.presetPath(sourceName);
+        Path targetPath = this.presetPath(targetName);
         if (!Files.isRegularFile(sourcePath)) {
             throw new IOException("Preset file no longer exists: " + sourcePath.getFileName());
         }
@@ -125,12 +134,12 @@ public final class PresetRegistry extends Registry<PresetData> implements Client
     public void savePreset(String name) throws IOException {
         this.entries.removeIf(candidate -> candidate.getName().equalsIgnoreCase(name));
         PresetData preset = new PresetData(name, this.category.toJson().getAsJsonObject());
-        preset.saveToDirectory(this.directory);
+        FileUtils.writeUtf8(this.presetPath(name), ClientAccess.gson.toJson(preset.contents()));
         this.entries.add(preset);
     }
 
     public boolean deletePreset(String name) {
-        File file = this.directory.resolve(name + ".json").toFile();
+        File file = this.presetPath(name).toFile();
         file.delete();
         return this.entries.removeIf(candidate -> candidate.getName().equalsIgnoreCase(name));
     }
@@ -139,11 +148,10 @@ public final class PresetRegistry extends Registry<PresetData> implements Client
         if (oldName.equalsIgnoreCase(newName)) {
             return false;
         }
-        File sourceFile = this.directory.resolve(oldName + ".json").toFile();
+        File sourceFile = this.presetPath(oldName).toFile();
         if (sourceFile.exists()) {
-            File fileToRename = this.directory.resolve(oldName + ".json").toFile();
-            File targetFile = this.directory.resolve(newName + ".json").toFile();
-            fileToRename.renameTo(targetFile);
+            File targetFile = this.presetPath(newName).toFile();
+            sourceFile.renameTo(targetFile);
         }
         return this.copyPreset(oldName, newName)
                 && this.entries.removeIf(candidate -> candidate.getName().equalsIgnoreCase(oldName));
@@ -183,11 +191,10 @@ public final class PresetRegistry extends Registry<PresetData> implements Client
             String presetName = preset.getName();
             if (presetName.equalsIgnoreCase(sourceName)) {
                 try {
-                    Path copyDirectory = this.directory;
                     Gson gson = ClientAccess.gson;
                     JsonObject contents = preset.contents();
                     String serializedContents = gson.toJson(contents);
-                    FileUtils.writeUtf8(copyDirectory.resolve(targetName + ".json"), serializedContents);
+                    FileUtils.writeUtf8(this.presetPath(targetName), serializedContents);
                     Collection<PresetData> copiedPresets = this.entries;
                     copiedPresets.add(new PresetData(targetName, preset.contents()));
                     return true;

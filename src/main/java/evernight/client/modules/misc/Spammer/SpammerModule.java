@@ -79,7 +79,8 @@ public class SpammerModule extends Module {
     }
 
     private Path resolveExistingFile() {
-        Path resolvedPath = ConfigurationManager.SPAMMER_DIRECTORY.resolve(this.pathSetting.getValue());
+        Path resolvedPath = evernight.client.utils.core.FileUtils.resolveFileName(
+                ConfigurationManager.SPAMMER_DIRECTORY, this.pathSetting.getValue());
         return evernight.client.utils.core.FileUtils.findExistingWithSuffixes(resolvedPath, ".txt");
     }
 
@@ -88,7 +89,8 @@ public class SpammerModule extends Module {
         if (existingPath.toFile().exists()) {
             return existingPath;
         }
-        Path resolvedPath = ConfigurationManager.SPAMMER_DIRECTORY.resolve(this.pathSetting.getValue());
+        Path resolvedPath = evernight.client.utils.core.FileUtils.resolveFileName(
+                ConfigurationManager.SPAMMER_DIRECTORY, this.pathSetting.getValue());
         String fileName = resolvedPath.getFileName().toString();
         return fileName.endsWith(".txt") ? resolvedPath : resolvedPath.resolveSibling(fileName + ".txt");
     }

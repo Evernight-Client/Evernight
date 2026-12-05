@@ -17,7 +17,8 @@ public record PresetData(String name, JsonObject contents) implements ClientAcce
 
     public void saveToDirectory(Path directory) throws IOException {
         String presetName = this.name;
-        Path targetPath = directory.resolve(presetName + ".json");
+        // Preset names come from user input; resolveFileName keeps the write inside the preset directory.
+        Path targetPath = FileUtils.resolveFileName(directory, presetName + ".json");
         Gson gson = ClientAccess.gson;
         JsonObject contents = this.contents();
         String serializedContents = gson.toJson(contents);

@@ -12,6 +12,7 @@ import evernight.client.render.text.Translations;
 import evernight.client.settings.types.EnumSetting;
 import evernight.client.settings.types.StringSetting;
 import evernight.client.settings.options.PresetCategory;
+import evernight.client.utils.core.FileUtils;
 import net.minecraft.util.Util;
 import org.apache.commons.lang3.SystemUtils;
 
@@ -59,10 +60,11 @@ public class PresetPanel extends Panel {
     }
 
     private static String[] createExplorerCommand(Path path) {
-        String[] command = new String[3];
+        // explorer.exe expects the switch and the target file as one argument; separate arguments make
+        // it parse a path containing spaces or commas incorrectly.
+        String[] command = new String[2];
         command[0] = "explorer.exe";
-        command[1] = "/select,";
-        command[2] = path.toString();
+        command[1] = "/select," + path;
         return command;
     }
 
@@ -181,9 +183,7 @@ public class PresetPanel extends Panel {
             } else {
                 Path path = this.screen.getSelectedCategory().getDirectory().toAbsolutePath();
                 PresetData preset = this.selectedPreset;
-                path = path.resolve(
-                        preset.getName() + ".json"
-                );
+                path = FileUtils.resolveFileName(path, preset.getName() + ".json");
                 new ProcessBuilder(createExplorerCommand(path)).start();
             }
         } catch (Throwable ignoredOpenFailure) {

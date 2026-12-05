@@ -71,6 +71,24 @@ public final class FileUtils {
     }
 
     /**
+     * Resolves a user-supplied file name inside {@code directory} without leaving that directory.
+     *
+     * <p>Names normally contain a single file name, but the same values reach the file system from
+     * commands and GUI text fields, so a crafted value such as {@code ../../modules.json} must not be
+     * able to read or overwrite files elsewhere. Sub-directories below {@code directory} are allowed;
+     * anything that resolves outside it is reduced to its final path component.
+     */
+    public static Path resolveFileName(Path directory, String name) {
+        Path base = directory.toAbsolutePath().normalize();
+        Path candidate = base.resolve(name).normalize();
+        if (candidate.startsWith(base)) {
+            return candidate;
+        }
+        Path fileName = Path.of(name).getFileName();
+        return fileName == null ? base : base.resolve(fileName.toString());
+    }
+
+    /**
      * Writes {@code text} to a sibling temporary file and then replaces {@code path} with it, so a
      * crash or kill during the write cannot leave a truncated file behind.
      *

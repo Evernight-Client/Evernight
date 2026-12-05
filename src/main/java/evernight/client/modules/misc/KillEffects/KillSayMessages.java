@@ -97,7 +97,8 @@ public final class KillSayMessages {
     }
 
     private Path resolveExistingFile() {
-        Path resolvedPath = ConfigurationManager.KILLSAY_DIRECTORY.resolve(this.module.pathSetting.getValue());
+        Path resolvedPath = evernight.client.utils.core.FileUtils.resolveFileName(
+                ConfigurationManager.KILLSAY_DIRECTORY, this.module.pathSetting.getValue());
         return evernight.client.utils.core.FileUtils.findExistingWithSuffixes(resolvedPath, ".txt");
     }
 
@@ -106,7 +107,8 @@ public final class KillSayMessages {
         if (existingPath.toFile().exists()) {
             return existingPath;
         }
-        Path resolvedPath = ConfigurationManager.KILLSAY_DIRECTORY.resolve(this.module.pathSetting.getValue());
+        Path resolvedPath = evernight.client.utils.core.FileUtils.resolveFileName(
+                ConfigurationManager.KILLSAY_DIRECTORY, this.module.pathSetting.getValue());
         String fileName = resolvedPath.getFileName().toString();
         return fileName.endsWith(".txt") ? resolvedPath : resolvedPath.resolveSibling(fileName + ".txt");
     }
